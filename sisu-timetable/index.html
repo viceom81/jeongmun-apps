@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시수배정·시간표 연동 점검</title>
+<meta name="claude:search" content="학교 교사별 수업 시수 배정 계획(한글 hwpx)과 학급별 시간표 엑셀을 불러와 서로 맞는지 대조하는 도구입니다. 교사별·학급별 시수 차이, 원문 표기 오류, 특별실 겹침을 표와 주간 시간표 격자로 보여 주고, 표준 입력 양식과 대조 결과를 엑셀로 내보냅니다. 시수 배정표 점검기, 시간표 검증기라고도 부릅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mut:light-dark(#5a6b80,#9db0c4);--sky:#4fb3e8;--band:light-dark(#4fb3e8,#123a5a);--bandInk:light-dark(#0b1d33,#e6eef7);--acc:#ff7a1a;--ok:light-dark(#0f8a5f,#4fd39a);--line:light-dark(#dbe5ef,#22384f);--soft:light-dark(#f2f7fb,#10233a);--warn:light-dark(#fff1e6,#3a2512)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Outfit,"Noto Sans KR",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--mut);background:var(--soft);position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:var(--acc);font-weight:700}.good{color:var(--ok);font-weight:700}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--soft);border:1px solid var(--line)}
+.tag.fix{background:var(--warn);border-color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#top{background:var(--band);color:var(--bandInk);padding:28px 0 26px}
+#top h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 6px;font-weight:600}
+#top p{margin:0;max-width:70ch;opacity:.9}
+#top.done{padding:16px 0}#top.done p,#top.done .drop small{display:none}#top.done h1{font-size:28px}#top.done .drop{padding:10px 14px}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:20px}
+.drop{display:block;border:2px dashed color-mix(in srgb,var(--bandInk) 45%,transparent);border-radius:14px;padding:16px 18px;cursor:pointer;background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.drop.on{border-style:solid;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.drop b{display:block;font-size:17px}.drop small{display:block;opacity:.85}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop .fn{margin-top:6px;font-weight:700;color:var(--bandInk);overflow-wrap:anywhere}
+#figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px}
+#figs div{background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px}
+#figs .num{font-size:34px;font-weight:600;line-height:1.1}
+#figs span{display:block;font-size:13px;color:var(--mut)}
+</style>
+<header id="top"><div class="wrap">
+  <h1>시수배정 ↔ 시간표 연동 점검</h1>
+  <p>학기 초 <b>교사별 수업시수 배정 계획(한글)</b>과 <b>학급별 시간표(엑셀)</b>를 올리면, 누가 어느 학급에 몇 시간 들어가기로 했는지와 실제 시간표 배치를 한 칸씩 맞춰 봅니다. 파일은 이 브라우저 안에서만 읽고 어디로도 보내지 않습니다.</p>
+  <div class="drops">
+    <label class="drop" id="dPlan"><input type="file" id="fPlan" accept=".hwpx,.xlsx"><b>① 시수 배정 계획</b><small>한글(.hwpx) 또는 표준 입력 양식(.xlsx '배정입력' 시트)</small><div class="fn" id="nPlan">파일을 끌어다 놓거나 눌러서 선택</div></label>
+    <label class="drop" id="dTT"><input type="file" id="fTT" accept=".xlsx,.xls"><b>② 시간표 엑셀</b><small>'학급별 시간표 입력 DB' 시트가 있는 파일</small><div class="fn" id="nTT">파일을 끌어다 놓거나 눌러서 선택</div></label>
+  </div>
+  <div id="figs"></div>
+</div></header>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px}
+nav button{flex:none;border:0;background:none;border-radius:8px}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:700}
+main section{padding:22px 0 40px}
+main h2{font-size:26px;line-height:1.15;margin:0 0 6px}
+.lead{color:var(--mut);margin:0 0 16px;max-width:80ch}
+.empty{padding:40px 0;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.wk{table-layout:fixed;font-size:13px}
+.wk td{height:58px;border:1px solid var(--line);padding:4px 5px}
+.wk th{text-align:center;border:1px solid var(--line)}
+.wk td b{display:block;font-size:13px}.wk td i{font-style:normal;color:var(--mut);font-size:12px;display:block}
+.wk td.me{background:color-mix(in srgb,var(--sky) 22%,var(--bg))}
+.bar{height:8px;border-radius:4px;background:var(--line);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--sky);border-radius:4px}
+.bar i.over{background:var(--acc)}
+tr.pick{cursor:pointer}tr.pick:hover td{background:var(--soft)}
+tr.sel td{background:color-mix(in srgb,var(--sky) 18%,var(--bg))}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px}
+summary{cursor:pointer;font-weight:700}
+textarea{width:100%;min-height:220px;font:13px/1.45 ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--soft)}
+input[type=text]{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);width:100%}
+select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{margin:0 0 4px;font-size:18px}.card p{margin:0 0 12px;color:var(--mut);font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:9}
+</style>
+<nav><div class="wrap" role="tablist" id="tabs"></div></nav>
+<main class="wrap" id="main"><div class="empty" id="hello">두 파일을 올리면 결과가 여기에 나타납니다. 한글 파일 대신 이 도구에서 내려받은 '표준 입력 양식'을 올려도 됩니다.</div></main>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* 시수배정(HWPX) ↔ 시간표(XLSX) 연동 엔진
+ * 브라우저와 Node 양쪽에서 동작. 외부 의존: JSZip, SheetJS(XLSX), DOMParser
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TTEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const DAYS = ['월', '화', '수', '목', '금'];
+  const PERIODS = 6;
+  const HP = 'http://www.hancom.co.kr/hwpml/2011/paragraph';
+
+  /* ---------------- 과목 표준화 (편집 가능한 기본값) ---------------- */
+  const DEFAULT_SUBJECT_ALIASES = {
+    '의사': '의사소통', '의사소통': '의사소통',
+    '신체': '일상(신체)', '일상(신체)': '일상(신체)',
+    '자립': '일상(자립)', '일상(자립)': '일상(자립)', '자립생활': '일상(자립)', '일상생활': '일상(자립)',
+    '일상자립': '일상(자립)', '일상': '일상(자립)',
+    '여가': '일상(여가)', '일상(여가)': '일상(여가)',
+    '창체': '체험', '체험': '체험', '월1창체': '월1창체', '동아리': '동아리',
+    '체육': '체육', '체욱': '체육', '체육(영양)': '체육', '체육(보건)': '보건',
+    '공체': '공동체육', '공동체육': '공동체육', '스포츠': '스포츠클럽',
+    '직준': '직업준비', '직업준비': '직업준비',
+    '직탐': '직업탐색', '직업탐색': '직업탐색',
+    '직생': '직업생활', '직업생활': '직업생활', '직업과생활': '직업생활',
+    '정보': '정보통신', '정보통신': '정보통신', '정보통신활용': '정보통신',
+    '기초작업': '기초작업기술', '기초작업기술': '기초작업기술',
+    '외식': '외식서비스', '외식서비스': '외식서비스',
+    '생산': '생산운반', '생산운반': '생산운반',
+    '직업자립': '직업과자립', '직업과자립': '직업과자립',
+    '진로준비': '진로준비', '전문교과(진로준비)': '진로준비',
+    '체헌': '체험', '일상여가': '일상(여가)', '일상신체': '일상(신체)', '건강': '건강과여가',
+    '과': '과학', '바생': '바른생활', '슬생': '슬기로운생활', '즐생': '즐거운생활',
+  };
+  function normSubject(s, aliases) {
+    if (!s) return '';
+    let t = String(s).replace(/\s+/g, '').replace(/[◆‣•]/g, '');
+    const a = aliases || DEFAULT_SUBJECT_ALIASES;
+    return a[t] || t;
+  }
+  function normTeacher(s) {
+    if (!s) return '';
+    return String(s).split(/\n|\//)[0].replace(/^\(순\)/, '').replace(/[*#@\s]/g, '').replace(/\(.*?\)/g, '');
+  }
+
+  /* ---------------- HWPX 표 읽기 ---------------- */
+  async function readHwpxTables(zip, DOMParserImpl) {
+    const DP = DOMParserImpl || DOMParser;
+    const names = Object.keys(zip.files).filter(n => /^Contents\/section\d+\.xml$/.test(n)).sort();
+    const tables = [];
+    for (const n of names) {
+      const xml = await zip.file(n).async('string');
+      const doc = new DP().parseFromString(xml, 'text/xml');
+      const tbls = doc.getElementsByTagNameNS(HP, 'tbl');
+      for (let i = 0; i < tbls.length; i++) {
+        const tbl = tbls[i];
+        const cells = [];
+        const tcs = tbl.getElementsByTagNameNS(HP, 'tc');
+        for (let j = 0; j < tcs.length; j++) {
+          const tc = tcs[j];
+          // 직계 셀만 (tc → tr → tbl)
+          if (!tc.parentNode || tc.parentNode.parentNode !== tbl) continue;
+          const addr = tc.getElementsByTagNameNS(HP, 'cellAddr')[0];
+          const span = tc.getElementsByTagNameNS(HP, 'cellSpan')[0];
+          const ps = tc.getElementsByTagNameNS(HP, 'p');
+          const lines = [];
+          for (let k = 0; k < ps.length; k++) {
+            const ts = ps[k].getElementsByTagNameNS(HP, 't');
+            let s = '';
+            for (let m = 0; m < ts.length; m++) s += ts[m].textContent || '';
+            lines.push(s);
+          }
+          cells.push({
+            r: +addr.getAttribute('rowAddr'), c: +addr.getAttribute('colAddr'),
+            rs: +span.getAttribute('rowSpan'), cs: +span.getAttribute('colSpan'),
+            text: lines.join('\n').trim(),
+          });
+        }
+        tables.push({ section: n, rows: +tbl.getAttribute('rowCnt'), cols: +tbl.getAttribute('colCnt'), cells });
+      }
+    }
+    return tables;
+  }
+
+  // 병합셀을 펼친 격자 (각 칸에 원래 셀 참조)
+  function gridOf(t) {
+    const g = Array.from({ length: t.rows }, () => Array(t.cols).fill(null));
+    for (const c of t.cells)
+      for (let r = c.r; r < c.r + c.rs && r < t.rows; r++)
+        for (let k = c.c; k < c.c + c.cs && k < t.cols; k++)
+          g[r][k] = { cell: c, origin: r === c.r && k === c.c };
+    return g;
+  }
+
+  /* ---------------- 내역 문자열 → 배정 항목 ---------------- */
+  const LEVEL_RE = /^(초|중|고|전공)/;
+  function parseTarget(raw, ctx) {
+    // "[중1-2,1-3]" "[중3-1.3-2]" "[고3-2, 3-3]" "[5-1]" "[초6]" → [{level, grade, cls|null}]
+    const parts = raw.replace(/\s/g, '').split(/[,.·]/).filter(Boolean);
+    const out = [];
+    let level = ctx.level;
+    for (let p of parts) {
+      const m = p.match(LEVEL_RE);
+      if (m) { level = m[1]; p = p.slice(m[1].length); }
+      const g = p.match(/^(\d)(?:-(\d))?$/);
+      if (!g) { ctx.warn(`대상 표기 해석 불가: [${raw}]`); continue; }
+      out.push({ level, grade: +g[1], cls: g[2] ? +g[2] : null });
+    }
+    return out;
+  }
+
+  function expandTargets(targets, classList) {
+    const res = [];
+    for (const t of targets) {
+      if (t.cls) res.push(`${t.level}${t.grade}-${t.cls}`);
+      else {
+        const pre = `${t.level}${t.grade}-`;
+        const found = classList.filter(c => c.startsWith(pre));
+        if (found.length) res.push(...found);
+        else res.push(`${t.level}${t.grade}`);
+      }
+    }
+    return [...new Set(res)];
+  }
+
+  // 한 줄(또는 셀 전체)의 내역 파싱
+  function parseDetail(text, ctx) {
+    // 반환: [{classes:[..], subject, hours, raw, mirror}]
+    const items = [];
+    let s = String(text || '').replace(/\r/g, '');
+    // 설명성 문구 제거
+    s = s.replace(/※[^\n,]*/g, ' ');
+    let targets = ctx.defaultTargets; // 담임행이면 자기 학급
+    let mirror = false, group = false;
+    // 토큰: 지원마커 | 이동수업마커 | 대상 [..] | 과목(시수)
+    const re = /(♥|♣|★)|([◆‣])|\[([^\]]+)\]|(월1창체|[가-힣]+(?:\([가-힣]+\))?)\s*(?:\(\s*(\d+)(?:\s*-\s*(\d+))?\s*\)|(\d+))?/g;
+    let m;
+    while ((m = re.exec(s))) {
+      if (m[1]) { mirror = true; continue; }
+      if (m[2]) { group = true; continue; }
+      if (m[3] != null) {
+        targets = parseTarget(m[3], ctx);
+        // 담임행에서 같은 학년 '다른 한 학급'만 지정 → 복사·붙여넣기 오타로 보고 자기 학급으로 보정
+        const own = ctx.defaultTargets && ctx.defaultTargets[0];
+        if (own && ctx.fixHomeroomTypos && targets.length === 1 && targets[0].cls && targets[0].level === own.level &&
+            targets[0].grade === own.grade && targets[0].cls !== own.cls) {
+          ctx.warn(`담임 학급은 ${own.level}${own.grade}-${own.cls}인데 [${m[3]}]로 적혀 있음 → 오타로 보고 ${own.level}${own.grade}-${own.cls}로 보정`, 'fix');
+          targets = [own];
+        }
+        continue;
+      }
+      let subj = m[4];
+      if (!subj || subj === '초' && !m[5] && !m[7]) continue; // "♥초[초2-1]" 의 잡음
+      const isGroup = group; group = false;
+      let hours = null, clsOverride = null;
+      if (m[5] && m[6]) { // 미술(2-2) → 학급 지정, 시수 불명
+        clsOverride = { level: ctx.level, grade: +m[5], cls: +m[6] };
+        ctx.warn(`'${m[0].trim()}' → ${ctx.level}${m[5]}-${m[6]} 학급 지정으로 해석, 시수 미기재(2로 가정)`);
+        hours = 2;
+      } else if (m[5]) hours = +m[5];
+      else if (m[7]) hours = +m[7];
+      if (hours == null) {
+        ctx.warn(`'${subj}' 시수 미기재 (${ctx.teacher}) → 같은 줄 앞 항목과 같은 시수로 가정`);
+        const prev = items[items.length - 1];
+        hours = prev ? prev.hoursPerClass : 0; // 학급당 시수로 바로 지정
+        const cls = expandTargets(targets || [], ctx.classList);
+        items.push({ classes: cls, subject: subj, hoursPerClass: hours, total: hours * cls.length, raw: m[0].trim(), mirror, assumed: true });
+        continue;
+      }
+      const tg = clsOverride ? [clsOverride] : targets;
+      if (!tg || !tg.length) { ctx.warn(`대상 학급 없음: '${m[0].trim()}' (${ctx.teacher})`); continue; }
+      let cls = expandTargets(tg, ctx.classList);
+      // ◆전문교과·‣선택교과 = 학년 전체 이동수업 → 학급으로 나누지 않고 학년 묶음으로 기록
+      if (isGroup && tg.every(t => !t.cls)) {
+        const grades = [...new Set(tg.map(t => `${t.level}${t.grade}`))];
+        items.push({ classes: grades.map(g => g + '(이동)'), subject: subj, hoursPerClass: hours, total: hours, raw: m[0].trim(), mirror, group: true });
+        continue;
+      }
+      let per = hours / cls.length;
+      if (!Number.isInteger(per) && ctx.ownClass) {
+        ctx.warn(`'${m[0].trim()}' ${hours}시수를 ${cls.length}개 학급에 나눌 수 없음 → 담당 학급 ${ctx.ownClass}의 수업으로 보정`, 'fix');
+        cls = [ctx.ownClass]; per = hours;
+      } else if (!Number.isInteger(per)) ctx.warn(`'${m[0].trim()}' ${hours}시수를 ${cls.join(',')} ${cls.length}개 학급에 나누면 ${per.toFixed(1)} — 확인 필요`);
+      items.push({ classes: cls, subject: subj, hoursPerClass: per, total: hours, raw: m[0].trim(), mirror });
+    }
+    return items;
+  }
+
+  /* ---------------- HWPX → 배정 레코드 ---------------- */
+  function levelOfTable(t) {
+    const txt = t.cells.map(c => c.text).join(' ');
+    if (/전공과|전공 과정/.test(txt) && /전공1/.test(txt)) return '전공';
+    if (/고등학교/.test(txt) && /고1/.test(txt)) return '고';
+    if (/중학교/.test(txt) && /중1/.test(txt)) return '중';
+    if (/초등학교/.test(txt)) return '초';
+    return null;
+  }
+
+  function extractAssignments(tables, opts = {}) {
+    const classList = opts.classList || [];
+    const warnings = [];
+    const records = [];       // 실제 수업 (교사, 학급, 과목, 시수)
+    const mirrors = [];       // 지원 받는 쪽에 다시 적힌 항목 (중복 확인용)
+    const teachers = {};      // 교사별 표기 시수
+    const summary = [];       // 과정 요약 (필요시수 등)
+    const specialNames = {};  // 영양교사/보건교사 → 실명
+
+    // 먼저 '※영양 곽지은' 같은 행에서 실명 확보
+    for (const t of tables) for (const c of t.cells) {
+      if (/^※?\s*영양$/.test(c.text)) specialNames['영양교사'] = null;
+    }
+
+    for (const t of tables) {
+      const level = levelOfTable(t);
+      if (!level) continue;
+      const g = gridOf(t);
+      const headerRow = g.findIndex(row => row.some(x => x && /이름/.test(x.cell.text)) && row.some(x => x && /과목별/.test(x.cell.text)));
+      if (headerRow < 0) continue;
+      // 과정 요약
+      const need = t.cells.find(c => c.r === 1 && /^\d+$/.test(c.text));
+      summary.push({ level, need: need ? +need.text : null, raw: t.cells.filter(c => c.r === 1).map(c => c.text).join(' | ') });
+
+      // 이름 실명 보정용
+      for (let r = headerRow + 1; r < t.rows; r++) {
+        const lab = g[r][0] && g[r][0].cell.text;
+        const nm = g[r][3] && g[r][3].cell.text;
+        if (/영양/.test(lab || '') && nm && !/교사/.test(nm)) specialNames['영양교사'] = normTeacher(nm);
+        if (/보건/.test(lab || '') && nm && !/교사/.test(nm)) specialNames['보건교사'] = normTeacher(nm);
+      }
+
+      for (let r = headerRow + 1; r < t.rows; r++) {
+        const row = g[r];
+        const col = k => (row[k] ? row[k].cell.text : '');
+        const label0 = col(0);
+        if (/소계|총계/.test(label0)) continue;
+        if (/^※/.test(label0) || /순회/.test(label0)) continue; // 설명행(순회·보건·영양 요약)
+        const detailCell = row[7];
+        if (!detailCell) continue;
+        // 같은 내역셀이 여러 행에 걸치면 첫 행에서만 처리
+        if (!detailCell.origin) continue;
+        const detail = detailCell.cell.text;
+        if (!detail) continue;
+        let teacherRaw = col(3);
+        let teacher = normTeacher(teacherRaw);
+        if (/영양교사|보건교사/.test(teacherRaw)) teacher = specialNames[teacherRaw.trim()] || teacherRaw.trim();
+        if (!teacher) continue;
+        const role = col(2) || (/교과/.test(label0) ? '교과' : /지원/.test(label0) ? '지원' : '');
+        // 지원 '받는' 행: 타학년지원 칸이 + 이거나, 지원 블록이면서 - 가 아님 (- 는 보내는 교사 본인 행)
+        const supVal = parseFloat(col(6).replace(/[^\d.-]/g, ''));
+        const inSupportBlock = /지원/.test(label0) || (row[1] && /지원/.test(row[1].cell.text)) || /지원/.test(role);
+        const isSupportRow = supVal > 0 || (inSupportBlock && !(supVal < 0));
+        // 담임행 기본 대상
+        let defaultTargets = null;
+        const gradeTxt = (label0.match(/(\d)/) || [])[1];
+        const clsTxt = (col(1).match(/^(\d)$/) || [])[1];
+        if (/담임/.test(role) && gradeTxt && clsTxt) defaultTargets = [{ level, grade: +gradeTxt, cls: +clsTxt }];
+        const ownClass = (/담임|부/.test(role) && gradeTxt && clsTxt) ? `${level}${gradeTxt}-${clsTxt}` : null;
+
+        // 교사 표기 시수 (교사의 첫 행에서)
+        if (row[5] && row[5].origin && /^\d+$/.test(col(5))) {
+          teachers[teacher] = teachers[teacher] || { teacher, level, roles: new Set(), declared: 0, rowsText: [] };
+          teachers[teacher].declared += +col(5);
+        }
+        teachers[teacher] = teachers[teacher] || { teacher, level, roles: new Set(), declared: 0, rowsText: [] };
+        if (role) teachers[teacher].roles.add(role === '부' ? '부담임' : role);
+        teachers[teacher].rowsText.push(detail);
+
+        const ctx = {
+          level, teacher, classList, defaultTargets, ownClass, fixHomeroomTypos: opts.fixHomeroomTypos !== false,
+          warn: (msg, kind) => warnings.push({ level, teacher, msg, detail, kind: kind || 'check' }),
+        };
+        const items = parseDetail(detail, ctx);
+        for (const it of items) {
+          // 지원행의 ♥♣★ 항목은 보내는 교사 쪽에 이미 있으므로 중복 → mirror
+          const target = (isSupportRow && it.mirror) ? mirrors : records;
+          for (const cls of it.classes) {
+            const subject = normSubject(it.subject, opts.aliases);
+            const roleN = role === '부' ? '부담임' : role;
+            target.push({
+              level, teacher, role: roleN, class: cls,
+              subjectRaw: it.subject, subject,
+              hours: it.hoursPerClass, support: it.mirror, assumed: !!it.assumed, raw: it.raw,
+              group: !!it.group,
+              // 담임과 함께 들어가는 수업(산행 체험·동시건강) — 시간표에는 담임 이름만 남음
+              coteach: (subject === '체험' && roleN !== '담임') || /^동시/.test(subject),
+            });
+          }
+        }
+      }
+    }
+    for (const k in teachers) teachers[k].roles = [...teachers[k].roles];
+    return { records, mirrors, teachers, warnings, summary };
+  }
+
+  /* ---------------- XLSX 시간표 DB 읽기 ---------------- */
+  function readTimetableDB(wb, XLSX, sheetName) {
+    const name = sheetName || wb.SheetNames.find(n => /입력\s*DB/.test(n)) || wb.SheetNames[0];
+    const ws = wb.Sheets[name];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true });
+    const slots = [];
+    const classes = [];
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      if (String(row[2] || '').trim() !== '과목') continue;
+      const cls = String(row[1] || '').trim();
+      if (!cls) continue;
+      classes.push(cls);
+      const roomRow = rows[r + 1] || [], tRow = rows[r + 2] || [];
+      for (let i = 0; i < 30; i++) {
+        const c = 3 + i;
+        const subj = row[c];
+        if (subj == null || String(subj).trim() === '') continue;
+        slots.push({
+          class: cls, day: DAYS[Math.floor(i / 6)], period: (i % 6) + 1, idx: i,
+          subjectRaw: String(subj).trim(),
+          room: roomRow[c] ? String(roomRow[c]).trim() : '',
+          teacher: normTeacher(tRow[c] ? String(tRow[c]) : ''),
+          cell: XLSX.utils.encode_cell({ r, c }),
+        });
+      }
+    }
+    return { sheet: name, classes, slots };
+  }
+
+  /* ---------------- 대조 ---------------- */
+  function levelOfClass(c) { const m = c.match(LEVEL_RE); return m ? m[1] : ''; }
+
+  function reconcile(plan, tt, opts = {}) {
+    const aliases = opts.aliases || DEFAULT_SUBJECT_ALIASES;
+    // 엑셀 슬롯 과목 표준화 (월 1교시 창체 → 월1창체)
+    for (const s of tt.slots) {
+      let sub = normSubject(s.subjectRaw, aliases);
+      if (sub === '체험' && s.day === '월' && s.period === 1 && /창체/.test(s.subjectRaw)) sub = '월1창체';
+      s.subject = sub;
+    }
+    const key = (...a) => a.join('|');
+    // 이동수업: (학년, 교사, 과목)이 배정표에 '학년(이동)'으로 있으면 시간표 슬롯도 학년 묶음으로 집계
+    const groupKeys = new Set(plan.records.filter(r => r.group).map(r => key(r.class.replace('(이동)', ''), r.teacher, r.subject)));
+    for (const s of tt.slots) {
+      const grade = s.class.replace(/-\d+$/, '');
+      s.rclass = groupKeys.has(key(grade, s.teacher, s.subject)) ? grade + '(이동)' : s.class;
+    }
+    const main = plan.records.filter(r => !r.coteach);
+    const cot = plan.records.filter(r => r.coteach);
+    const planCT = {}, ttCT = {}, planCS = {}, ttCS = {}, planCTS = {}, ttCTS = {};
+    const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+    for (const r of main) {
+      add(planCT, key(r.class, r.teacher), r.hours);
+      add(planCS, key(r.class, r.subject), r.hours);
+      add(planCTS, key(r.class, r.teacher, r.subject), r.hours);
+    }
+    for (const s of tt.slots) {
+      add(ttCT, key(s.rclass, s.teacher), 1);
+      add(ttCS, key(s.rclass, s.subject), 1);
+      add(ttCTS, key(s.rclass, s.teacher, s.subject), 1);
+    }
+    // 동시수업 확인: 그 학급 시간표에 해당 과목(체험 / 건강과여가) 칸이 시수 이상 있는지
+    const coteach = cot.map(r => {
+      const subj = /^동시/.test(r.subject) ? '건강과여가' : r.subject;
+      const have = tt.slots.filter(s => s.class === r.class && s.subject === subj);
+      return { class: r.class, teacher: r.teacher, subject: r.subject, hours: r.hours, slotsInClass: have.length,
+        when: have.map(s => s.day + s.period).join(' '), ok: have.length >= r.hours };
+    });
+    const diff = (a, b) => {
+      const ks = new Set([...Object.keys(a), ...Object.keys(b)]);
+      const out = [];
+      for (const k of ks) {
+        const p = a[k] || 0, t = b[k] || 0;
+        out.push({ key: k.split('|'), plan: +p.toFixed(2), tt: t, diff: +(t - p).toFixed(2) });
+      }
+      return out.sort((x, y) => x.key.join().localeCompare(y.key.join(), 'ko'));
+    };
+    const byClassTeacher = diff(planCT, ttCT);
+    const byClassSubject = diff(planCS, ttCS);
+    const byDetail = diff(planCTS, ttCTS);
+
+    // 교사별 합계: 표기 시수 vs 배정표 내역 합 vs 시간표 실제
+    const tPlan = {}, tTT = {}, tAll = {};
+    const tCo = {};
+    for (const r of main) add(tPlan, r.teacher, r.hours);
+    for (const r of cot) add(tCo, r.teacher, r.hours);
+    for (const r of plan.records) add(tAll, r.teacher, r.hours);
+    for (const s of tt.slots) if (s.teacher) add(tTT, s.teacher, 1);
+    const names = new Set([...Object.keys(plan.teachers), ...Object.keys(tTT)]);
+    const byTeacher = [...names].map(n => ({
+      teacher: n, level: (plan.teachers[n] || {}).level || '',
+      roles: ((plan.teachers[n] || {}).roles || []).join(','),
+      declared: (plan.teachers[n] || {}).declared || 0,
+      planAll: +(tAll[n] || 0).toFixed(2), coteach: +(tCo[n] || 0).toFixed(2),
+      planSum: +(tPlan[n] || 0).toFixed(2), tt: tTT[n] || 0,
+    })).map(x => ({ ...x, diffDeclared: +(x.planAll - x.declared).toFixed(2), diffTT: +(x.tt - x.planSum).toFixed(2) }))
+      .sort((a, b) => ('초중고전'.indexOf((a.level || '?')[0]) - '초중고전'.indexOf((b.level || '?')[0])) || a.teacher.localeCompare(b.teacher, 'ko'));
+
+    // 같은 교사 같은 시각 두 학급 (동시수업이거나 입력 오류)
+    const teacherAt = {};
+    for (const s of tt.slots) if (s.teacher) (teacherAt[key(s.teacher, s.idx)] = teacherAt[key(s.teacher, s.idx)] || []).push(s);
+    const teacherClash = Object.values(teacherAt).filter(a => a.length > 1).map(a => ({
+      teacher: a[0].teacher, day: a[0].day, period: a[0].period,
+      classes: a.map(s => `${s.class}(${s.subjectRaw})`).join(', '),
+      sameSubject: new Set(a.map(s => s.subject)).size === 1,
+    })).sort((x, y) => x.teacher.localeCompare(y.teacher, 'ko') || x.day.localeCompare(y.day) || x.period - y.period);
+
+    // 특별실 겹침
+    const roomAt = {};
+    const shared = new Set((opts.sharedRooms || ['강당', '도서관']).map(normRoom));
+    for (const s of tt.slots) if (s.room && !/^교실$/.test(s.room)) {
+      const rk = normRoom(s.room);
+      if (shared.has(rk)) continue;
+      (roomAt[key(rk, s.idx)] = roomAt[key(rk, s.idx)] || []).push(s);
+    }
+    const roomClash = Object.entries(roomAt).filter(([, a]) => a.length > 1 && new Set(a.map(s => s.teacher)).size > 1).map(([k, a]) => ({
+      room: k.split('|')[0], day: a[0].day, period: a[0].period,
+      classes: a.map(s => `${s.class}(${s.teacher})`).join(', '),
+      crossLevel: new Set(a.map(s => levelOfClass(s.class))).size > 1,
+    }));
+
+    // 학급별 주간 시수
+    const classTotals = {};
+    for (const c of tt.classes) classTotals[c] = { class: c, tt: 0, plan: 0 };
+    for (const s of tt.slots) if (classTotals[s.class]) { classTotals[s.class].tt++; if (s.rclass !== s.class) classTotals[s.class].group = (classTotals[s.class].group || 0) + 1; }
+    for (const r of main) { if (r.group) continue; classTotals[r.class] = classTotals[r.class] || { class: r.class, tt: 0, plan: 0 }; classTotals[r.class].plan += r.hours; }
+    for (const c of Object.values(classTotals)) { c.group = c.group || 0; c.diff = c.tt - c.group - c.plan; }
+
+    // 시간표에만 있는 교사명 / 배정표에만 있는 교사
+    const onlyTT = [...new Set(tt.slots.map(s => s.teacher))].filter(n => n && !plan.teachers[n]);
+    const onlyPlan = Object.keys(plan.teachers).filter(n => !tTT[n]);
+
+    return { byClassTeacher, byClassSubject, byDetail, byTeacher, teacherClash, roomClash, coteach, classTotals: Object.values(classTotals), onlyTT, onlyPlan };
+  }
+
+  const ROOM_ALIASES = {
+    '운동': '운동놀이실', '운동놀이실': '운동놀이실', '온동': '운동놀이실',
+    '트램': '트램폴린', '트램폴린': '트램폴린', '트램플린': '트램폴린',
+    '상상': '상상체험교실', '상상체험교실': '상상체험교실',
+    '교과실': '초등교과실', '초등교과실': '초등교과실',
+    '체력': '체력단련실', '체단': '체력단련실', '체단실': '체력단련실', '체력단련실': '체력단련실',
+    '컴1': '컴퓨터실1', '컴2': '컴퓨터실2', '아이온': '아이온교실', '아이온실': '아이온교실',
+    '도서실': '도서관', '도서관': '도서관', '제과': '제과제빵실', '직교실': '직업교과실', '직교': '직업교과실',
+  };
+  function normRoom(r) { const t = String(r).replace(/\s/g, ''); return ROOM_ALIASES[t] || t; }
+
+  /* ---------------- 표준 배정표(내년 입력용) ↔ 레코드 ---------------- */
+  const STD_HEADERS = ['과정', '학급', '과목', '주당시수', '교사', '역할', '타과정지원', '비고'];
+  function recordsToStdRows(records) {
+    // 같은 교사·과목·시수로 여러 학급이면 한 줄로 묶지 않고 학급별 1줄 (필터·피벗이 쉬움)
+    return records.map(r => [r.level, r.class, r.subject, r.hours, r.teacher, r.role || '', r.support ? 'Y' : '', r.assumed ? '시수 가정값' : '']);
+  }
+  function stdRowsToRecords(rows) {
+    const out = [];
+    for (const row of rows) {
+      if (!row || !row[1] || !row[4]) continue;
+      out.push({ level: row[0] || levelOfClass(String(row[1])), class: String(row[1]).trim(), subject: normSubject(row[2]), subjectRaw: row[2],
+        hours: +row[3] || 0, teacher: normTeacher(row[4]), role: row[5] || '', support: row[6] === 'Y' });
+    }
+    return out;
+  }
+  function planFromStdRecords(records) {
+    const teachers = {};
+    for (const r of records) {
+      const t = teachers[r.teacher] = teachers[r.teacher] || { teacher: r.teacher, level: r.level, roles: [], declared: 0 };
+      t.declared += r.hours;
+      if (r.role && !t.roles.includes(r.role)) t.roles.push(r.role);
+    }
+    return { records, mirrors: [], teachers, warnings: [], summary: [] };
+  }
+
+  /* ---------------- 시간표 DB 뼈대 생성 (내년) ---------------- */
+  // 학급별로 "넣어야 할 수업 카드" 목록: 과목·교사·시수
+  function lessonCards(records) {
+    const m = {};
+    for (const r of records) {
+      const k = [r.class, r.subject, r.teacher].join('|');
+      m[k] = m[k] || { class: r.class, subject: r.subject, teacher: r.teacher, hours: 0 };
+      m[k].hours += r.hours;
+    }
+    return Object.values(m).sort((a, b) => a.class.localeCompare(b.class, 'ko', { numeric: true }) || b.hours - a.hours);
+  }
+
+
+  /* ---------------- 구조화 데이터 → 한글 배정표 내역 문자열 ---------------- */
+  // 같은 학년 모든 학급에 같은 과목·같은 시수면 "[초1] 수학(6)"(학년 합계)로, 아니면 학급별로 묶음
+  function formatTeacherLine(recs, classList) {
+    const parts = [];
+    const own = recs.filter(r => !r.support), sup = recs.filter(r => r.support);
+    const fmt = (rs) => {
+      const out = [];
+      const grade = c => c.replace(/-\d+$/, '').replace('(이동)', '');
+      const used = new Set();
+      // 1) 학년 단위로 묶을 수 있는 것
+      const bySG = {};
+      rs.forEach((r, i) => { if (r.group) return; const k = grade(r.class) + '|' + r.subject + '|' + r.hours; (bySG[k] = bySG[k] || []).push(i); });
+      const gradeItems = {};
+      for (const k in bySG) {
+        const [g, subj, h] = k.split('|');
+        const all = classList.filter(c => c.startsWith(g + '-'));
+        const mine = bySG[k].map(i => rs[i].class);
+        if (all.length > 1 && all.every(c => mine.includes(c))) {
+          (gradeItems[g] = gradeItems[g] || []).push(`${subj}(${+h * all.length})`);
+          bySG[k].forEach(i => used.add(i));
+        }
+      }
+      for (const g in gradeItems) out.push(`[${g}] ${gradeItems[g].join(', ')}`);
+      // 2) 이동수업
+      const grp = rs.filter(r => r.group);
+      const gg = {};
+      grp.forEach(r => { const g = grade(r.class); (gg[g] = gg[g] || []).push(`◆${r.subject}(${r.hours})`); });
+      for (const g in gg) out.push(`[${g}] ${gg[g].join(', ')}`);
+      // 3) 학급별
+      const byC = {};
+      rs.forEach((r, i) => { if (used.has(i) || r.group) return; (byC[r.class] = byC[r.class] || []).push(`${r.subject}(${r.hours})`); });
+      Object.keys(byC).sort((a, b) => a.localeCompare(b, 'ko', { numeric: true })).forEach(c => out.push(`[${c}] ${byC[c].join(', ')}`));
+      return out;
+    };
+    parts.push(...fmt(own));
+    const s2 = fmt(sup);
+    if (s2.length) parts.push('♥' + s2.join(', '));
+    return parts.join(' / ');
+  }
+
+  function teacherSummaryRows(records, classList) {
+    const by = {};
+    for (const r of records) (by[r.teacher] = by[r.teacher] || []).push(r);
+    const order = '초중고전';
+    return Object.keys(by).map(t => {
+      const rs = by[t];
+      const home = rs.find(r => r.role === '담임');
+      const sub = rs.find(r => r.role === '부담임');
+      const lv = rs[0].level;
+      const role = home ? `${home.class} 담임` : sub ? `${sub.class} 부담임` : (rs[0].role || '교과');
+      const total = rs.reduce((a, r) => a + r.hours * (r.group ? 1 : 1), 0);
+      return { level: lv, teacher: t, role, total: +total.toFixed(2), line: formatTeacherLine(rs, classList) };
+    }).sort((a, b) => (order.indexOf(a.level[0]) - order.indexOf(b.level[0])) || a.role.localeCompare(b.role, 'ko', { numeric: true }) || a.teacher.localeCompare(b.teacher, 'ko'));
+  }
+
+  return {
+    DAYS, PERIODS, formatTeacherLine, teacherSummaryRows, DEFAULT_SUBJECT_ALIASES, ROOM_ALIASES, STD_HEADERS,
+    normSubject, normTeacher, normRoom,
+    readHwpxTables, gridOf, parseDetail, extractAssignments,
+    readTimetableDB, reconcile, recordsToStdRows, stdRowsToRecords, planFromStdRecords, lessonCards,
+  };
+});
+
+</script>
+<script>
+{
+const E = TTEngine;
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n = v => (Math.round(v * 100) / 100).toString();
+const sgn = v => v > 0 ? '+' + n(v) : n(v);
+const cmpK = (a, b) => String(a).localeCompare(String(b), 'ko', { numeric: true });
+const toast = m => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); };
+
+const S = { planFile: null, ttFile: null, planSrc: null, tables: null, stdRows: null, wb: null, tt: null, plan: null, rec: null, tab: 'sum', selT: null, selC: null, selR: null,
+  opts: { aliases: { ...E.DEFAULT_SUBJECT_ALIASES }, sharedRooms: ['강당', '도서관'], fixHomeroomTypos: true } };
+try { const o = JSON.parse(localStorage.getItem('ttlink-opts') || 'null'); if (o) Object.assign(S.opts, o); } catch (e) {}
+const saveOpts = () => { try { localStorage.setItem('ttlink-opts', JSON.stringify(S.opts)); } catch (e) {} };
+
+const TABS = [['sum','요약'],['teacher','교사별'],['class','학급별'],['diff','불일치'],['src','한글 원문 점검'],['room','특별실'],['out','내보내기'],['set','설정']];
+$('tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" id="tab-${k}" data-k="${k}">${l}</button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.tab = b.dataset.k; location.hash = S.tab; render(); } });
+const fromHash = () => { const h = location.hash.slice(1); if (TABS.some(t => t[0] === h)) S.tab = h; };
+fromHash(); addEventListener('hashchange', () => { fromHash(); render(); });
+
+/* ---------- 파일 읽기 ---------- */
+function bindDrop(drop, input, cb) {
+  input.addEventListener('change', () => input.files[0] && cb(input.files[0]));
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('on'); });
+  drop.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) cb(f); });
+}
+bindDrop($('dPlan'), $('fPlan'), async f => {
+  S.planFile = f; $('nPlan').textContent = '읽는 중… ' + f.name;
+  try {
+    const buf = await f.arrayBuffer();
+    if (/\.hwpx$/i.test(f.name)) {
+      const zip = await JSZip.loadAsync(buf);
+      S.tables = await E.readHwpxTables(zip); S.stdRows = null; S.planSrc = 'hwpx';
+    } else {
+      const wb = XLSX.read(buf);
+      const ws = wb.Sheets['배정입력'] || wb.Sheets[wb.SheetNames.find(s => /배정/.test(s))];
+      if (!ws) throw new Error("'배정입력' 시트를 찾지 못했습니다");
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }).slice(1);
+      S.stdRows = rows; S.tables = null; S.planSrc = 'std';
+    }
+    $('dPlan').classList.add('on'); $('nPlan').textContent = '✓ ' + f.name;
+    run();
+  } catch (e) { $('nPlan').textContent = '읽지 못함: ' + e.message; }
+});
+bindDrop($('dTT'), $('fTT'), async f => {
+  S.ttFile = f; $('nTT').textContent = '읽는 중… ' + f.name;
+  try {
+    S.wb = XLSX.read(await f.arrayBuffer());
+    $('dTT').classList.add('on'); $('nTT').textContent = '✓ ' + f.name;
+    run();
+  } catch (e) { $('nTT').textContent = '읽지 못함: ' + e.message; }
+});
+
+function run() {
+  if (S.wb) S.tt = E.readTimetableDB(S.wb, XLSX);
+  const classList = S.tt ? S.tt.classes : [];
+  if (S.planSrc === 'hwpx') S.plan = E.extractAssignments(S.tables, { classList, aliases: S.opts.aliases, fixHomeroomTypos: S.opts.fixHomeroomTypos });
+  else if (S.planSrc === 'std') {
+    const recs = E.stdRowsToRecords(S.stdRows).map(r => ({ ...r, subject: E.normSubject(r.subjectRaw, S.opts.aliases), group: /\(이동\)/.test(r.class), coteach: (E.normSubject(r.subjectRaw, S.opts.aliases) === '체험' && r.role !== '담임') || /^동시/.test(r.subjectRaw) }));
+    S.plan = E.planFromStdRecords(recs);
+  }
+  if (S.plan && S.tt) {
+    S.tt.slots.forEach(s => delete s.subject);
+    S.rec = E.reconcile(S.plan, S.tt, { aliases: S.opts.aliases, sharedRooms: S.opts.sharedRooms });
+    $('hello') && $('hello').remove(); $('top').classList.add('done');
+  }
+  render();
+}
+
+/* ---------- 요약 수치 ---------- */
+function figs() {
+  if (!S.rec) { $('figs').innerHTML = ''; return; }
+  const bt = S.rec.byTeacher;
+  const okT = bt.filter(t => !t.diffTT).length;
+  const diffs = S.rec.byDetail.filter(x => x.diff).length;
+  const ws = S.plan.warnings.length;
+  const rc = S.rec.roomClash.filter(r => !r.crossLevel).length;
+  const F = [[`${okT}/${bt.length}`, '교사 시수가 시간표와 일치'], [S.plan.records.length, '배정된 수업(교사×학급×과목)'], [diffs, '학급·교사·과목 불일치'], [ws, '한글 원문 점검 항목'], [rc, '같은 과정 특별실 겹침']];
+  $('figs').innerHTML = F.map(([v, l]) => `<div><div class="num">${esc(v)}</div><span>${esc(l)}</span></div>`).join('');
+}
+
+/* ---------- 공통: 주간 격자 ---------- */
+function week(slots, opt = {}) {
+  const at = {}; slots.forEach(s => (at[s.idx] = at[s.idx] || []).push(s));
+  let h = '<div class="scroll"><table class="wk"><thead><tr><th style="width:42px"></th>' + E.DAYS.map(d => `<th>${d}</th>`).join('') + '</tr></thead><tbody>';
+  for (let p = 1; p <= 6; p++) {
+    h += `<tr><th>${p}</th>`;
+    for (let d = 0; d < 5; d++) {
+      const a = at[d * 6 + p - 1] || [];
+      h += `<td class="${a.length && opt.hl ? 'me' : ''}">` + a.map(s => `<b>${esc(opt.main ? opt.main(s) : s.subjectRaw)}</b><i>${esc(opt.sub ? opt.sub(s) : s.teacher)}${s.room ? ' · ' + esc(s.room) : ''}</i>`).join('') + '</td>';
+    }
+    h += '</tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+
+/* ---------- 탭 ---------- */
+const V = {};
+V.sum = () => {
+  const bt = S.rec.byTeacher, lv = { 초: '초등', 중: '중학', 고: '고등', 전: '전공과' };
+  const max = Math.max(...bt.map(t => Math.max(t.declared, t.tt)));
+  const groups = {}; bt.forEach(t => (groups[(t.level || '?')[0]] = groups[(t.level || '?')[0]] || []).push(t));
+  const bad = bt.filter(t => t.diffTT || t.diffDeclared);
+  return `<h2>${bad.length ? `교사 ${bad.length}명의 시수를 확인해 보세요` : '모든 교사의 시수가 시간표와 맞습니다'}</h2>
+  <p class="lead">막대는 시간표에 실제로 놓인 시간, 숫자는 한글 배정표의 교사시수입니다. 부담임·교과 교사의 <b>체험(산행) 동시수업</b>은 시간표에 담임 이름만 적히므로 따로 셉니다. 행을 누르면 그 교사의 주간 시간표가 열립니다.</p>
+  <div class="cards">${Object.entries(groups).map(([k, ts]) => `<div class="card"><h3>${lv[k] || k}</h3><p>${ts.length}명 · 불일치 ${ts.filter(t => t.diffTT || t.diffDeclared).length}명</p>
+   <table><tbody>${ts.map(t => `<tr class="pick" data-t="${esc(t.teacher)}"><td style="width:5.5em">${esc(t.teacher)}</td><td><div class="bar"><i class="${t.diffTT || t.diffDeclared ? 'over' : ''}" style="width:${(t.tt + t.coteach) / max * 100}%"></i></div></td><td class="n" style="width:7em">${t.diffDeclared ? `<span class="bad" title="과목별 내역 합 / 한글 교사시수 칸">내역 ${n(t.planAll)}≠${n(t.declared)}</span>` : t.diffTT ? `<span class="bad" title="시간표+동시수업 / 배정">${n(t.tt + t.coteach)}/${n(t.declared)}</span>` : n(t.declared)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
+};
+V.teacher = () => {
+  const bt = S.rec.byTeacher;
+  if (!S.selT) S.selT = (bt.find(t => t.diffTT || t.diffDeclared) || bt[0]).teacher;
+  const t = bt.find(x => x.teacher === S.selT) || bt[0];
+  const slots = S.tt.slots.filter(s => s.teacher === t.teacher);
+  const recs = S.plan.records.filter(r => r.teacher === t.teacher);
+  const line = E.formatTeacherLine(recs, S.tt.classes);
+  const notes = [];
+  if (t.diffDeclared) notes.push(`한글 표의 교사시수 ${n(t.declared)}시간과 과목별 내역 합 ${n(t.planAll)}시간이 다릅니다 (원문 확인).`);
+  if (t.diffTT) notes.push(`시간표에는 ${n(t.tt)}시간이 놓였는데, 배정(동시수업 제외)은 ${n(t.planSum)}시간입니다.`);
+  if (t.coteach) notes.push(`체험 등 동시수업 ${n(t.coteach)}시간은 담임 칸에 함께 들어가므로 시간표에 이름이 없습니다.`);
+  return `<h2>교사별 시수</h2><p class="lead">한글 표기 시수 = 내역 합 = (시간표 + 동시수업) 이면 맞는 것입니다.</p>
+  <div class="grid"><div class="scroll" style="max-height:72vh"><table class="stack"><thead><tr><th>교사</th><th>과정</th><th>역할</th><th class="n">한글 표기</th><th class="n">내역 합</th><th class="n">동시수업</th><th class="n">시간표</th><th>상태</th></tr></thead><tbody>
+  ${bt.map(x => `<tr class="pick ${x.teacher === t.teacher ? 'sel' : ''}" data-t="${esc(x.teacher)}"><td><b>${esc(x.teacher)}</b></td><td>${esc(x.level)}</td><td>${esc(x.roles)}</td><td class="n">${n(x.declared)}</td><td class="n">${n(x.planAll)}</td><td class="n">${x.coteach ? n(x.coteach) : ''}</td><td class="n">${n(x.tt)}</td><td>${x.diffTT || x.diffDeclared ? `<span class="bad">${x.diffDeclared ? '표기≠내역 ' : ''}${x.diffTT ? '시간표 ' + sgn(x.diffTT) : ''}</span>` : '<span class="good">일치</span>'}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div><h3 style="margin:0 0 6px">${esc(t.teacher)} <span class="tag">${esc(t.roles)}</span></h3>
+  ${notes.map(x => `<p style="margin:0 0 6px" class="${/다릅니다|놓였는데/.test(x) ? 'bad' : ''}">${esc(x)}</p>`).join('')}
+  <p style="margin:0 0 10px;font-size:14px"><b>배정 내역(정리본)</b><br>${esc(line)}</p>
+  ${week(slots, { main: s => s.class + ' ' + s.subjectRaw, sub: () => '', hl: true })}</div></div>`;
+};
+V.class = () => {
+  const cls = S.tt.classes;
+  if (!S.selC) S.selC = cls[0];
+  const c = S.selC;
+  const slots = S.tt.slots.filter(s => s.class === c);
+  const cards = {};
+  S.plan.records.filter(r => r.class === c || (r.group && c.startsWith(r.class.replace('(이동)', '') + '-'))).forEach(r => {
+    const k = r.subject + '|' + r.teacher; cards[k] = cards[k] || { subject: r.subject, teacher: r.teacher, plan: 0, co: r.coteach, group: r.group }; cards[k].plan += r.hours;
+  });
+  slots.forEach(s => { const k = s.subject + '|' + s.teacher; cards[k] = cards[k] || { subject: s.subject, teacher: s.teacher, plan: 0 }; cards[k].tt = (cards[k].tt || 0) + 1; });
+  const list = Object.values(cards).sort((a, b) => cmpK(a.subject, b.subject));
+  const tot = S.rec.classTotals.find(x => x.class === c) || {};
+  return `<h2>학급별 시간표와 수업 카드</h2><p class="lead">왼쪽은 엑셀 DB 그대로의 주간 시간표, 오른쪽은 배정표에서 이 학급에 들어와야 할 수업입니다. '남음'이 0이 아니면 더 넣거나 빼야 합니다.</p>
+  <div class="row"><label for="selC">학급</label><select id="selC">${cls.map(x => `<option ${x === c ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+  <span class="tag">시간표 ${tot.tt || 0}시간</span>${tot.group ? `<span class="tag">이동수업 칸 ${tot.group}</span>` : ''}<span class="tag">배정 ${n(tot.plan || 0)}시간</span></div>
+  <div class="grid"><div>${week(slots)}</div>
+  <div class="scroll"><table><thead><tr><th>과목</th><th>교사</th><th class="n">배정</th><th class="n">시간표</th><th class="n">남음</th></tr></thead><tbody>
+  ${list.map(k => { const left = k.co || k.group ? 0 : (k.plan || 0) - (k.tt || 0); return `<tr><td>${esc(k.subject)}${k.co ? ' <span class="tag">동시</span>' : ''}${k.group ? ' <span class="tag">이동</span>' : ''}</td><td>${esc(k.teacher)}</td><td class="n">${k.plan ? n(k.plan) : ''}</td><td class="n">${k.tt || ''}</td><td class="n ${left ? 'bad' : ''}">${k.co || k.group ? '—' : sgn(left)}</td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+};
+V.diff = () => {
+  const rows = S.rec.byDetail.filter(x => x.diff);
+  const byC = {}; rows.forEach(r => (byC[r.key[0]] = byC[r.key[0]] || []).push(r));
+  const hint = (rs, r) => {
+    const twin = rs.find(o => o !== r && o.key[1] === r.key[1] && o.diff === -r.diff);
+    if (twin) return `같은 교사의 '${twin.key[2]}'와 짝 — 과목 이름만 다를 수 있음`;
+    if (r.plan && !r.tt) return '배정은 있는데 시간표에 없음';
+    if (!r.plan && r.tt) return '시간표에 있는데 배정표에 없음';
+    return r.diff > 0 ? '시간표가 더 많음' : '시간표가 더 적음';
+  };
+  return `<h2>${rows.length ? `${Object.keys(byC).length}개 학급에서 ${rows.length}건이 어긋납니다` : '어긋난 곳이 없습니다'}</h2>
+  <p class="lead">학급·교사·과목 단위로 배정(한글)과 시간표(엑셀)를 비교했습니다. 과목 이름만 다른 경우는 '설정'에서 같은 과목으로 묶으면 사라집니다.</p>
+  ${Object.entries(byC).sort((a, b) => cmpK(a[0], b[0])).map(([c, rs]) => `<details open><summary>${esc(c)} · ${rs.length}건</summary><div class="scroll"><table class="stack"><thead><tr><th>교사</th><th>과목</th><th class="n">배정</th><th class="n">시간표</th><th class="n">차이</th><th>해석</th></tr></thead><tbody>
+   ${rs.map(r => `<tr><td>${esc(r.key[1])}</td><td>${esc(r.key[2])}</td><td class="n">${n(r.plan)}</td><td class="n">${r.tt}</td><td class="n bad">${sgn(r.diff)}</td><td>${esc(hint(rs, r))}</td></tr>`).join('')}</tbody></table></div></details>`).join('')}`;
+};
+V.src = () => {
+  const ws = S.plan.warnings;
+  const bad = S.rec.byTeacher.filter(t => t.diffDeclared);
+  return `<h2>한글 배정표 원문에서 고쳐야 할 곳</h2>
+  <p class="lead">${S.planSrc === 'std' ? '표준 입력 양식으로 읽었기 때문에 표기 오류가 생기지 않습니다.' : '자유 서술식 내역(예: "[초3-1] 수학(3)")을 읽다가 걸린 곳입니다. <span class="tag fix">자동 보정</span>은 프로그램이 고쳐 읽은 것, 나머지는 사람이 확인할 것입니다.'}</p>
+  ${bad.length ? `<h3>교사시수 칸과 내역 합이 다른 교사</h3><div class="scroll"><table class="stack"><thead><tr><th>교사</th><th class="n">교사시수 칸</th><th class="n">내역 합</th><th class="n">시간표+동시</th></tr></thead><tbody>${bad.map(t => `<tr><td>${esc(t.teacher)}</td><td class="n">${n(t.declared)}</td><td class="n bad">${n(t.planAll)}</td><td class="n">${n(t.tt + t.coteach)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  <h3>내역 해석 기록 ${ws.length}건</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>교사</th><th>구분</th><th>내용</th><th>원문</th></tr></thead><tbody>
+  ${ws.map(w => `<tr><td>${esc(w.teacher)}</td><td><span class="tag ${w.kind === 'fix' ? 'fix' : ''}">${w.kind === 'fix' ? '자동 보정' : '확인'}</span></td><td>${esc(w.msg)}</td><td style="font-size:12px;color:var(--mut)">${esc(w.detail)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+};
+function roomSlots() {
+  const shared = new Set(S.opts.sharedRooms.map(E.normRoom));
+  const by = {};
+  S.tt.slots.filter(s => s.room && s.room !== '교실').forEach(s => { const r = E.normRoom(s.room); (by[r] = by[r] || []).push(s); });
+  return { by, shared };
+}
+V.room = () => {
+  const { by, shared } = roomSlots();
+  const rooms = Object.keys(by).sort((a, b) => by[b].length - by[a].length);
+  if (!S.selR || !by[S.selR]) S.selR = rooms[0];
+  const cl = S.rec.roomClash;
+  return `<h2>특별실 시간표 (시간표 DB에서 자동 생성)</h2>
+  <p class="lead">지금은 특별실 시간표를 손으로 따로 입력하고 있지만, DB의 '특별실' 줄만으로 만들 수 있습니다. 아래 겹침 중 <b>같은 과정</b>끼리는 실제 충돌일 가능성이 높고, 초등↔중고처럼 <b>과정이 다르면</b> 시정표가 달라 문제없을 수 있습니다. ${[...shared].map(esc).join(', ')}은 여러 학급이 함께 쓰는 곳으로 보고 뺐습니다.</p>
+  <h3>겹침 ${cl.length}건</h3><div class="scroll"><table class="stack"><thead><tr><th>특별실</th><th>요일</th><th>교시</th><th>학급(교사)</th><th>구분</th></tr></thead><tbody>
+  ${cl.sort((a, b) => a.crossLevel - b.crossLevel).map(r => `<tr><td>${esc(r.room)}</td><td>${r.day}</td><td>${r.period}</td><td>${esc(r.classes)}</td><td>${r.crossLevel ? '<span class="tag">과정 다름</span>' : '<span class="bad">같은 과정</span>'}</td></tr>`).join('')}</tbody></table></div>
+  <div class="row" style="margin-top:18px"><label for="selR">특별실</label><select id="selR">${rooms.map(r => `<option value="${esc(r)}" ${r === S.selR ? 'selected' : ''}>${esc(r)} (${by[r].length}시간)</option>`).join('')}</select></div>
+  ${week(by[S.selR] || [], { main: s => s.class + ' ' + s.subjectRaw })}`;
+};
+V.out = () => `<h2>내보내기</h2><p class="lead">한 번 정리한 데이터를 내년에 그대로 쓰도록 표준 형태로 내보냅니다.</p>
+  <div class="cards">
+   <div class="card"><h3>표준 배정 입력표 (.xlsx)</h3><p>한글 배정표를 "교사 × 학급 × 과목 × 시수" 한 줄씩으로 풀어 놓은 표. 고친 뒤 ①칸에 다시 올리면 한글 대신 읽힙니다.</p><button class="pri" data-x="std">내려받기</button></div>
+   <div class="card"><h3>대조 결과 (.xlsx)</h3><p>교사별·학급별·불일치·원문 점검·특별실 겹침을 시트별로 담은 점검 보고서.</p><button class="pri" data-x="rep">내려받기</button></div>
+   <div class="card"><h3>특별실 시간표 (.xlsx)</h3><p>DB에서 자동으로 만든 특별실별 주간 시간표. 손 입력 시트를 대신합니다.</p><button class="pri" data-x="room">내려받기</button></div>
+   <div class="card"><h3>한글 배정표용 내역 (복사)</h3><p>교사별 '과목별 수업 시수 및 타과정 지원 내역'을 같은 표기법으로 다시 만든 표. 복사해서 한글에 붙이면 표로 들어갑니다.</p><button class="pri" data-x="hwp">표 복사</button></div>
+  </div>
+  <h3 style="margin-top:24px">한글 배정표용 내역 미리보기</h3>
+  <div class="scroll"><table id="hwpTbl" class="stack"><thead><tr><th>과정</th><th>교사</th><th>담당</th><th class="n">교사시수</th><th>과목별 수업 시수 및 타과정 지원 내역</th></tr></thead><tbody>
+  ${E.teacherSummaryRows(S.plan.records, S.tt.classes).map(r => `<tr><td>${esc(r.level)}</td><td>${esc(r.teacher)}</td><td>${esc(r.role)}</td><td class="n">${n(r.total)}</td><td>${esc(r.line)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+V.set = () => `<h2>설정</h2><p class="lead">학교마다, 해마다 달라지는 약속을 여기서 맞춥니다. 이 브라우저에 기억됩니다.</p>
+  <details open><summary>과목 이름 묶기 (별칭 → 표준 이름)</summary><p class="lead">한글·엑셀에서 다르게 쓴 과목 이름을 같은 과목으로 봅니다. 한 줄에 하나씩 <code>별칭=표준이름</code>.</p>
+   <textarea id="alias">${esc(Object.entries(S.opts.aliases).map(([k, v]) => k + '=' + v).join('\n'))}</textarea></details>
+  <details open><summary>여러 학급이 함께 쓰는 장소</summary><input type="text" id="shared" value="${esc(S.opts.sharedRooms.join(', '))}"></details>
+  <details open><summary>한글 원문 자동 보정</summary><label class="row"><input type="checkbox" id="fixT" ${S.opts.fixHomeroomTypos ? 'checked' : ''} style="width:22px;height:22px"> 담임 칸에 같은 학년 다른 학급 하나만 적혀 있으면 오타로 보고 담임 학급으로 읽기</label></details>
+  <div class="row"><button class="pri" id="apply">적용하고 다시 대조</button><button id="reset">기본값으로</button></div>`;
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === S.tab));
+  figs();
+  if (!S.rec) {
+    const m = $('main'); if (!$('hello')) m.innerHTML = `<div class="empty">${S.plan || S.tt ? '나머지 파일도 올려 주세요.' : '두 파일을 올리면 결과가 여기에 나타납니다.'}</div>`;
+    return;
+  }
+  $('main').innerHTML = `<section>${V[S.tab]()}</section>`;
+}
+
+/* ---------- 이벤트 ---------- */
+$('main').addEventListener('click', async e => {
+  const tr = e.target.closest('tr[data-t]');
+  if (tr) { S.selT = tr.dataset.t; S.tab = 'teacher'; location.hash = 'teacher'; render(); return; }
+  const x = e.target.closest('[data-x]'); if (x) { exportX(x.dataset.x); return; }
+  if (e.target.id === 'apply') {
+    const al = {}; $('alias').value.split('\n').forEach(l => { const [a, b] = l.split('='); if (a && b) al[a.trim()] = b.trim(); });
+    S.opts.aliases = al; S.opts.sharedRooms = $('shared').value.split(/[,\s]+/).filter(Boolean); S.opts.fixHomeroomTypos = $('fixT').checked;
+    saveOpts(); run(); toast('적용했습니다');
+  }
+  if (e.target.id === 'reset') { S.opts = { aliases: { ...E.DEFAULT_SUBJECT_ALIASES }, sharedRooms: ['강당', '도서관'], fixHomeroomTypos: true }; saveOpts(); run(); }
+});
+$('main').addEventListener('change', e => {
+  if (e.target.id === 'selC') { S.selC = e.target.value; render(); }
+  if (e.target.id === 'selR') { S.selR = e.target.value; render(); }
+});
+
+/* ---------- 내보내기 ---------- */
+let dl = null;
+(async () => { try { dl = window.claude ? await window.claude.use('downloads') : null; } catch (e) { dl = null; } })();
+async function saveFile(name, wb) {
+  const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); toast('저장했습니다'); }
+    catch (err) { toast(err && err.code === 'declined' ? '저장을 취소했습니다' : '저장하지 못했습니다'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const sheet = (rows, widths) => { const ws = XLSX.utils.aoa_to_sheet(rows); if (widths) ws['!cols'] = widths.map(w => ({ wch: w })); return ws; };
+function exportX(k) {
+  const wb = XLSX.utils.book_new();
+  const stamp = new Date().toLocaleDateString('sv-SE');
+  if (k === 'std') {
+    XLSX.utils.book_append_sheet(wb, sheet([E.STD_HEADERS, ...E.recordsToStdRows(S.plan.records)], [6, 10, 14, 8, 10, 8, 10, 14]), '배정입력');
+    return saveFile(`시수배정_표준입력_${stamp}.xlsx`, wb);
+  }
+  if (k === 'rep') {
+    const r = S.rec;
+    XLSX.utils.book_append_sheet(wb, sheet([['교사', '과정', '역할', '한글 표기', '내역 합', '동시수업', '시간표', '표기-내역', '시간표-배정'], ...r.byTeacher.map(t => [t.teacher, t.level, t.roles, t.declared, t.planAll, t.coteach, t.tt, t.diffDeclared, t.diffTT])], [10, 6, 14, 9, 9, 9, 9, 10, 10]), '교사별');
+    XLSX.utils.book_append_sheet(wb, sheet([['학급', '교사', '과목', '배정', '시간표', '차이'], ...r.byDetail.filter(x => x.diff).map(x => [...x.key, x.plan, x.tt, x.diff])], [10, 10, 14, 8, 8, 8]), '불일치');
+    XLSX.utils.book_append_sheet(wb, sheet([['학급', '시간표', '이동수업 칸', '배정', '차이'], ...r.classTotals.map(c => [c.class, c.tt, c.group, c.plan, c.diff])]), '학급별 합계');
+    XLSX.utils.book_append_sheet(wb, sheet([['교사', '구분', '내용', '원문'], ...S.plan.warnings.map(w => [w.teacher, w.kind === 'fix' ? '자동 보정' : '확인', w.msg, w.detail])], [10, 10, 60, 80]), '원문 점검');
+    XLSX.utils.book_append_sheet(wb, sheet([['학급', '교사', '과목', '시수', '그 학급 해당 과목 칸', '요일·교시'], ...r.coteach.map(c => [c.class, c.teacher, c.subject, c.hours, c.slotsInClass, c.when])]), '동시수업');
+    XLSX.utils.book_append_sheet(wb, sheet([['특별실', '요일', '교시', '학급(교사)', '과정 다름'], ...r.roomClash.map(c => [c.room, c.day, c.period, c.classes, c.crossLevel ? 'Y' : ''])], [12, 6, 6, 50, 8]), '특별실 겹침');
+    return saveFile(`시수시간표_대조결과_${stamp}.xlsx`, wb);
+  }
+  if (k === 'room') {
+    const { by } = roomSlots();
+    const rows = [['특별실', ...E.DAYS.flatMap(d => [1, 2, 3, 4, 5, 6].map(p => d + p))]];
+    Object.keys(by).sort().forEach(rm => {
+      const line = Array(30).fill('');
+      by[rm].forEach(s => line[s.idx] = (line[s.idx] ? line[s.idx] + ' / ' : '') + s.class);
+      rows.push([rm, ...line]);
+    });
+    XLSX.utils.book_append_sheet(wb, sheet(rows, [14, ...Array(30).fill(8)]), '특별실 시간표');
+    return saveFile(`특별실시간표_${stamp}.xlsx`, wb);
+  }
+  if (k === 'hwp') {
+    const tbl = $('hwpTbl'); const html = tbl.outerHTML.replace(/ class="[^"]*"/g, '').replace(/ data-l="[^"]*"/g, '');
+    const tsv = [...tbl.rows].map(r => [...r.cells].map(c => c.textContent).join('\t')).join('\n');
+    const done = () => toast('복사했습니다. 한글에서 붙여 넣으세요');
+    try {
+      if (window.ClipboardItem) navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([`<table border="1">${html}</table>`], { type: 'text/html' }), 'text/plain': new Blob([tsv], { type: 'text/plain' }) })]).then(done, () => navigator.clipboard.writeText(tsv).then(done, () => toast('복사하지 못했습니다')));
+      else navigator.clipboard.writeText(tsv).then(done, () => toast('복사하지 못했습니다'));
+    } catch (err) { toast('복사하지 못했습니다'); }
+  }
+}
+render();
+}
+</script>
+</body>
+</html>
