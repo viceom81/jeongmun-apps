@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시간표 편성 도우미</title>
+<meta name="claude:search" content="학교 시수 배정 계획(한글)에서 수업 카드를 만들고, 과정별 교사들이 학급별 시간표 칸에 카드를 놓으며 교사·특별실 충돌과 남은 시수를 확인한 뒤 학급별 시간표 입력 DB 엑셀로 내보내는 편성 도구입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mut:light-dark(#5a6b80,#9db0c4);--sky:#4fb3e8;--band:light-dark(#4fb3e8,#123a5a);--bandInk:light-dark(#0b1d33,#e6eef7);--acc:#e8590c;--ok:light-dark(#157347,#5ad08a);--line:light-dark(#d6e0ea,#25405c);--soft:light-dark(#f2f7fb,#112238);--warn:light-dark(#fff1e0,#4a2c10);--bad:light-dark(#fde2e1,#4d1c1c);--good:light-dark(#e3f6ea,#14382a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Outfit,"Noto Sans KR",sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.on{background:var(--sky);border-color:var(--sky);color:#0b1d33;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],select,textarea{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+textarea{width:100%;min-height:90px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#top{background:var(--band);color:var(--bandInk);padding:22px 0 18px}
+#top h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 4px;font-weight:600}
+#top p{margin:0;max-width:75ch}
+#top.done p{display:none}#top.done{padding:12px 0}#top.done h1{font-size:26px}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:14px}
+.drop{display:block;border:2px dashed color-mix(in srgb,var(--bandInk) 45%,transparent);border-radius:14px;padding:12px 16px;cursor:pointer;background:color-mix(in srgb,var(--bg) 22%,transparent);position:relative}
+.drop.on{border-style:solid;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.drop b{display:block}.drop small{display:block;opacity:.85}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop .fn{font-weight:700;overflow-wrap:anywhere}
+#top.done .drop small{display:none}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}
+.lv{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.lay{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.lay{grid-template-columns:1fr}}
+table.g{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}
+table.g th{font-weight:500;color:var(--mut);font-size:14px;padding:2px}
+td.sl{height:74px;border:1px solid var(--line);border-radius:10px;padding:4px 6px;font-size:13.5px;line-height:1.3;cursor:pointer;vertical-align:top;background:var(--bg);overflow:hidden}
+td.sl.empty{background:var(--soft);color:var(--mut)}
+td.sl.ok{background:var(--good);border-color:var(--ok)}
+td.sl.warn{background:var(--warn);border-color:var(--acc)}
+td.sl.no{background:var(--bad);opacity:.8}
+td.sl.bad{outline:3px solid var(--acc)}
+td.sl b{display:block;font-size:14.5px}
+td.sl .t{opacity:.85}
+td.sl .rm{font-size:12px;color:var(--mut)}
+td.sl small{display:block;font-size:12px;color:var(--acc);font-weight:700}
+.cards{display:grid;gap:6px}
+.card{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;text-align:left;border:1px solid var(--line);border-left:6px solid var(--c,var(--sky));border-radius:10px;padding:6px 10px;background:var(--bg);min-height:52px;width:100%}
+.card.sel{outline:3px solid var(--acc);background:var(--warn)}
+.card.done{opacity:.5}
+.card .n{font-family:Outfit;font-size:20px;font-weight:600}
+.card small{color:var(--mut)}
+.card .rsel{grid-column:1/-1;font-size:13px;min-height:34px;padding:2px 6px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);margin-bottom:12px}
+.panel h3{margin:0 0 8px;font-size:18px}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.t th{color:var(--mut);font-weight:500;background:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:var(--acc);font-weight:700}.good{color:var(--ok);font-weight:700}
+.mut{color:var(--mut)}
+.mini td{border:1px solid var(--line);font-size:12px;height:30px;padding:1px 3px;text-align:center}
+.mini td.u{background:var(--warn)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#10223a;color:#fff;padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scroll{overflow-x:auto}
+details{margin-bottom:10px}summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:700}
+.help{background:var(--soft);border-radius:12px;padding:12px 16px;margin:14px 0}
+.help ol{margin:6px 0 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header id="top"><div class="wrap">
+  <h1>시간표 편성 도우미</h1>
+  <p>한글 시수 배정표의 <b>교사·과목·시수</b>를 수업 카드로 만들어 줍니다. 과정마다 카드를 시간표 칸에 놓으면서 <b>교사 겹침·특별실 겹침·남은 시수</b>를 바로 확인하고, 과정별 작업 파일을 합쳐 <b>학급별 시간표 입력 DB</b> 엑셀로 내보냅니다.</p>
+  <div class="drops">
+    <label class="drop" id="dPlan"><input type="file" id="fPlan" accept=".hwpx,.xlsx"><b>① 시수 배정 계획</b><small>한글(.hwpx) 또는 표준 입력 양식(.xlsx '배정입력' 시트)</small><div class="fn" id="nPlan">파일을 끌어다 놓거나 눌러서 선택</div></label>
+    <label class="drop" id="dWork"><input type="file" id="fWork" accept=".json,.xlsx" multiple><b>② 과정별 작업 파일 · 지난 시간표 (선택)</b><small>다른 과정이 저장한 작업 파일(.json)을 합치거나, 지난 학기 시간표 엑셀을 초안으로 불러옵니다</small><div class="fn" id="nWork">필요할 때 올리세요</div></label>
+  </div>
+</div></header>
+<main class="wrap" id="app"></main>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* 시수배정(HWPX) ↔ 시간표(XLSX) 연동 엔진
+ * 브라우저와 Node 양쪽에서 동작. 외부 의존: JSZip, SheetJS(XLSX), DOMParser
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TTEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const DAYS = ['월', '화', '수', '목', '금'];
+  const PERIODS = 6;
+  const HP = 'http://www.hancom.co.kr/hwpml/2011/paragraph';
+
+  /* ---------------- 과목 표준화 (편집 가능한 기본값) ---------------- */
+  const DEFAULT_SUBJECT_ALIASES = {
+    '의사': '의사소통', '의사소통': '의사소통',
+    '신체': '일상(신체)', '일상(신체)': '일상(신체)',
+    '자립': '일상(자립)', '일상(자립)': '일상(자립)', '자립생활': '일상(자립)', '일상생활': '일상(자립)',
+    '일상자립': '일상(자립)', '일상': '일상(자립)',
+    '여가': '일상(여가)', '일상(여가)': '일상(여가)',
+    '창체': '체험', '체험': '체험', '월1창체': '월1창체', '동아리': '동아리',
+    '체육': '체육', '체욱': '체육', '체육(영양)': '체육', '체육(보건)': '보건',
+    '공체': '공동체육', '공동체육': '공동체육', '스포츠': '스포츠클럽',
+    '직준': '직업준비', '직업준비': '직업준비',
+    '직탐': '직업탐색', '직업탐색': '직업탐색',
+    '직생': '직업생활', '직업생활': '직업생활', '직업과생활': '직업생활',
+    '정보': '정보통신', '정보통신': '정보통신', '정보통신활용': '정보통신',
+    '기초작업': '기초작업기술', '기초작업기술': '기초작업기술',
+    '외식': '외식서비스', '외식서비스': '외식서비스',
+    '생산': '생산운반', '생산운반': '생산운반',
+    '직업자립': '직업과자립', '직업과자립': '직업과자립',
+    '진로준비': '진로준비', '전문교과(진로준비)': '진로준비',
+    '체헌': '체험', '일상여가': '일상(여가)', '일상신체': '일상(신체)', '건강': '건강과여가',
+    '과': '과학', '바생': '바른생활', '슬생': '슬기로운생활', '즐생': '즐거운생활',
+  };
+  function normSubject(s, aliases) {
+    if (!s) return '';
+    let t = String(s).replace(/\s+/g, '').replace(/[◆‣•]/g, '');
+    const a = aliases || DEFAULT_SUBJECT_ALIASES;
+    return a[t] || t;
+  }
+  function normTeacher(s) {
+    if (!s) return '';
+    return String(s).split(/\n|\//)[0].replace(/^\(순\)/, '').replace(/[*#@\s]/g, '').replace(/\(.*?\)/g, '');
+  }
+
+  /* ---------------- HWPX 표 읽기 ---------------- */
+  async function readHwpxTables(zip, DOMParserImpl) {
+    const DP = DOMParserImpl || DOMParser;
+    const names = Object.keys(zip.files).filter(n => /^Contents\/section\d+\.xml$/.test(n)).sort();
+    const tables = [];
+    for (const n of names) {
+      const xml = await zip.file(n).async('string');
+      const doc = new DP().parseFromString(xml, 'text/xml');
+      const tbls = doc.getElementsByTagNameNS(HP, 'tbl');
+      for (let i = 0; i < tbls.length; i++) {
+        const tbl = tbls[i];
+        const cells = [];
+        const tcs = tbl.getElementsByTagNameNS(HP, 'tc');
+        for (let j = 0; j < tcs.length; j++) {
+          const tc = tcs[j];
+          // 직계 셀만 (tc → tr → tbl)
+          if (!tc.parentNode || tc.parentNode.parentNode !== tbl) continue;
+          const addr = tc.getElementsByTagNameNS(HP, 'cellAddr')[0];
+          const span = tc.getElementsByTagNameNS(HP, 'cellSpan')[0];
+          const ps = tc.getElementsByTagNameNS(HP, 'p');
+          const lines = [];
+          for (let k = 0; k < ps.length; k++) {
+            const ts = ps[k].getElementsByTagNameNS(HP, 't');
+            let s = '';
+            for (let m = 0; m < ts.length; m++) s += ts[m].textContent || '';
+            lines.push(s);
+          }
+          cells.push({
+            r: +addr.getAttribute('rowAddr'), c: +addr.getAttribute('colAddr'),
+            rs: +span.getAttribute('rowSpan'), cs: +span.getAttribute('colSpan'),
+            text: lines.join('\n').trim(),
+          });
+        }
+        tables.push({ section: n, rows: +tbl.getAttribute('rowCnt'), cols: +tbl.getAttribute('colCnt'), cells });
+      }
+    }
+    return tables;
+  }
+
+  // 병합셀을 펼친 격자 (각 칸에 원래 셀 참조)
+  function gridOf(t) {
+    const g = Array.from({ length: t.rows }, () => Array(t.cols).fill(null));
+    for (const c of t.cells)
+      for (let r = c.r; r < c.r + c.rs && r < t.rows; r++)
+        for (let k = c.c; k < c.c + c.cs && k < t.cols; k++)
+          g[r][k] = { cell: c, origin: r === c.r && k === c.c };
+    return g;
+  }
+
+  /* ---------------- 내역 문자열 → 배정 항목 ---------------- */
+  const LEVEL_RE = /^(초|중|고|전공)/;
+  function parseTarget(raw, ctx) {
+    // "[중1-2,1-3]" "[중3-1.3-2]" "[고3-2, 3-3]" "[5-1]" "[초6]" → [{level, grade, cls|null}]
+    const parts = raw.replace(/\s/g, '').split(/[,.·]/).filter(Boolean);
+    const out = [];
+    let level = ctx.level;
+    for (let p of parts) {
+      const m = p.match(LEVEL_RE);
+      if (m) { level = m[1]; p = p.slice(m[1].length); }
+      const g = p.match(/^(\d)(?:-(\d))?$/);
+      if (!g) { ctx.warn(`대상 표기 해석 불가: [${raw}]`); continue; }
+      out.push({ level, grade: +g[1], cls: g[2] ? +g[2] : null });
+    }
+    return out;
+  }
+
+  function expandTargets(targets, classList) {
+    const res = [];
+    for (const t of targets) {
+      if (t.cls) res.push(`${t.level}${t.grade}-${t.cls}`);
+      else {
+        const pre = `${t.level}${t.grade}-`;
+        const found = classList.filter(c => c.startsWith(pre));
+        if (found.length) res.push(...found);
+        else res.push(`${t.level}${t.grade}`);
+      }
+    }
+    return [...new Set(res)];
+  }
+
+  // 한 줄(또는 셀 전체)의 내역 파싱
+  function parseDetail(text, ctx) {
+    // 반환: [{classes:[..], subject, hours, raw, mirror}]
+    const items = [];
+    let s = String(text || '').replace(/\r/g, '');
+    // 설명성 문구 제거
+    s = s.replace(/※[^\n,]*/g, ' ');
+    let targets = ctx.defaultTargets; // 담임행이면 자기 학급
+    let mirror = false, group = false;
+    // 토큰: 지원마커 | 이동수업마커 | 대상 [..] | 과목(시수)
+    const re = /(♥|♣|★)|([◆‣])|\[([^\]]+)\]|(월1창체|[가-힣]+(?:\([가-힣]+\))?)\s*(?:\(\s*(\d+)(?:\s*-\s*(\d+))?\s*\)|(\d+))?/g;
+    let m;
+    while ((m = re.exec(s))) {
+      if (m[1]) { mirror = true; continue; }
+      if (m[2]) { group = true; continue; }
+      if (m[3] != null) {
+        targets = parseTarget(m[3], ctx);
+        // 담임행에서 같은 학년 '다른 한 학급'만 지정 → 복사·붙여넣기 오타로 보고 자기 학급으로 보정
+        const own = ctx.defaultTargets && ctx.defaultTargets[0];
+        if (own && ctx.fixHomeroomTypos && targets.length === 1 && targets[0].cls && targets[0].level === own.level &&
+            targets[0].grade === own.grade && targets[0].cls !== own.cls) {
+          ctx.warn(`담임 학급은 ${own.level}${own.grade}-${own.cls}인데 [${m[3]}]로 적혀 있음 → 오타로 보고 ${own.level}${own.grade}-${own.cls}로 보정`, 'fix');
+          targets = [own];
+        }
+        continue;
+      }
+      let subj = m[4];
+      if (!subj || subj === '초' && !m[5] && !m[7]) continue; // "♥초[초2-1]" 의 잡음
+      const isGroup = group; group = false;
+      let hours = null, clsOverride = null;
+      if (m[5] && m[6]) { // 미술(2-2) → 학급 지정, 시수 불명
+        clsOverride = { level: ctx.level, grade: +m[5], cls: +m[6] };
+        ctx.warn(`'${m[0].trim()}' → ${ctx.level}${m[5]}-${m[6]} 학급 지정으로 해석, 시수 미기재(2로 가정)`);
+        hours = 2;
+      } else if (m[5]) hours = +m[5];
+      else if (m[7]) hours = +m[7];
+      if (hours == null) {
+        ctx.warn(`'${subj}' 시수 미기재 (${ctx.teacher}) → 같은 줄 앞 항목과 같은 시수로 가정`);
+        const prev = items[items.length - 1];
+        hours = prev ? prev.hoursPerClass : 0; // 학급당 시수로 바로 지정
+        const cls = expandTargets(targets || [], ctx.classList);
+        items.push({ classes: cls, subject: subj, hoursPerClass: hours, total: hours * cls.length, raw: m[0].trim(), mirror, assumed: true });
+        continue;
+      }
+      const tg = clsOverride ? [clsOverride] : targets;
+      if (!tg || !tg.length) { ctx.warn(`대상 학급 없음: '${m[0].trim()}' (${ctx.teacher})`); continue; }
+      let cls = expandTargets(tg, ctx.classList);
+      // ◆전문교과·‣선택교과 = 학년 전체 이동수업 → 학급으로 나누지 않고 학년 묶음으로 기록
+      if (isGroup && tg.every(t => !t.cls)) {
+        const grades = [...new Set(tg.map(t => `${t.level}${t.grade}`))];
+        items.push({ classes: grades.map(g => g + '(이동)'), subject: subj, hoursPerClass: hours, total: hours, raw: m[0].trim(), mirror, group: true });
+        continue;
+      }
+      let per = hours / cls.length;
+      if (!Number.isInteger(per) && ctx.ownClass) {
+        ctx.warn(`'${m[0].trim()}' ${hours}시수를 ${cls.length}개 학급에 나눌 수 없음 → 담당 학급 ${ctx.ownClass}의 수업으로 보정`, 'fix');
+        cls = [ctx.ownClass]; per = hours;
+      } else if (!Number.isInteger(per)) ctx.warn(`'${m[0].trim()}' ${hours}시수를 ${cls.join(',')} ${cls.length}개 학급에 나누면 ${per.toFixed(1)} — 확인 필요`);
+      items.push({ classes: cls, subject: subj, hoursPerClass: per, total: hours, raw: m[0].trim(), mirror });
+    }
+    return items;
+  }
+
+  /* ---------------- HWPX → 배정 레코드 ---------------- */
+  function levelOfTable(t) {
+    const txt = t.cells.map(c => c.text).join(' ');
+    if (/전공과|전공 과정/.test(txt) && /전공1/.test(txt)) return '전공';
+    if (/고등학교/.test(txt) && /고1/.test(txt)) return '고';
+    if (/중학교/.test(txt) && /중1/.test(txt)) return '중';
+    if (/초등학교/.test(txt)) return '초';
+    return null;
+  }
+
+  function extractAssignments(tables, opts = {}) {
+    const classList = opts.classList || [];
+    const warnings = [];
+    const records = [];       // 실제 수업 (교사, 학급, 과목, 시수)
+    const mirrors = [];       // 지원 받는 쪽에 다시 적힌 항목 (중복 확인용)
+    const teachers = {};      // 교사별 표기 시수
+    const summary = [];       // 과정 요약 (필요시수 등)
+    const specialNames = {};  // 영양교사/보건교사 → 실명
+
+    // 먼저 '※영양 곽지은' 같은 행에서 실명 확보
+    for (const t of tables) for (const c of t.cells) {
+      if (/^※?\s*영양$/.test(c.text)) specialNames['영양교사'] = null;
+    }
+
+    for (const t of tables) {
+      const level = levelOfTable(t);
+      if (!level) continue;
+      const g = gridOf(t);
+      const headerRow = g.findIndex(row => row.some(x => x && /이름/.test(x.cell.text)) && row.some(x => x && /과목별/.test(x.cell.text)));
+      if (headerRow < 0) continue;
+      // 과정 요약
+      const need = t.cells.find(c => c.r === 1 && /^\d+$/.test(c.text));
+      summary.push({ level, need: need ? +need.text : null, raw: t.cells.filter(c => c.r === 1).map(c => c.text).join(' | ') });
+
+      // 이름 실명 보정용
+      for (let r = headerRow + 1; r < t.rows; r++) {
+        const lab = g[r][0] && g[r][0].cell.text;
+        const nm = g[r][3] && g[r][3].cell.text;
+        if (/영양/.test(lab || '') && nm && !/교사/.test(nm)) specialNames['영양교사'] = normTeacher(nm);
+        if (/보건/.test(lab || '') && nm && !/교사/.test(nm)) specialNames['보건교사'] = normTeacher(nm);
+      }
+
+      for (let r = headerRow + 1; r < t.rows; r++) {
+        const row = g[r];
+        const col = k => (row[k] ? row[k].cell.text : '');
+        const label0 = col(0);
+        if (/소계|총계/.test(label0)) continue;
+        if (/^※/.test(label0) || /순회/.test(label0)) continue; // 설명행(순회·보건·영양 요약)
+        const detailCell = row[7];
+        if (!detailCell) continue;
+        // 같은 내역셀이 여러 행에 걸치면 첫 행에서만 처리
+        if (!detailCell.origin) continue;
+        const detail = detailCell.cell.text;
+        if (!detail) continue;
+        let teacherRaw = col(3);
+        let teacher = normTeacher(teacherRaw);
+        if (/영양교사|보건교사/.test(teacherRaw)) teacher = specialNames[teacherRaw.trim()] || teacherRaw.trim();
+        if (!teacher) continue;
+        const role = col(2) || (/교과/.test(label0) ? '교과' : /지원/.test(label0) ? '지원' : '');
+        // 지원 '받는' 행: 타학년지원 칸이 + 이거나, 지원 블록이면서 - 가 아님 (- 는 보내는 교사 본인 행)
+        const supVal = parseFloat(col(6).replace(/[^\d.-]/g, ''));
+        const inSupportBlock = /지원/.test(label0) || (row[1] && /지원/.test(row[1].cell.text)) || /지원/.test(role);
+        const isSupportRow = supVal > 0 || (inSupportBlock && !(supVal < 0));
+        // 담임행 기본 대상
+        let defaultTargets = null;
+        const gradeTxt = (label0.match(/(\d)/) || [])[1];
+        const clsTxt = (col(1).match(/^(\d)$/) || [])[1];
+        if (/담임/.test(role) && gradeTxt && clsTxt) defaultTargets = [{ level, grade: +gradeTxt, cls: +clsTxt }];
+        const ownClass = (/담임|부/.test(role) && gradeTxt && clsTxt) ? `${level}${gradeTxt}-${clsTxt}` : null;
+
+        // 교사 표기 시수 (교사의 첫 행에서)
+        if (row[5] && row[5].origin && /^\d+$/.test(col(5))) {
+          teachers[teacher] = teachers[teacher] || { teacher, level, roles: new Set(), declared: 0, rowsText: [] };
+          teachers[teacher].declared += +col(5);
+        }
+        teachers[teacher] = teachers[teacher] || { teacher, level, roles: new Set(), declared: 0, rowsText: [] };
+        if (role) teachers[teacher].roles.add(role === '부' ? '부담임' : role);
+        teachers[teacher].rowsText.push(detail);
+
+        const ctx = {
+          level, teacher, classList, defaultTargets, ownClass, fixHomeroomTypos: opts.fixHomeroomTypos !== false,
+          warn: (msg, kind) => warnings.push({ level, teacher, msg, detail, kind: kind || 'check' }),
+        };
+        const items = parseDetail(detail, ctx);
+        for (const it of items) {
+          // 지원행의 ♥♣★ 항목은 보내는 교사 쪽에 이미 있으므로 중복 → mirror
+          const target = (isSupportRow && it.mirror) ? mirrors : records;
+          for (const cls of it.classes) {
+            const subject = normSubject(it.subject, opts.aliases);
+            const roleN = role === '부' ? '부담임' : role;
+            target.push({
+              level, teacher, role: roleN, class: cls,
+              subjectRaw: it.subject, subject,
+              hours: it.hoursPerClass, support: it.mirror, assumed: !!it.assumed, raw: it.raw,
+              group: !!it.group,
+              // 담임과 함께 들어가는 수업(산행 체험·동시건강) — 시간표에는 담임 이름만 남음
+              coteach: (subject === '체험' && roleN !== '담임') || /^동시/.test(subject),
+            });
+          }
+        }
+      }
+    }
+    for (const k in teachers) teachers[k].roles = [...teachers[k].roles];
+    return { records, mirrors, teachers, warnings, summary };
+  }
+
+  /* ---------------- XLSX 시간표 DB 읽기 ---------------- */
+  function readTimetableDB(wb, XLSX, sheetName) {
+    const name = sheetName || wb.SheetNames.find(n => /입력\s*DB/.test(n)) || wb.SheetNames[0];
+    const ws = wb.Sheets[name];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true });
+    const slots = [];
+    const classes = [];
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      if (String(row[2] || '').trim() !== '과목') continue;
+      const cls = String(row[1] || '').trim();
+      if (!cls) continue;
+      classes.push(cls);
+      const roomRow = rows[r + 1] || [], tRow = rows[r + 2] || [];
+      for (let i = 0; i < 30; i++) {
+        const c = 3 + i;
+        const subj = row[c];
+        if (subj == null || String(subj).trim() === '') continue;
+        slots.push({
+          class: cls, day: DAYS[Math.floor(i / 6)], period: (i % 6) + 1, idx: i,
+          subjectRaw: String(subj).trim(),
+          room: roomRow[c] ? String(roomRow[c]).trim() : '',
+          teacher: normTeacher(tRow[c] ? String(tRow[c]) : ''),
+          cell: XLSX.utils.encode_cell({ r, c }),
+        });
+      }
+    }
+    return { sheet: name, classes, slots };
+  }
+
+  /* ---------------- 대조 ---------------- */
+  function levelOfClass(c) { const m = c.match(LEVEL_RE); return m ? m[1] : ''; }
+
+  function reconcile(plan, tt, opts = {}) {
+    const aliases = opts.aliases || DEFAULT_SUBJECT_ALIASES;
+    // 엑셀 슬롯 과목 표준화 (월 1교시 창체 → 월1창체)
+    for (const s of tt.slots) {
+      let sub = normSubject(s.subjectRaw, aliases);
+      if (sub === '체험' && s.day === '월' && s.period === 1 && /창체/.test(s.subjectRaw)) sub = '월1창체';
+      s.subject = sub;
+    }
+    const key = (...a) => a.join('|');
+    // 이동수업: (학년, 교사, 과목)이 배정표에 '학년(이동)'으로 있으면 시간표 슬롯도 학년 묶음으로 집계
+    const groupKeys = new Set(plan.records.filter(r => r.group).map(r => key(r.class.replace('(이동)', ''), r.teacher, r.subject)));
+    for (const s of tt.slots) {
+      const grade = s.class.replace(/-\d+$/, '');
+      s.rclass = groupKeys.has(key(grade, s.teacher, s.subject)) ? grade + '(이동)' : s.class;
+    }
+    const main = plan.records.filter(r => !r.coteach);
+    const cot = plan.records.filter(r => r.coteach);
+    const planCT = {}, ttCT = {}, planCS = {}, ttCS = {}, planCTS = {}, ttCTS = {};
+    const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+    for (const r of main) {
+      add(planCT, key(r.class, r.teacher), r.hours);
+      add(planCS, key(r.class, r.subject), r.hours);
+      add(planCTS, key(r.class, r.teacher, r.subject), r.hours);
+    }
+    for (const s of tt.slots) {
+      add(ttCT, key(s.rclass, s.teacher), 1);
+      add(ttCS, key(s.rclass, s.subject), 1);
+      add(ttCTS, key(s.rclass, s.teacher, s.subject), 1);
+    }
+    // 동시수업 확인: 그 학급 시간표에 해당 과목(체험 / 건강과여가) 칸이 시수 이상 있는지
+    const coteach = cot.map(r => {
+      const subj = /^동시/.test(r.subject) ? '건강과여가' : r.subject;
+      const have = tt.slots.filter(s => s.class === r.class && s.subject === subj);
+      return { class: r.class, teacher: r.teacher, subject: r.subject, hours: r.hours, slotsInClass: have.length,
+        when: have.map(s => s.day + s.period).join(' '), ok: have.length >= r.hours };
+    });
+    const diff = (a, b) => {
+      const ks = new Set([...Object.keys(a), ...Object.keys(b)]);
+      const out = [];
+      for (const k of ks) {
+        const p = a[k] || 0, t = b[k] || 0;
+        out.push({ key: k.split('|'), plan: +p.toFixed(2), tt: t, diff: +(t - p).toFixed(2) });
+      }
+      return out.sort((x, y) => x.key.join().localeCompare(y.key.join(), 'ko'));
+    };
+    const byClassTeacher = diff(planCT, ttCT);
+    const byClassSubject = diff(planCS, ttCS);
+    const byDetail = diff(planCTS, ttCTS);
+
+    // 교사별 합계: 표기 시수 vs 배정표 내역 합 vs 시간표 실제
+    const tPlan = {}, tTT = {}, tAll = {};
+    const tCo = {};
+    for (const r of main) add(tPlan, r.teacher, r.hours);
+    for (const r of cot) add(tCo, r.teacher, r.hours);
+    for (const r of plan.records) add(tAll, r.teacher, r.hours);
+    for (const s of tt.slots) if (s.teacher) add(tTT, s.teacher, 1);
+    const names = new Set([...Object.keys(plan.teachers), ...Object.keys(tTT)]);
+    const byTeacher = [...names].map(n => ({
+      teacher: n, level: (plan.teachers[n] || {}).level || '',
+      roles: ((plan.teachers[n] || {}).roles || []).join(','),
+      declared: (plan.teachers[n] || {}).declared || 0,
+      planAll: +(tAll[n] || 0).toFixed(2), coteach: +(tCo[n] || 0).toFixed(2),
+      planSum: +(tPlan[n] || 0).toFixed(2), tt: tTT[n] || 0,
+    })).map(x => ({ ...x, diffDeclared: +(x.planAll - x.declared).toFixed(2), diffTT: +(x.tt - x.planSum).toFixed(2) }))
+      .sort((a, b) => ('초중고전'.indexOf((a.level || '?')[0]) - '초중고전'.indexOf((b.level || '?')[0])) || a.teacher.localeCompare(b.teacher, 'ko'));
+
+    // 같은 교사 같은 시각 두 학급 (동시수업이거나 입력 오류)
+    const teacherAt = {};
+    for (const s of tt.slots) if (s.teacher) (teacherAt[key(s.teacher, s.idx)] = teacherAt[key(s.teacher, s.idx)] || []).push(s);
+    const teacherClash = Object.values(teacherAt).filter(a => a.length > 1).map(a => ({
+      teacher: a[0].teacher, day: a[0].day, period: a[0].period,
+      classes: a.map(s => `${s.class}(${s.subjectRaw})`).join(', '),
+      sameSubject: new Set(a.map(s => s.subject)).size === 1,
+    })).sort((x, y) => x.teacher.localeCompare(y.teacher, 'ko') || x.day.localeCompare(y.day) || x.period - y.period);
+
+    // 특별실 겹침
+    const roomAt = {};
+    const shared = new Set((opts.sharedRooms || ['강당', '도서관']).map(normRoom));
+    for (const s of tt.slots) if (s.room && !/^교실$/.test(s.room)) {
+      const rk = normRoom(s.room);
+      if (shared.has(rk)) continue;
+      (roomAt[key(rk, s.idx)] = roomAt[key(rk, s.idx)] || []).push(s);
+    }
+    const roomClash = Object.entries(roomAt).filter(([, a]) => a.length > 1 && new Set(a.map(s => s.teacher)).size > 1).map(([k, a]) => ({
+      room: k.split('|')[0], day: a[0].day, period: a[0].period,
+      classes: a.map(s => `${s.class}(${s.teacher})`).join(', '),
+      crossLevel: new Set(a.map(s => levelOfClass(s.class))).size > 1,
+    }));
+
+    // 학급별 주간 시수
+    const classTotals = {};
+    for (const c of tt.classes) classTotals[c] = { class: c, tt: 0, plan: 0 };
+    for (const s of tt.slots) if (classTotals[s.class]) { classTotals[s.class].tt++; if (s.rclass !== s.class) classTotals[s.class].group = (classTotals[s.class].group || 0) + 1; }
+    for (const r of main) { if (r.group) continue; classTotals[r.class] = classTotals[r.class] || { class: r.class, tt: 0, plan: 0 }; classTotals[r.class].plan += r.hours; }
+    for (const c of Object.values(classTotals)) { c.group = c.group || 0; c.diff = c.tt - c.group - c.plan; }
+
+    // 시간표에만 있는 교사명 / 배정표에만 있는 교사
+    const onlyTT = [...new Set(tt.slots.map(s => s.teacher))].filter(n => n && !plan.teachers[n]);
+    const onlyPlan = Object.keys(plan.teachers).filter(n => !tTT[n]);
+
+    return { byClassTeacher, byClassSubject, byDetail, byTeacher, teacherClash, roomClash, coteach, classTotals: Object.values(classTotals), onlyTT, onlyPlan };
+  }
+
+  const ROOM_ALIASES = {
+    '운동': '운동놀이실', '운동놀이실': '운동놀이실', '온동': '운동놀이실',
+    '트램': '트램폴린', '트램폴린': '트램폴린', '트램플린': '트램폴린',
+    '상상': '상상체험교실', '상상체험교실': '상상체험교실',
+    '교과실': '초등교과실', '초등교과실': '초등교과실',
+    '체력': '체력단련실', '체단': '체력단련실', '체단실': '체력단련실', '체력단련실': '체력단련실',
+    '컴1': '컴퓨터실1', '컴2': '컴퓨터실2', '아이온': '아이온교실', '아이온실': '아이온교실',
+    '도서실': '도서관', '도서관': '도서관', '제과': '제과제빵실', '직교실': '직업교과실', '직교': '직업교과실',
+  };
+  function normRoom(r) { const t = String(r).replace(/\s/g, ''); return ROOM_ALIASES[t] || t; }
+
+  /* ---------------- 표준 배정표(내년 입력용) ↔ 레코드 ---------------- */
+  const STD_HEADERS = ['과정', '학급', '과목', '주당시수', '교사', '역할', '타과정지원', '비고'];
+  function recordsToStdRows(records) {
+    // 같은 교사·과목·시수로 여러 학급이면 한 줄로 묶지 않고 학급별 1줄 (필터·피벗이 쉬움)
+    return records.map(r => [r.level, r.class, r.subject, r.hours, r.teacher, r.role || '', r.support ? 'Y' : '', r.assumed ? '시수 가정값' : '']);
+  }
+  function stdRowsToRecords(rows) {
+    const out = [];
+    for (const row of rows) {
+      if (!row || !row[1] || !row[4]) continue;
+      out.push({ level: row[0] || levelOfClass(String(row[1])), class: String(row[1]).trim(), subject: normSubject(row[2]), subjectRaw: row[2],
+        hours: +row[3] || 0, teacher: normTeacher(row[4]), role: row[5] || '', support: row[6] === 'Y' });
+    }
+    return out;
+  }
+  function planFromStdRecords(records) {
+    const teachers = {};
+    for (const r of records) {
+      const t = teachers[r.teacher] = teachers[r.teacher] || { teacher: r.teacher, level: r.level, roles: [], declared: 0 };
+      t.declared += r.hours;
+      if (r.role && !t.roles.includes(r.role)) t.roles.push(r.role);
+    }
+    return { records, mirrors: [], teachers, warnings: [], summary: [] };
+  }
+
+  /* ---------------- 시간표 DB 뼈대 생성 (내년) ---------------- */
+  // 학급별로 "넣어야 할 수업 카드" 목록: 과목·교사·시수
+  function lessonCards(records) {
+    const m = {};
+    for (const r of records) {
+      const k = [r.class, r.subject, r.teacher].join('|');
+      m[k] = m[k] || { class: r.class, subject: r.subject, teacher: r.teacher, hours: 0 };
+      m[k].hours += r.hours;
+    }
+    return Object.values(m).sort((a, b) => a.class.localeCompare(b.class, 'ko', { numeric: true }) || b.hours - a.hours);
+  }
+
+
+  /* ---------------- 구조화 데이터 → 한글 배정표 내역 문자열 ---------------- */
+  // 같은 학년 모든 학급에 같은 과목·같은 시수면 "[초1] 수학(6)"(학년 합계)로, 아니면 학급별로 묶음
+  function formatTeacherLine(recs, classList) {
+    const parts = [];
+    const own = recs.filter(r => !r.support), sup = recs.filter(r => r.support);
+    const fmt = (rs) => {
+      const out = [];
+      const grade = c => c.replace(/-\d+$/, '').replace('(이동)', '');
+      const used = new Set();
+      // 1) 학년 단위로 묶을 수 있는 것
+      const bySG = {};
+      rs.forEach((r, i) => { if (r.group) return; const k = grade(r.class) + '|' + r.subject + '|' + r.hours; (bySG[k] = bySG[k] || []).push(i); });
+      const gradeItems = {};
+      for (const k in bySG) {
+        const [g, subj, h] = k.split('|');
+        const all = classList.filter(c => c.startsWith(g + '-'));
+        const mine = bySG[k].map(i => rs[i].class);
+        if (all.length > 1 && all.every(c => mine.includes(c))) {
+          (gradeItems[g] = gradeItems[g] || []).push(`${subj}(${+h * all.length})`);
+          bySG[k].forEach(i => used.add(i));
+        }
+      }
+      for (const g in gradeItems) out.push(`[${g}] ${gradeItems[g].join(', ')}`);
+      // 2) 이동수업
+      const grp = rs.filter(r => r.group);
+      const gg = {};
+      grp.forEach(r => { const g = grade(r.class); (gg[g] = gg[g] || []).push(`◆${r.subject}(${r.hours})`); });
+      for (const g in gg) out.push(`[${g}] ${gg[g].join(', ')}`);
+      // 3) 학급별
+      const byC = {};
+      rs.forEach((r, i) => { if (used.has(i) || r.group) return; (byC[r.class] = byC[r.class] || []).push(`${r.subject}(${r.hours})`); });
+      Object.keys(byC).sort((a, b) => a.localeCompare(b, 'ko', { numeric: true })).forEach(c => out.push(`[${c}] ${byC[c].join(', ')}`));
+      return out;
+    };
+    parts.push(...fmt(own));
+    const s2 = fmt(sup);
+    if (s2.length) parts.push('♥' + s2.join(', '));
+    return parts.join(' / ');
+  }
+
+  function teacherSummaryRows(records, classList) {
+    const by = {};
+    for (const r of records) (by[r.teacher] = by[r.teacher] || []).push(r);
+    const order = '초중고전';
+    return Object.keys(by).map(t => {
+      const rs = by[t];
+      const home = rs.find(r => r.role === '담임');
+      const sub = rs.find(r => r.role === '부담임');
+      const lv = rs[0].level;
+      const role = home ? `${home.class} 담임` : sub ? `${sub.class} 부담임` : (rs[0].role || '교과');
+      const total = rs.reduce((a, r) => a + r.hours * (r.group ? 1 : 1), 0);
+      return { level: lv, teacher: t, role, total: +total.toFixed(2), line: formatTeacherLine(rs, classList) };
+    }).sort((a, b) => (order.indexOf(a.level[0]) - order.indexOf(b.level[0])) || a.role.localeCompare(b.role, 'ko', { numeric: true }) || a.teacher.localeCompare(b.teacher, 'ko'));
+  }
+
+  return {
+    DAYS, PERIODS, formatTeacherLine, teacherSummaryRows, DEFAULT_SUBJECT_ALIASES, ROOM_ALIASES, STD_HEADERS,
+    normSubject, normTeacher, normRoom,
+    readHwpxTables, gridOf, parseDetail, extractAssignments,
+    readTimetableDB, reconcile, recordsToStdRows, stdRowsToRecords, planFromStdRecords, lessonCards,
+  };
+});
+
+</script>
+<script>
+const E = TTEngine;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const DAYS = E.DAYS, PER = E.PERIODS;
+const LEVELS = ['초', '중', '고', '전공'];
+const levelOf = c => (c.match(/^(초|중|고|전공)/) || [''])[0];
+const DEFAULT_CLASSES = ['초1-1','초1-2','초2-1','초2-2','초3-1','초3-2','초4-1','초4-2','초5-1','초5-2','초6-1','초6-2','중1-1','중1-2','중1-3','중2-1','중2-2','중3-1','중3-2','중3-3','고1-1','고1-2','고1-3','고2-1','고2-2','고3-1','고3-2','고3-3','전공1-1','전공1-2','전공2-1','전공2-2'];
+const DEFAULT_SHORT = { '체험': '창체', '일상(신체)': '신체', '일상(자립)': '자립', '일상(여가)': '여가', '즐거운생활': '즐생', '바른생활': '바생', '슬기로운생활': '슬생', '직업탐색': '직탐', '공동체육': '공체', '직업생활': '직생', '직업준비': '직준', '정보통신': '정보', '직업과자립': '직업자립', '외식서비스': '외식', '기초작업기술': '기초작업', '스포츠클럽': '스포츠' };
+const DEFAULT_ROOMS = ['상상', '운동', '강당', '트램', '교과실', '음악실', '도서관', '아이온', '체력', '컴1', '컴2', '가사실', '미술실', '꿈터', '제과', '제빵', '직교실'];
+
+const S = {
+  records: [], cards: [], classes: [...DEFAULT_CLASSES], place: {}, level: '초', cls: '초1-1', sel: null, tab: 'edit', memo: '',
+  opts: { year: '2027', term: '1', classes: DEFAULT_CLASSES.join(', '), short: { ...DEFAULT_SHORT }, rooms: [...DEFAULT_ROOMS], shared: ['강당', '도서관', '도서실'], aliases: { ...E.DEFAULT_SUBJECT_ALIASES }, fixTypos: true },
+  undo: [], planName: '', roomMap: {}, hoursMap: {},
+};
+const KEY = 'ttbuild-v1';
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ records: S.records, place: S.place, opts: S.opts, memo: S.memo, planName: S.planName, roomMap: S.roomMap, hoursMap: S.hoursMap, level: S.level, cls: S.cls })); } catch (e) {} }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d) return;
+    S.records = d.records || []; S.place = d.place || {}; Object.assign(S.opts, d.opts || {}); S.memo = d.memo || ''; S.roomMap = d.roomMap || {}; S.hoursMap = d.hoursMap || {}; S.planName = d.planName || '';
+    S.level = d.level || '초'; S.cls = d.cls || S.cls;
+  } catch (e) {}
+}
+
+/* ---------- 카드 만들기 ---------- */
+const gradeOf = c => c.replace(/-\d+$/, '').replace('(이동)', '');
+function buildCards() {
+  S.classes = S.opts.classes.split(/[,\s]+/).filter(Boolean);
+  const m = {};
+  for (const r of S.records) {
+    if (r.coteach) continue;
+    const group = !!r.group || /\(이동\)/.test(r.class);
+    const k = [r.class, r.subject, r.teacher].join('|');
+    m[k] = m[k] || { key: k, class: r.class, subject: r.subject, teacher: r.teacher, hours: 0, group, role: r.role || '', support: !!r.support, room: '' };
+    m[k].hours += r.hours;
+  }
+  const old = Object.fromEntries((S.cards || []).map(c => [c.key, c.room]));
+  S.cards = Object.values(m); S.cards.forEach(c => { c.base = c.hours; if (S.hoursMap[c.key] != null) c.hours = S.hoursMap[c.key]; c.room = S.roomMap[c.key] ?? old[c.key] ?? ''; });
+  for (const c of S.classes) if (!S.place[c]) S.place[c] = Array(PER * 5).fill(null);
+  if (!S.classes.includes(S.cls)) S.cls = S.classes.find(c => levelOf(c) === S.level) || S.classes[0];
+}
+const members = g => S.classes.filter(c => c.startsWith(gradeOf(g) + '-'));
+const cardByKey = k => S.cards.find(c => c.key === k);
+function used() {
+  const u = {};
+  for (const c of S.classes) (S.place[c] || []).forEach(p => {
+    if (!p || !p.ck) return;
+    const card = cardByKey(p.ck);
+    if (card && card.group && members(card.class)[0] !== c) return;
+    u[p.ck] = (u[p.ck] || 0) + 1;
+  });
+  return u;
+}
+const hue = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+const colorOf = s => `hsl(${hue(s)} 62% 52%)`;
+const short = s => S.opts.short[s] || s;
+
+/* ---------- 색인·충돌 ---------- */
+function index(P = S.place) {
+  const T = {}, R = {};
+  for (const c of S.classes) (P[c] || []).forEach((p, i) => {
+    if (!p) return;
+    if (p.t) (T[p.t + '#' + i] = T[p.t + '#' + i] || []).push({ c, p });
+    if (p.r) (R[p.r + '#' + i] = R[p.r + '#' + i] || []).push({ c, p });
+  });
+  return { T, R };
+}
+const sharedRoom = r => S.opts.shared.map(E.normRoom).includes(E.normRoom(r));
+const sameLesson = (a, b) => a.p.ck && a.p.ck === b.p.ck && cardByKey(a.p.ck)?.group;
+function clashesAt(ix, card, cls, i) {
+  const out = { teacher: [], room: [] };
+  const grp = card.group ? members(card.class) : [];
+  const skip = e => e.c === cls || (card.group && e.p.ck === card.key && grp.includes(e.c));
+  for (const e of ix.T[card.teacher + '#' + i] || []) if (!skip(e)) out.teacher.push(e);
+  if (card.room && !sharedRoom(card.room)) for (const e of ix.R[card.room + '#' + i] || []) if (!skip(e) && !(e.p.t === card.teacher && e.p.s === card.subject)) out.room.push(e);
+  out.teacher = [...new Map(out.teacher.map(e => [e.c, e])).values()];
+  return out;
+}
+function allClashes() {
+  const ix = index(), T = [], R = [];
+  for (const k in ix.T) {
+    const es = ix.T[k].filter((e, n, a) => a.findIndex(x => x.c === e.c) === n);
+    if (es.length < 2) continue;
+    if (es.every(e => e.p.ck && e.p.ck === es[0].p.ck && cardByKey(e.p.ck)?.group)) continue;
+    const [t, i] = k.split('#'); T.push({ teacher: t, i: +i, list: es });
+  }
+  for (const k in ix.R) {
+    const [r, i] = k.split('#'); if (sharedRoom(r)) continue;
+    const es = ix.R[k];
+    if (es.length < 2) continue;
+    if (es.every(e => e.p.ck === es[0].p.ck && cardByKey(e.p.ck)?.group)) continue;
+    if (es.every(e => e.p.t === es[0].p.t && e.p.s === es[0].p.s)) continue;
+    R.push({ room: r, i: +i, list: es });
+  }
+  return { T, R };
+}
+const slotName = i => `${DAYS[Math.floor(i / PER)]}${(i % PER) + 1}`;
+
+/* ---------- 배치 조작 ---------- */
+function snap() { S.undo.push(JSON.stringify(S.place)); if (S.undo.length > 40) S.undo.shift(); }
+function doUndo() { const s = S.undo.pop(); if (!s) return toast('되돌릴 내용이 없습니다'); S.place = JSON.parse(s); save(); render(); }
+function putCard(card, cls, i) {
+  const targets = card.group ? members(card.class) : [cls];
+  for (const c of targets) S.place[c][i] = { s: card.subject, t: card.teacher, r: card.room || '', ck: card.key };
+}
+function removeAt(cls, i) {
+  const p = S.place[cls][i]; if (!p) return null;
+  const card = p.ck && cardByKey(p.ck);
+  if (card && card.group) members(card.class).forEach(c => { if (S.place[c][i] && S.place[c][i].ck === p.ck) S.place[c][i] = null; });
+  else S.place[cls][i] = null;
+  return card || { key: null, class: cls, subject: p.s, teacher: p.t, hours: 1, room: p.r, extra: true };
+}
+function onSlot(i) {
+  const cls = S.cls;
+  if (S.sel) {
+    const card = S.sel;
+    snap();
+    const tg = card.group ? members(card.class) : [cls];
+    for (const c of tg) if (S.place[c][i]) removeAt(c, i);
+    putCard(card, cls, i);
+    S.sel = !card.extra && remaining(card) > 0 ? card : null;
+    save(); render();
+  } else if (S.place[cls][i]) {
+    snap(); S.sel = removeAt(cls, i); save(); render();
+  }
+}
+function remaining(card) { return +(card.hours - (used()[card.key] || 0)).toFixed(2); }
+
+/* ---------- 화면 ---------- */
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2400); }
+
+function cardsOf(cls) {
+  const g = gradeOf(cls);
+  return S.cards.filter(c => c.class === cls || (c.group && gradeOf(c.class) === g)).sort((a, b) => (a.group - b.group) || b.hours - a.hours || a.subject.localeCompare(b.subject, 'ko'));
+}
+function cardHtml(c, u) {
+  const left = +(c.hours - (u[c.key] || 0)).toFixed(2);
+  const sel = S.sel && S.sel.key === c.key;
+  return `<div class="card ${sel ? 'sel' : ''} ${left <= 0 ? 'done' : ''}" style="--c:${colorOf(c.subject)}" data-card="${esc(c.key)}" role="button" tabindex="0" aria-pressed="${sel}">
+    <div><b>${esc(c.subject)}</b>${c.group ? ' <small>이동수업</small>' : ''}${c.support ? ' <small>♥지원</small>' : ''}<br><small>${esc(c.teacher)}${c.role ? ' · ' + esc(c.role) : ''}</small></div>
+    <div class="n ${left < 0 ? 'bad' : left === 0 ? 'good' : ''}">${left}<small>/${c.hours}</small></div>
+    ${sel || c.room ? `<select class="rsel" data-room="${esc(c.key)}" aria-label="${esc(c.subject)} 특별실"><option value="">특별실 없음</option>${S.opts.rooms.map(r => `<option ${c.room === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>` : ''}
+    ${sel ? `<label class="rsel" style="display:flex;gap:6px;align-items:center">배정 시수 <input type="number" min="0" step="1" value="${c.hours}" data-hours="${esc(c.key)}" style="width:70px;min-height:34px"> <small>${c.base !== c.hours ? '한글 배정표 ' + c.base : ''}</small></label>` : ''}
+  </div>`;
+}
+function gridHtml(cls) {
+  const ix = index(), cardSel = S.sel;
+  let h = `<table class="g"><thead><tr><th></th>${DAYS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>`;
+  for (let p = 0; p < PER; p++) {
+    h += `<tr><th>${p + 1}</th>`;
+    for (let d = 0; d < 5; d++) {
+      const i = d * PER + p, cell = S.place[cls][i];
+      let cl = 'sl', inner = '';
+      if (cell) {
+        const card = cell.ck && cardByKey(cell.ck);
+        const ck = clashesAt(ix, { key: card ? card.key : null, group: card ? card.group : false, class: card ? card.class : cls, teacher: cell.t, room: cell.r, subject: cell.s }, cls, i);
+        const bad = ck.teacher.length || ck.room.length;
+        cl += bad ? ' bad' : '';
+        inner = `<b style="color:${colorOf(cell.s)}">${esc(cell.s)}</b><span class="t">${esc(cell.t)}</span>${cell.r ? `<span class="rm"> · ${esc(cell.r)}</span>` : ''}${!card ? '<small>계획 밖</small>' : ''}${ck.teacher.length ? `<small>교사 겹침: ${esc(ck.teacher[0].c)}</small>` : ''}${ck.room.length ? `<small>특별실 겹침: ${esc(ck.room[0].c)}</small>` : ''}`;
+      } else if (cardSel) {
+        const ck = clashesAt(ix, cardSel, cls, i);
+        if (ck.teacher.length) { cl += ' no'; inner = `<span class="rm">${esc(cardSel.teacher)}<br>${esc(ck.teacher[0].c)} 수업</span>`; }
+        else if (ck.room.length) { cl += ' warn'; inner = `<span class="rm">${esc(cardSel.room)}<br>${esc(ck.room[0].c)} 사용</span>`; }
+        else { cl += ' ok'; const same = S.place[cls].filter((q, j) => q && q.s === cardSel.subject && Math.floor(j / PER) === d).length; inner = same ? `<span class="rm">같은 날 ${same}시간</span>` : '<span class="rm">가능</span>'; }
+        if (cardSel.group) { const bad = members(cardSel.class).some(c => S.place[c][i]); if (bad) { cl = 'sl no'; inner = '<span class="rm">다른 수업 있음</span>'; } }
+      } else cl += ' empty';
+      h += `<td class="${cl}" data-slot="${i}" role="button" tabindex="0" aria-label="${DAYS[d]} ${p + 1}교시">${inner}</td>`;
+    }
+    h += '</tr>';
+  }
+  return h + '</tbody></table>';
+}
+function teacherMini(t) {
+  const ix = index();
+  let h = `<table class="mini" style="width:100%;table-layout:fixed;border-collapse:collapse"><tr><td></td>${DAYS.map(d => `<td>${d}</td>`).join('')}</tr>`;
+  for (let p = 0; p < PER; p++) {
+    h += `<tr><td>${p + 1}</td>`;
+    for (let d = 0; d < 5; d++) { const es = ix.T[t + '#' + (d * PER + p)] || []; h += `<td class="${es.length ? 'u' : ''}">${es.length ? esc([...new Set(es.map(e => e.c))].join(',')) : ''}</td>`; }
+    h += '</tr>';
+  }
+  return h + '</table>';
+}
+function totals() {
+  const u = used(); let need = 0, got = 0;
+  for (const c of S.cards) { need += c.hours; got += Math.min(c.hours, u[c.key] || 0); }
+  return { need, got };
+}
+
+function render() {
+  const app = $('app');
+  if (!S.cards.length) {
+    app.innerHTML = `<div class="help"><b>시작하는 방법</b><ol><li>학기 초 나온 <b>한글 시수 배정표(.hwpx)</b>를 ① 칸에 올립니다.</li><li>수업 카드가 만들어지면 <b>과정(초·중·고·전공) → 학급</b>을 고르고, 카드를 눌러 시간표 칸에 놓습니다.</li><li>다른 과정과 겹치는 교사·특별실은 자동으로 표시됩니다. 과정이 끝나면 <b>작업 파일</b>을 저장해 서로 합칩니다.</li><li>마지막에 <b>시간표 DB 엑셀</b>로 내보내 기존 시간표 파일의 DB 시트에 붙여 넣습니다.</li></ol></div>`;
+    $('top').classList.remove('done'); return;
+  }
+  $('top').classList.add('done');
+  const tt = totals();
+  const tabs = [['edit', '편성'], ['teacher', '교사별 보기'], ['check', '점검'], ['save', '저장·내보내기'], ['set', '설정']];
+  let h = `<nav role="tablist">${tabs.map(([k, n]) => `<button role="tab" id="tab-${k}" class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}<span class="mut" style="align-self:center;margin-left:auto">전체 배치 <b class="num">${+tt.got.toFixed(1)}</b> / ${+tt.need.toFixed(1)}시간</span></nav>`;
+  if (S.tab === 'edit') h += editHtml();
+  else if (S.tab === 'teacher') h += teacherHtml();
+  else if (S.tab === 'check') h += checkHtml();
+  else if (S.tab === 'save') h += saveHtml();
+  else h += setHtml();
+  app.innerHTML = h;
+}
+function editHtml() {
+  const u = used();
+  const classes = S.classes.filter(c => levelOf(c) === S.level);
+  const cards = cardsOf(S.cls);
+  const filled = S.place[S.cls].filter(Boolean).length;
+  const need = cards.filter(c => !c.group || true).reduce((a, c) => a + c.hours, 0);
+  let h = `<div class="lv"><b>과정</b>${LEVELS.map(l => `<button data-level="${l}" class="${S.level === l ? 'on' : ''}">${l}</button>`).join('')}<span style="width:12px"></span><b>학급</b>${classes.map(c => `<button data-cls="${c}" class="${S.cls === c ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>`;
+  h += `<div class="lay"><div><div class="row" style="margin-bottom:6px"><h2 style="margin:0;font-size:22px">${esc(S.cls)}</h2><span class="${need > 30 ? 'bad' : 'mut'}">칸 ${filled}/30 · 배정 시수 ${+need.toFixed(1)}${need > 30 ? ' (30칸 초과: 한글 배정표 확인)' : ''}</span><span style="margin-left:auto" class="row"><button id="undo">되돌리기</button><button id="auto1">이 학급 초안</button><button id="autoL" class="pri">${esc(S.level)}과정 초안 채우기</button></span></div>${S.sel ? `<p style="margin:4px 0" class="row"><b>선택됨: ${esc(S.sel.subject)} · ${esc(S.sel.teacher)}</b> <span class="mut">(초록=놓을 수 있음, 빨강=그 교사가 다른 학급 수업 중, 주황=특별실 사용 중)</span><button id="desel">선택 해제</button></p>` : '<p class="mut" style="margin:4px 0">오른쪽 카드를 누른 뒤 칸을 누르세요. 놓인 칸을 누르면 집어 올려 다른 칸으로 옮길 수 있습니다.</p>'}<div class="scroll">${gridHtml(S.cls)}</div></div>
+  <div><div class="panel"><h3>수업 카드 <small class="mut">남은 시수/배정</small></h3><div class="cards">${cards.length ? cards.map(c => cardHtml(c, u)).join('') : '<p class="mut">이 학급에 배정된 수업이 없습니다.</p>'}</div></div>
+  ${S.sel ? `<div class="panel"><h3>${esc(S.sel.teacher)} 선생님 주간 시간표</h3>${teacherMini(S.sel.teacher)}<p class="mut" style="margin:6px 0 0;font-size:13px">노란 칸은 이미 수업이 있는 시간입니다 (과정을 넘어서 모두 반영).</p></div>` : ''}</div></div>`;
+  return h;
+}
+function teacherHtml() {
+  const teachers = [...new Set(S.cards.map(c => c.teacher))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const t = S.tsel && teachers.includes(S.tsel) ? S.tsel : teachers[0];
+  const ix = index(), u = used();
+  const mine = S.cards.filter(c => c.teacher === t);
+  let h = `<div class="row" style="margin-bottom:10px"><b>교사</b><select id="tsel">${teachers.map(x => `<option ${x === t ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div><div class="lay"><div class="scroll"><table class="g"><thead><tr><th></th>${DAYS.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>`;
+  for (let p = 0; p < PER; p++) {
+    h += `<tr><th>${p + 1}</th>`;
+    for (let d = 0; d < 5; d++) {
+      const es = ix.T[t + '#' + (d * PER + p)] || [];
+      h += `<td class="sl ${es.length ? '' : 'empty'} ${new Set(es.map(e => e.c)).size > 1 && !es.every(e => cardByKey(e.p.ck)?.group) ? 'bad' : ''}">${es.length ? `<b>${esc([...new Set(es.map(e => e.c))].join(', '))}</b><span class="t">${esc(es[0].p.s)}</span>` : '공강'}</td>`;
+    }
+    h += '</tr>';
+  }
+  h += `</tbody></table></div><div class="panel"><h3>${esc(t)} 배정 내역</h3><table class="t"><thead><tr><th>학급</th><th>과목</th><th class="n">남은/배정</th></tr></thead><tbody>${mine.map(c => { const l = +(c.hours - (u[c.key] || 0)).toFixed(2); return `<tr><td>${esc(c.class)}</td><td>${esc(c.subject)}</td><td class="n ${l ? 'bad' : 'good'}">${l}/${c.hours}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  return h;
+}
+function checkHtml() {
+  const u = used(), cl = allClashes();
+  const left = S.cards.map(c => ({ c, l: +(c.hours - (u[c.key] || 0)).toFixed(2) })).filter(x => x.l !== 0);
+  const extra = [];
+  for (const c of S.classes) S.place[c].forEach((p, i) => { if (p && !p.ck) extra.push({ c, i, p }); });
+  const byClass = S.classes.map(c => ({ c, n: S.place[c].filter(Boolean).length }));
+  const over = S.classes.map(c => ({ c, n: cardsOf(c).reduce((a, x) => a + x.hours, 0) })).filter(x => x.n > 30);
+  let h = over.length ? `<div class="panel"><h3>배정 시수가 30칸을 넘는 학급 <span class="bad">${over.length}개</span></h3><p class="mut">한글 배정표의 시수가 잘못 읽혔거나 입력이 잘못된 경우입니다. 편성 탭에서 카드를 눌러 '배정 시수'를 고칠 수 있습니다.</p><p>${over.map(x => `<b>${esc(x.c)}</b> ${+x.n.toFixed(1)}시간`).join(' · ')}</p></div>` : '';
+  h += `<div class="panel"><h3>교사 겹침 <span class="${cl.T.length ? 'bad' : 'good'}">${cl.T.length}건</span></h3>${cl.T.length ? `<table class="t"><tbody>${cl.T.map(x => `<tr><td>${esc(x.teacher)}</td><td>${slotName(x.i)}</td><td>${esc(x.list.map(e => e.c + ' ' + e.p.s).join(' · '))}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">겹치는 교사가 없습니다.</p>'}</div>`;
+  h += `<div class="panel"><h3>특별실 겹침 <span class="${cl.R.length ? 'bad' : 'good'}">${cl.R.length}건</span></h3>${cl.R.length ? `<table class="t"><tbody>${cl.R.map(x => `<tr><td>${esc(x.room)}</td><td>${slotName(x.i)}</td><td>${esc(x.list.map(e => e.c + ' ' + e.p.s).join(' · '))}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">겹치는 특별실이 없습니다.</p>'}</div>`;
+  h += `<div class="panel"><h3>시수가 맞지 않는 수업 <span class="${left.length ? 'bad' : 'good'}">${left.length}건</span></h3>${left.length ? `<div class="scroll"><table class="t"><thead><tr><th>학급</th><th>과목</th><th>교사</th><th class="n">배정</th><th class="n">배치</th></tr></thead><tbody>${left.map(x => `<tr><td>${esc(x.c.class)}</td><td>${esc(x.c.subject)}</td><td>${esc(x.c.teacher)}</td><td class="n">${x.c.hours}</td><td class="n ${x.l > 0 ? 'bad' : ''}">${+(x.c.hours - x.l).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">모든 수업의 시수가 맞습니다.</p>'}</div>`;
+  if (extra.length) h += `<div class="panel"><h3>배정표에 없는 수업 <span class="bad">${extra.length}칸</span></h3><p class="mut">지난 시간표에서 불러온 칸 중 시수 배정표와 짝이 맞지 않는 칸입니다. 한글 배정표를 고치거나 칸을 지우세요.</p><table class="t"><tbody>${extra.map(x => `<tr><td>${esc(x.c)}</td><td>${slotName(x.i)}</td><td>${esc(x.p.s)}</td><td>${esc(x.p.t)}</td></tr>`).join('')}</tbody></table></div>`;
+  h += `<div class="panel"><h3>학급별 채운 칸</h3><div class="row">${byClass.map(x => `<span class="mut">${esc(x.c)} <b class="num">${x.n}</b></span>`).join(' · ')}</div></div>`;
+  return h;
+}
+function saveHtml() {
+  return `<div class="panel"><h3>① 내 과정 작업 파일 저장·불러오기</h3><p>과정마다 편성한 내용을 파일로 저장합니다. 다른 과정 선생님이 저장한 파일을 ②에 올리면 그 학급의 칸이 합쳐지고, 교사 겹침이 바로 표시됩니다.</p><div class="row"><button class="pri" data-exp="work-level">${esc(S.level)}과정 작업 파일 저장</button><button data-exp="work-all">전체 작업 파일 저장</button></div></div>
+  <div class="panel"><h3>② 학급별 시간표 입력 DB (엑셀)</h3><p>기존 시간표 파일의 '학급별 시간표 입력 DB' 시트와 같은 칸 배치입니다. 이 시트의 내용을 복사해 기존 파일의 DB 시트에 붙여 넣으면 나머지 시간표 시트가 따라서 채워집니다.</p><div class="row"><button class="pri" data-exp="db">시간표 DB 엑셀 내려받기</button><button data-exp="rep">점검표(남은 시수·겹침) 엑셀</button></div></div>
+  <div class="panel"><h3>③ 과정 간 협의 메모</h3><textarea id="memo" placeholder="예) 초등 김OO 교사 화·목 오전 어려움 / 운동놀이실 금3 중등과 조정 필요">${esc(S.memo)}</textarea><p class="mut">메모는 작업 파일에 함께 저장됩니다.</p></div>`;
+}
+function setHtml() {
+  return `<div class="panel"><h3>시간표 기본값</h3><div class="row"><label>학년도 <input type="text" id="oYear" value="${esc(S.opts.year)}" style="width:80px"></label></div></div>
+  <div class="panel"><h3>학급 목록</h3><p class="mut">학급 순서가 DB 엑셀의 순서가 됩니다. 학급이 바뀌면 여기를 고치세요.</p><textarea id="oCls">${esc(S.opts.classes)}</textarea></div>
+  <div class="panel"><h3>특별실 목록 (카드에서 고르는 이름)</h3><input type="text" id="oRooms" value="${esc(S.opts.rooms.join(', '))}" style="width:100%"><p class="mut">여러 학급이 함께 써도 겹침으로 보지 않는 장소</p><input type="text" id="oShared" value="${esc(S.opts.shared.join(', '))}" style="width:100%"></div>
+  <div class="panel"><h3>엑셀에 적는 과목 줄임말</h3><p class="mut">한 줄에 하나, 「과목=줄임말」 (예: 일상(자립)=자립)</p><textarea id="oShort" style="min-height:160px">${esc(Object.entries(S.opts.short).map(([k, v]) => k + '=' + v).join('\n'))}</textarea></div>
+  <div class="row"><button class="pri" id="oSave">설정 저장</button><button id="oReset">처음 값으로</button><button id="oClear">편성 내용 모두 지우기</button></div>`;
+}
+
+/* ---------- 초안 자동 채우기 ---------- */
+function autofill(classes) {
+  snap();
+  const base = JSON.parse(JSON.stringify(S.place)); let best = null;
+  const u0 = used();
+  const units = [];
+  const seenG = new Set();
+  for (const c of classes) for (const card of cardsOf(c)) {
+    if (card.group) { if (seenG.has(card.key) || !members(card.class).every(m => classes.includes(m))) continue; seenG.add(card.key); }
+    const n = Math.round(remaining(card)); for (let k = 0; k < n; k++) units.push({ card, c: card.group ? members(card.class)[0] : c });
+  }
+  if (!units.length) return toast('채울 수업이 없습니다');
+  const load = {}; S.cards.forEach(c => { load[c.teacher] = (load[c.teacher] || 0) + c.hours; });
+  for (let att = 0; att < 40; att++) {
+    const P = JSON.parse(JSON.stringify(base));
+    const ix = index(P); let miss = 0;
+    const order = units.map(x => ({ x, k: (x.card.group ? 100 : 0) + (x.card.room && !sharedRoom(x.card.room) ? 30 : 0) + (load[x.card.teacher] || 0) + Math.random() * (att ? 25 : 0) })).sort((a, b) => b.k - a.k).map(o => o.x);
+    for (const { card, c } of order) {
+      const tg = card.group ? members(card.class) : [c];
+      let bestI = -1, bestS = 1e9;
+      for (let i = 0; i < PER * 5; i++) {
+        if (tg.some(t => P[t][i])) continue;
+        if ((ix.T[card.teacher + '#' + i] || []).some(e => !tg.includes(e.c))) continue;
+        if (card.room && !sharedRoom(card.room) && (ix.R[card.room + '#' + i] || []).some(e => !tg.includes(e.c))) continue;
+        const d = Math.floor(i / PER), p = i % PER;
+        let sc = Math.random() * (att ? 3 : 0.5);
+        sc += P[tg[0]].filter((q, j) => q && q.s === card.subject && Math.floor(j / PER) === d).length * 8;
+        sc += P[tg[0]].filter((q, j) => q && Math.floor(j / PER) === d).length * 0.6;
+        sc += (ix.T[card.teacher + '#' + (i - 1)] || []).length && p > 0 ? -0.3 : 0;
+        sc += p === 5 ? 1.2 : p === 0 ? 0.2 : 0;
+        if (sc < bestS) { bestS = sc; bestI = i; }
+      }
+      if (bestI < 0) { miss++; continue; }
+      for (const t of tg) { P[t][bestI] = { s: card.subject, t: card.teacher, r: card.room || '', ck: card.key }; if (card.teacher) (ix.T[card.teacher + '#' + bestI] = ix.T[card.teacher + '#' + bestI] || []).push({ c: t, p: P[t][bestI] }); if (card.room) (ix.R[card.room + '#' + bestI] = ix.R[card.room + '#' + bestI] || []).push({ c: t, p: P[t][bestI] }); }
+    }
+    if (!best || miss < best.miss) best = { P, miss }; if (!miss) break;
+  }
+  S.place = best.P; S.sel = null; save(); render();
+  toast(best.miss ? `초안을 채웠습니다. 들어가지 못한 수업 ${best.miss}시간은 직접 조정하세요` : '초안을 모두 채웠습니다');
+}
+
+/* ---------- 파일 ---------- */
+let dl = null;
+(async () => { try { dl = window.claude ? await window.claude.use('downloads') : null; } catch (e) { dl = null; } })();
+async function saveBlob(name, blob) {
+  if (dl) { try { await dl.save({ filename: name, data: blob }); toast('저장했습니다'); } catch (err) { toast(err && err.code === 'declined' ? '저장을 취소했습니다' : '저장하지 못했습니다'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const xlsxBlob = wb => new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+function exportDB() {
+  const rows = [], merges = [];
+  const aoa = Array.from({ length: 5 + S.classes.length * 3 }, () => Array(33).fill(null));
+  aoa[0][0] = '아래열은삭제하면 안됩니다. '; aoa[0][1] = `${S.opts.year}학년도 학급별 시간표 DB`;
+  aoa[2][1] = '서울정문학교'; aoa[2][3] = '특별실명 :' + S.opts.rooms.map(r => '*' + r).join(' ');
+  aoa[3][1] = '시간'; aoa[4][0] = 'code';
+  DAYS.forEach((d, di) => { aoa[3][3 + di * PER] = d; for (let p = 0; p < PER; p++) aoa[4][3 + di * PER + p] = p + 1; merges.push({ s: { r: 3, c: 3 + di * PER }, e: { r: 3, c: 2 + (di + 1) * PER } }); });
+  merges.push({ s: { r: 0, c: 0 }, e: { r: 2, c: 0 } }, { s: { r: 0, c: 1 }, e: { r: 0, c: 32 } }, { s: { r: 3, c: 1 }, e: { r: 4, c: 2 } });
+  S.classes.forEach((c, n) => {
+    const r = 5 + n * 3;
+    aoa[r][0] = c + '과목'; aoa[r + 1][0] = c + '특별실'; aoa[r + 2][0] = c + '교사명';
+    aoa[r][1] = c; aoa[r][2] = '과목'; aoa[r + 1][2] = '특별실'; aoa[r + 2][2] = '교사명';
+    merges.push({ s: { r, c: 1 }, e: { r: r + 2, c: 1 } });
+    S.place[c].forEach((p, i) => { if (!p) return; aoa[r][3 + i] = short(p.s); aoa[r + 1][3 + i] = p.r || null; aoa[r + 2][3 + i] = p.t; });
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!merges'] = merges; ws['!cols'] = [{ wch: 14 }, { wch: 9 }, { wch: 8 }, ...Array(30).fill({ wch: 7 })];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '학급별 시간표 입력 DB');
+  return saveBlob(`${S.opts.year}_학급별시간표입력DB.xlsx`, xlsxBlob(wb));
+}
+function exportRep() {
+  const u = used(), cl = allClashes(), wb = XLSX.utils.book_new();
+  const add = (n, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n);
+  add('남은 시수', [['학급', '과목', '교사', '배정', '배치', '차이'], ...S.cards.map(c => { const g = u[c.key] || 0; return [c.class, c.subject, c.teacher, c.hours, g, +(g - c.hours).toFixed(2)]; }).filter(r => r[5] !== 0)]);
+  add('교사 겹침', [['교사', '시간', '학급·과목'], ...cl.T.map(x => [x.teacher, slotName(x.i), x.list.map(e => e.c + ' ' + e.p.s).join(' · ')])]);
+  add('특별실 겹침', [['특별실', '시간', '학급·과목'], ...cl.R.map(x => [x.room, slotName(x.i), x.list.map(e => e.c + ' ' + e.p.s).join(' · ')])]);
+  return saveBlob(`${S.opts.year}_편성점검표.xlsx`, xlsxBlob(wb));
+}
+function exportWork(all) {
+  const cls = S.classes.filter(c => all || levelOf(c) === S.level);
+  const d = { app: 'ttbuild', v: 1, year: S.opts.year, level: all ? '전체' : S.level, savedAt: new Date().toISOString(), memo: S.memo, place: Object.fromEntries(cls.map(c => [c, S.place[c]])) };
+  return saveBlob(`${S.opts.year}_편성작업_${d.level}.json`, new Blob([JSON.stringify(d)], { type: 'application/json' }));
+}
+function mapImported(c, subjRaw, teacher, room) {
+  const subject = E.normSubject(subjRaw, S.opts.aliases);
+  const exact = S.cards.find(x => x.key === [c, subject, teacher].join('|'));
+  const grp = S.cards.find(x => x.group && gradeOf(x.class) === gradeOf(c) && x.subject === subject && x.teacher === teacher);
+  const ck = exact ? exact.key : grp ? grp.key : null;
+  return { s: subject, t: teacher, r: room || '', ck };
+}
+async function importWork(files) {
+  let msg = [];
+  for (const f of files) {
+    try {
+      if (/\.json$/i.test(f.name)) {
+        const d = JSON.parse(await f.text()); if (d.app !== 'ttbuild') throw new Error('작업 파일이 아닙니다');
+        snap(); let n = 0;
+        for (const c in d.place) if (S.classes.includes(c)) { S.place[c] = d.place[c]; n++; }
+        if (d.memo && !S.memo.includes(d.memo)) S.memo = (S.memo ? S.memo + '\n' : '') + `[${d.level}] ` + d.memo;
+        msg.push(`${f.name}: ${n}학급 합침`);
+      } else {
+        const wb = XLSX.read(await f.arrayBuffer()); const tt = E.readTimetableDB(wb, XLSX);
+        snap(); let n = 0;
+        for (const c of tt.classes) if (S.classes.includes(c)) { S.place[c] = Array(PER * 5).fill(null); n++; }
+        for (const s of tt.slots) if (S.place[s.class]) S.place[s.class][s.idx] = mapImported(s.class, s.subjectRaw, s.teacher, s.room ? E.normRoom(s.room) : '');
+        msg.push(`${f.name}: ${n}학급 초안으로 불러옴`);
+      }
+    } catch (e) { msg.push(`${f.name}: 읽지 못함 (${e.message})`); }
+  }
+  save(); render(); $('nWork').textContent = msg.join(' / ');
+  $('dWork').classList.add('on'); toast(msg.join(' / '));
+}
+async function loadPlan(f) {
+  $('nPlan').textContent = '읽는 중… ' + f.name;
+  try {
+    const buf = await f.arrayBuffer(); let recs;
+    const classList = S.opts.classes.split(/[,\s]+/).filter(Boolean);
+    if (/\.hwpx$/i.test(f.name)) {
+      const zip = await JSZip.loadAsync(buf);
+      const tables = await E.readHwpxTables(zip);
+      recs = E.extractAssignments(tables, { classList, aliases: S.opts.aliases, fixHomeroomTypos: S.opts.fixTypos }).records;
+    } else {
+      const wb = XLSX.read(buf);
+      const ws = wb.Sheets['배정입력'] || wb.Sheets[wb.SheetNames.find(s => /배정/.test(s))];
+      if (!ws) throw new Error("'배정입력' 시트를 찾지 못했습니다");
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }).slice(1);
+      recs = E.stdRowsToRecords(rows).map(r => { const sj = E.normSubject(r.subjectRaw, S.opts.aliases); return { ...r, subject: sj, group: /\(이동\)/.test(r.class), coteach: (sj === '체험' && r.role !== '담임') || /^동시/.test(r.subjectRaw) }; });
+    }
+    if (!recs.length) throw new Error('수업 정보를 찾지 못했습니다');
+    S.records = recs; S.planName = f.name; S.undo = [];
+    buildCards();
+    $('dPlan').classList.add('on'); $('nPlan').textContent = '✓ ' + f.name + ` (수업 카드 ${S.cards.length}개)`;
+    save(); render();
+  } catch (e) { $('nPlan').textContent = '읽지 못함: ' + e.message; }
+}
+function bindDrop(drop, input, cb) {
+  input.addEventListener('change', () => input.files.length && cb([...input.files]));
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('on'); });
+  drop.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) cb([...e.dataTransfer.files]); });
+}
+bindDrop($('dPlan'), $('fPlan'), fs => loadPlan(fs[0]));
+bindDrop($('dWork'), $('fWork'), fs => { if (!S.cards.length) return toast('먼저 ① 시수 배정 계획을 올려 주세요'); importWork(fs); });
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-room],[data-hours]') && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'LABEL')) return;
+  let x;
+  if ((x = t.closest('[data-tab]'))) { S.tab = x.dataset.tab; render(); }
+  else if ((x = t.closest('[data-level]'))) { S.level = x.dataset.level; S.cls = S.classes.find(c => levelOf(c) === S.level) || S.cls; S.sel = null; save(); render(); }
+  else if ((x = t.closest('[data-cls]'))) { S.cls = x.dataset.cls; S.sel = null; save(); render(); }
+  else if ((x = t.closest('[data-card]'))) { const c = cardByKey(x.dataset.card); S.sel = S.sel && S.sel.key === c.key ? null : c; render(); }
+  else if ((x = t.closest('[data-slot]'))) onSlot(+x.dataset.slot);
+  else if (t.closest('#desel')) { S.sel = null; render(); }
+  else if (t.closest('#undo')) doUndo();
+  else if (t.closest('#auto1')) autofill([S.cls]);
+  else if (t.closest('#autoL')) autofill(S.classes.filter(c => levelOf(c) === S.level));
+  else if ((x = t.closest('[data-exp]'))) { const k = x.dataset.exp; if (k === 'db') exportDB(); else if (k === 'rep') exportRep(); else exportWork(k === 'work-all'); }
+  else if (t.closest('#oSave')) {
+    S.opts.year = $('oYear').value.trim() || S.opts.year; S.opts.classes = $('oCls').value.split(/[,\s]+/).filter(Boolean).join(', ');
+    S.opts.rooms = $('oRooms').value.split(/[,\s]+/).filter(Boolean); S.opts.shared = $('oShared').value.split(/[,\s]+/).filter(Boolean);
+    const sh = {}; $('oShort').value.split('\n').forEach(l => { const [k, v] = l.split('='); if (k && v) sh[k.trim()] = v.trim(); }); S.opts.short = sh;
+    if (S.records.length) buildCards(); save(); render(); toast('설정을 저장했습니다');
+  }
+  else if (t.closest('#oReset')) { Object.assign(S.opts, { classes: DEFAULT_CLASSES.join(', '), short: { ...DEFAULT_SHORT }, rooms: [...DEFAULT_ROOMS], shared: ['강당', '도서관', '도서실'] }); save(); render(); }
+  else if (t.closest('#oClear')) { if (confirm('지금까지 놓은 모든 칸을 지울까요?')) { snap(); S.classes.forEach(c => { S.place[c] = Array(PER * 5).fill(null); }); save(); render(); } }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.hours !== undefined) { const c = cardByKey(t.dataset.hours); if (c) { c.hours = Math.max(0, +t.value || 0); S.hoursMap[c.key] = c.hours; S.sel = c; } save(); render(); }
+  else if (t.dataset && t.dataset.room !== undefined) { const c = cardByKey(t.dataset.room); if (c) { c.room = t.value; S.roomMap[c.key] = t.value; if (S.sel && S.sel.key === c.key) S.sel = c; } save(); render(); }
+  else if (t.id === 'tsel') { S.tsel = t.value; render(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'memo') { S.memo = e.target.value; save(); } });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-card],[data-slot]')) { e.preventDefault(); e.target.click(); }
+  else if (e.key === 'Escape' && S.sel) { S.sel = null; render(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.target.matches('textarea,input')) { e.preventDefault(); doUndo(); }
+});
+
+load();
+if (S.records.length) { buildCards(); $('dPlan').classList.add('on'); $('nPlan').textContent = '✓ ' + (S.planName || '저장된 배정표') + ` (수업 카드 ${S.cards.length}개)`; }
+render();
+</script>
+</body>
+</html>
