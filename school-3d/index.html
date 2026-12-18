@@ -12,6 +12,7 @@
 <style>
 :root{--ivory:#fff8ec;--ivory2:#fdeccd;--orange:#f08a24;--orange-d:#b85a05;--brown:#4a2f14;--line:#e6cfa6;--green:#3f9b5a;--blue:#3b7bbf}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body,button,#say,.chip{word-break:keep-all;overflow-wrap:normal;text-wrap:balance}
 html,body{margin:0;height:100%;overflow:hidden;background:#cfe8f5;color:var(--brown);
  font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;font-size:22px;touch-action:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -38,6 +39,7 @@ body[data-mode=walk] #whereChip{display:inline-block!important}
 body[data-mode=start] .o-start{display:flex!important}
 body[data-mode=outside] .o-outside{display:flex!important}
 body[data-mode=doll] .o-doll{display:flex!important}
+body[data-mode=find] .o-find{display:flex!important}
 body[data-mode=select] .o-select{display:flex!important}
 body[data-mode=walk] .o-walk{display:flex!important}
 body[data-mode=walk][data-level="1"] .o-l1{display:flex!important}
@@ -53,6 +55,39 @@ body[data-mode=start] #btnHome{display:none}
 #startBtns{display:flex;gap:26px;justify-content:center;width:100%}
 #startBtns .btn{flex:1;max-width:420px;flex-direction:column;gap:2px;padding:10px 20px}
 #startBtns small{font-size:22px;font-weight:600;opacity:.95}
+
+#start{justify-content:flex-start;gap:14px;background:linear-gradient(180deg,rgba(255,248,236,.95),rgba(255,248,236,.8) 70%,rgba(255,248,236,.9))}
+#stTop{display:flex;align-items:flex-end;justify-content:center;gap:22px}
+#stTop img{height:130px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
+#stTop h1{font-size:46px;line-height:1.15;text-align:center}
+#stMain{display:flex;flex-direction:column;gap:14px;align-items:stretch;width:100%;max-width:900px;overflow:auto}
+#stMain .btn.big{flex-direction:column;min-height:150px;font-size:44px;gap:6px;white-space:normal;text-align:center}
+#stMain .btn.big small{font-size:24px}
+#stMain h2{margin:6px 0 0;font-size:26px}
+#startBtns .btn{max-width:none;min-height:84px;font-size:28px;flex-direction:row}
+#playBox{background:rgba(255,255,255,.7);border:3px solid var(--line);border-radius:18px;padding:10px 16px;font-size:24px;font-weight:700}
+#playBox summary{min-height:56px;display:flex;align-items:center;cursor:pointer}
+#playBox .btn{margin-top:8px;width:100%}
+.rc{display:inline-flex;align-items:center;min-height:60px;padding:0 20px;margin:4px 6px 4px 0;border-radius:30px;background:#fff;border:3px solid var(--line);font-size:24px;font-weight:700}
+#find{position:absolute;inset:0;padding:84px 20px 40px;flex-direction:column;align-items:center;background:rgba(255,248,236,.97)}
+#fHead{width:100%;max-width:900px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#fHead h2{margin:0;font-size:36px}
+#q{width:100%;height:84px;font-size:32px;border-radius:22px;border:4px solid var(--orange);padding:0 22px;background:#fff;color:var(--brown);-webkit-user-select:text;user-select:text}
+.fRow{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700}
+.fRow select{flex:1;height:64px;font-size:26px;border-radius:16px;border:3px solid var(--line);background:#fff;color:var(--brown);padding:0 12px}
+#fBody{width:100%;max-width:900px;flex:1;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:10px;touch-action:pan-y}
+.res{display:flex;align-items:center;gap:16px;min-height:96px;width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-radius:20px;padding:10px 18px;box-shadow:0 4px 0 var(--line)}
+.res .fl{flex:none;min-width:84px;text-align:center;background:var(--orange);color:#fff;font-weight:800;font-size:28px;border-radius:14px;padding:10px 8px}
+.res .nm{font-size:30px;font-weight:800}.res .ds{font-size:22px;font-weight:500;color:#6a5238}
+.res .chk{color:#c96a0c;font-size:20px;font-weight:800}
+#fBody details{background:rgba(255,255,255,.75);border:3px solid var(--line);border-radius:18px;padding:6px 14px}
+#fBody summary{min-height:64px;display:flex;align-items:center;font-size:28px;font-weight:800;cursor:pointer}
+#fBody .tabs{display:flex;gap:10px}.qbtn{min-height:72px;flex:1}
+#findBar{position:absolute;left:0;right:0;bottom:22px;display:none;flex-direction:column;align-items:center;gap:10px;padding:0 20px}
+body[data-mode=doll].finding #findBar{display:flex}
+#fbTxt{background:#fff;border:4px solid var(--orange);border-radius:22px;padding:12px 22px;font-size:28px;font-weight:800;max-width:900px;text-align:center}
+#fbBtns{display:flex;gap:14px}
+@media (max-width:700px){#stTop h1{font-size:34px}#stTop img{height:90px}#stMain .btn.big{font-size:36px}#startBtns{flex-direction:column;gap:10px}#fbBtns{flex-direction:column}}
 #foot{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:14px;color:#5b4a37;text-shadow:0 0 4px #fff,0 0 4px #fff;pointer-events:none}
 #outside .chip,#doll .chip{position:absolute;left:50%;transform:translateX(-50%);top:92px}
 #floorBtns{position:absolute;right:16px;top:50%;transform:translateY(-50%);flex-direction:column;gap:12px}
@@ -113,18 +148,28 @@ body[data-mode=doll] #say{top:auto;bottom:18px}
   </div>
 
   <section id="start" class="only o-start">
-    <h1>서울정문학교 둘러보기</h1>
-    <div id="startMid">
-      <img src="img/jeongi.png" alt="정이">
-      <div class="bubble">안녕! 나는 정이야. 같이 학교를 둘러봐요!<br>어디부터 볼까요?</div>
-      <img src="img/muni.png" alt="무니">
-    </div>
-    <div id="startBtns" class="pa">
-      <button class="btn big" id="goOutside">밖에서 보기<small>학교 모습을 봐요</small></button>
-      <button class="btn big" id="goDoll">층별로 안을 보기<small>방 이름을 눌러 봐요</small></button>
-      <button class="btn big" id="goWalk">걸어 다니기<small>학교 안을 걸어요</small></button>
+    <div id="stTop"><img src="img/jeongi.png" alt="정이"><h1>서울정문학교<br>방·담당 찾기</h1><img src="img/muni.png" alt="무니"></div>
+    <div id="stMain" class="pa">
+      <button class="btn big" id="goFind">방·담당 찾기<small>방 이름, 초성, 직책으로 찾아요 (예: 보건실, ㅂㄱㅅ, 교감)</small></button>
+      <div id="recentStart"></div>
+      <h2>둘러보기</h2>
+      <div id="startBtns">
+        <button class="btn light" id="goOutside">밖에서 보기</button>
+        <button class="btn light" id="goDoll">층별로 보기</button>
+        <button class="btn light" id="goWalk">걸어 다니기</button>
+      </div>
+      <details id="playBox"><summary>놀이로 배우기</summary><button class="btn light" id="goMission">3단계 찾아가요 (미션)</button></details>
     </div>
   </section>
+
+  <section id="find" class="only o-find">
+    <div id="fHead"><h2>방·담당 찾기</h2>
+      <input id="q" type="search" autocomplete="off" placeholder="방 이름 · 초성 · 직책 (예: 보건실, ㅂㄱㅅ, 교감)" aria-label="찾기">
+      <div class="fRow"><label for="startSel">출발</label><select id="startSel"></select></div>
+      <div id="recent"></div></div>
+    <div id="fBody" class="pa"></div>
+  </section>
+  <div id="findBar" class="pa"><div id="fbTxt"></div><div id="fbBtns"><button class="btn" id="fbWalk">걸어서 가 보기</button><button class="btn light" id="fbBack">다시 찾기</button></div></div>
 
   <section id="outside" class="only o-outside"><span class="chip">손가락으로 돌려 보세요</span></section>
 
@@ -184,6 +229,7 @@ body[data-mode=doll] #say{top:auto;bottom:18px}
 </div></div>
 <div id="fade"></div>
 <script type="application/json" id="grounds">{"meta":{"orientation":"평면도를 반사 없이 약 150도(=180도-30도) 돌려 놓은 배치. 평면도 위쪽(-z)=지도 남남동(숲 쪽), 평면도 아래쪽(+z)=북북서(난향3길 도로 쪽), 평면도 오른쪽(+x)=서남서(앞마당 주차장·통학버스·정문 쪽), 평면도 왼쪽(x=0)=동북동 끝(난향초 방향). 즉 안내실·학부모대기실·통학버스운전원실이 있는 평면도 오른쪽 날개 = 위성의 검은 큰 지붕 동(강당·현관 동) = 정문 앞마당 쪽.","mapping":{"scale_px_per_m":4.8,"rotationDegCCWFromEast":30,"rotation180":true,"planX_scale":0.85,"planZ_scale":1,"note":"위성 건물 외곽(약 72x50m)에 평면도 외곽(84.9x48.5m)을 맞춰 x축만 0.85배 압축. 평면도는 도식도라 x가 늘어나 있음. 앱에서 건물을 평면도 그대로(84.9m) 그린다면 부지 요소의 x는 아래 값을 그대로 쓰되 건물 폭 차이(약 15%)로 오른쪽 끝 요소는 x가 약간 어긋날 수 있음.","origin":"평면도 1층 왼쪽 위 모서리(x=0,z=0) = 위성에서 건물 동남쪽 끝 모서리(숲 쪽)","forward":"u=(cos30*px - sin30*py)/4.8, w=(sin30*px+cos30*py)/4.8 (px,py=카카오 스카이뷰 스크린샷 픽셀, 북이 위); x=(98.2-u)/0.85, z=139.0-w"},"confidence":"중간 이상(높음에 가까움)","evidence":["중정 중심: 위성에서 계산한 평면도 좌표 (40.6, 21.0) vs 평면도 실제 중정 중심 (41.8, 20.8)로 거의 일치(180도 회전 가정). 반대 방향 가정은 z가 8m 어긋남","두꺼운 날개: 평면도 아래(19m)=위성 북쪽 날개(약 19.5m), 얇은 날개: 평면도 위(12m)=위성 남쪽 날개(약 11.5m) 일치","중정 크기: 평면도 42x18m(x0.85=36x18) vs 위성 약 35x20m","건물 외곽 위성 약 72x50m vs 평면도 85x48.5m (x만 15% 압축)","검은 큰 지붕 동=평면도 오른쪽 날개(4층 강당 19.7x17.9m, 도서관·안내실·학부모대기실·통학버스운전원실): 건물 앞마당·통학버스·정문과 같은 쪽이라 현관 위치 설명이 맞음","평면도 왼쪽 위 직업실습실(꿈터)은 위성 동쪽 끝(난향초 방향 진입로 쪽)"],"alternative":"대안(낮은 확률): 반사 없는 30도 회전(x+=동북동, z+=남남동)이면 중정 z가 약 8m 어긋나므로 기각. 앱에서 현관이 평면도 오른쪽(x=85 부근) 쪽인지 선생님 확인 권장.","source":["카카오맵 스카이뷰(2026-12-19 열람, 국토지리정보원 항공사진)","카카오맵 로드뷰(2026-08 촬영, 정문 부근)","floors.json(교육계획 229-230쪽 평면도)","학교교육계획 209쪽 교육시설 현황: 교지 4,764㎡, 체육장 1,581㎡, 건축면적 1,887㎡, 연면적 7,898㎡","학교교육계획 텃밭·스마트팜·통학버스 하차장·쓰레기 분리수거장·중정뜰~화단 언급(111, 125, 20x쪽)"]},"site":{"boundary":[[131.3,23.3],[94.1,31],[50.4,34.9],[36.6,59.4],[3.5,53.9],[-9.9,48.6],[-3.4,3.7],[9.9,-5.5],[86.1,3.1],[119,8.9]],"boundaryConfidence":"추정","note":"공식 지적 경계는 못 봄. 대지 4,764㎡(+체육장 1,581㎡)이므로 뒤쪽 숲 경사지 일부가 학교 부지에 포함될 가능성. 보이는 시설 범위만 근사.","gates":[{"name":"정문(차량·보행 겸용, 화강석 문기둥+벽돌담)","pos":[109,35.3],"confidence":"확인","note":"로드뷰로 확인: 난향3길 코너, 화강석 문기둥, 안쪽 주차 차량"},{"name":"후문(동쪽 진입로 북단)","pos":[-6.3,45.5],"confidence":"추정","note":"위성상 동쪽 날개 바깥 포장 진입로 북쪽 끝, 난향초 방향. 로드뷰 미확인"}]},"parking":[{"name":"앞마당 주차장(아스팔트)","polygon":[[94.7,30.1],[81,18.1],[86.4,6.8],[118.6,9.4],[130,18.6],[131.3,23.3]],"slots":null,"confidence":"확인","note":"난향3길에 접한 포장 마당. 입구에서 건물 방향으로 사선 횡단보도형 도색. 승용차 다수 주차(로드뷰)"},{"name":"남서쪽 가장자리 주차열(숲 경계)","rect":[134.3,1,10.6,17.7],"slots":9,"confidence":"확인","note":"숲 경계를 따라 승용차 8~10대 직각 주차. 면 구획은 위성에서 보임"},{"name":"동쪽 진입로 주차면","rect":[-7.6,12.8,0.8,20],"slots":4,"confidence":"추정","note":"동쪽 날개 바깥 진입로의 흰 주차선 약 4면"}],"busBay":[{"name":"통학버스 주차·승하차(앞마당 남쪽)","rect":[101,0,14.7,20],"buses":2,"color":"노랑","confidence":"확인","note":"위성에서 노란 버스 2대 확인(사선 주차). 교육계획: 통학버스 하차장 있음. 정확한 대수는 시간대별 상이"}],"garden":[],"garden_note":"텃밭·스마트팜은 교육계획에 있으나 위성·로드뷰에서 위치 확인 못함 -> 미확인. 중정 북동쪽 원형 화단(나무 1그루)과 중정 맞은편 '소운동장(중정뜰)~화단' 구역이 교육계획 청소구역에 나옴.","paths":[{"name":"정문~건물 진입 사선 보행로(횡단 도색)","points":[[128.9,19.3],[111.9,19.3],[98.9,19.7],[87.7,19.5]],"width":2.5,"confidence":"확인"},{"name":"정문 안쪽 차로","points":[[109,35.3],[100,24.3],[89.7,14.5]],"width":5,"confidence":"추정"},{"name":"동쪽 진입로(후문 방향)","points":[[-6.3,45.5],[-2.7,25.6],[0.9,5.7]],"width":12,"confidence":"추정"}],"fences":[{"points":[[117.5,37],[102.4,37.5],[85.2,39.9]],"height":1.6,"kind":"담","confidence":"확인","note":"난향3길 쪽 벽돌 담+흰 하단벽+녹색 철망(로드뷰). 길이는 추정"},{"points":[[131.3,23.3],[119,8.9],[93.7,4.4]],"height":1.2,"kind":"울타리","confidence":"추정","note":"숲 쪽 경계(미확인, 낮은 철망으로 추정)"}],"trees":[{"pos":[90.7,40.2],"kind":"활엽수","height":9,"crown":12,"confidence":"확인","note":"정문 모서리 큰 느티나무형 거목(로드뷰)"},{"pos":[109.4,35.5],"kind":"활엽수","height":6,"crown":8,"confidence":"추정","note":""},{"pos":[144.7,18.1],"kind":"활엽수","height":5,"crown":6,"confidence":"추정","note":""},{"pos":[28.7,28.5],"kind":"활엽수","height":6,"crown":7,"confidence":"확인","note":"중정 북동쪽 원형 화단 속 나무 1그루"},{"pos":[131,19.6],"kind":"활엽수","height":5,"crown":5,"confidence":"추정","note":""}],"forest":[{"polygon":[[157.2,15.1],[87.2,3.6],[23.5,3.6],[-2.8,2.8],[-85.9,6.4],[2.7,-124],[221.3,-16.7],[194,23.5]],"density":"조밀","confidence":"확인","note":"관악산(삼성산) 활엽수림. 건물 남·동남쪽 바로 뒤"},{"polygon":[[35.6,73.3],[12.5,74],[36.6,59.4]],"density":"보통","confidence":"추정","note":"건물 북쪽 모서리 나무"}],"facilities":[{"name":"중정(붉은 우레탄 바닥+회색 포장)","kind":"중정","rect":[16.4,18.2,41.6,9.6],"confidence":"확인","note":"평면도 courtyard와 겹침. 중정뜰 행사·체육활동 장소"},{"name":"중정 화단","kind":"화단","pos":[28.7,28.5],"confidence":"확인","note":"원형 화단+나무"},{"name":"남쪽 날개 낮은 단 지붕(1~2층)","kind":"건물부속","rect":[51.8,5.1,34.4,2.8],"confidence":"확인"},{"name":"동남쪽 부속 소건물","kind":"건물부속","rect":[8.6,-4.4,10.2,12.9],"confidence":"확인","note":"녹색 지붕. 시설관리실 쪽으로 추정"},{"name":"교문 반사경·안전표지","kind":"안전시설","pos":[112.6,34.1],"confidence":"확인","note":"로드뷰: 볼록거울, 어린이보호구역 표지, 고깔 안전봉"}],"roadsAround":[{"name":"난향3길","points":[[27.1,69.2],[65.5,54.3],[93.5,46.4],[113.8,39.5],[140.7,31.1],[168.4,27.8]],"width":6,"confidence":"확인","note":"녹색 어린이보호구역 포장, 학교 서북쪽"}],"unconfirmed":["텃밭·스마트팜 위치","분리수거장 위치","자전거·오토바이 보관","벤치·놀이시설","건물 층수(위성/로드뷰: 정문 쪽 건물 약 4~5층으로 보임)","정확한 부지 경계","후문 실제 존재","건물 뒷면 로드뷰(숲)","건물 내부 입구 위치"]}</script>
+<script type="application/json" id="entrances">{"entrances":[{"name":"중앙현관","kind":"현관","pos":[60,29.8],"facing":"중정(북쪽)","opensTo":"중정(ㅁ자 가운데 마당)","description":"남쪽 날개(교무실·교장실·행정실 줄) 1층 동쪽 끝, 중정으로 열리는 초록 테두리 유리 여닫이문. 문 위에 초록 바탕 흰 글씨 현판 '밝고 튼튼하게 스스로 생활하자'(연두색 캐노피 아래). 문 앞에 계단 3~4칸과 장애인 경사로(난간)가 있고, 바닥에 노란 점자블록 띠가 중정 쪽으로 이어짐. 문 옆은 쇠창살 창.","confidence":"확인(존재·중정 방향) / 추정(정확한 x 위치 ±3m)","evidence":["학교전경/IMG_2945.JPG","학교전경/IMG_2946.JPG","학교전경/IMG_2947.JPG","학교전경/IMG_2948.JPG","학교전경/IMG_2949.JPG","학교전경/IMG_2950.JPG","학교전경/IMG_2951.JPG"]},{"name":"중정 입구(동쪽 개구부, 덮인 통로)","kind":"출입구","pos":[63,21],"facing":"앞마당(동쪽)","opensTo":"앞마당 ↔ 중정","description":"ㅁ자의 동쪽 변은 막혀 있지 않고 위층(강당 블록)이 덮은 1층 개방 통로(필로티)로 중정과 앞마당이 이어짐. 사진은 이 통로 안쪽에서 서쪽(중정 안)을 보고 찍힌 것(사진 위쪽에 두꺼운 콘크리트 슬래브 처마가 보임).","confidence":"추정(사진의 슬래브 처마 + 평면도 x63~85,z14~23이 방 없이 비어 있음)","evidence":["학교전경/IMG_2946.JPG","학교전경/IMG_2948.JPG","학교전경/IMG_2949.JPG","학교전경/IMG_2950.JPG"]},{"name":"중정 북쪽 날개 쪽문(초록 유리문)","kind":"출입구","pos":[24,11.9],"facing":"중정(남쪽)","opensTo":"중정","description":"중정에서 보아 오른쪽(북쪽) 날개(하늘색 띠 건물) 1층 맨 안쪽(서쪽 모서리 가까이)에 초록 테두리 유리문이 하나 보임. 벤치 2개가 그 앞쪽 벽에 놓여 있음. 쇠창살 창이 나머지 벽면을 채움.","confidence":"추정(사진 가장자리에 작게 보임, 용도 미확인)","evidence":["학교전경/IMG_2946.JPG","학교전경/IMG_2948.JPG","학교전경/IMG_2951.JPG"]},{"name":"앞마당 쪽 등교 현관(덮인 출입구)","kind":"현관","pos":[84.9,28],"facing":"앞마당·통학버스 주차장(동쪽)","opensTo":"앞마당","description":"초록색으로 칠한 기둥 2~3개와 초록 처마 띠가 있는 덮인 출입구, 바닥은 갈색 타일에 노란 점자블록, 옆은 벽돌벽. 건너편에 주차 차량과 주택가가 보임(등교·행사 때 사람이 드나드는 곳). 안내실·학부모대기실이 평면도에서 이 변에 붙어 있어 위치를 추정함.","confidence":"추정(위치는 사진만으로 확정 불가: 평면도 안내실/학부모대기실 위치에 맞춤)","evidence":["등교지도/IMG_4744.JPG(축소 확인만)","민방위 훈련 사진 일부(축소 확인만)"]},{"name":"정문(차량·보행)","kind":"정문","pos":[109,35.3],"facing":"난향3길","opensTo":"도로","description":"벽돌 담 + 화강석 기둥에 초록 바탕 금박 '서울정문학교' 명패. 담 아래는 연한 청록/흰색으로 칠한 석축, 위에 초록 철제 울타리. 도로(난향3길)는 붉은 포장·노란 선·어린이보호구역 표지.","confidence":"확인(grounds.json과 동일, 사진으로 모양 확인)","evidence":["택배실,학교버스/KakaoTalk_20251223_152252517_01.jpg","KakaoTalk_..._02.jpg","KakaoTalk_..._03.jpg"]},{"name":"택배실(개방 현관형 칸)","kind":"출입구","pos":[84.9,36],"facing":"통학버스 주차장 쪽(동쪽)","opensTo":"앞마당","description":"화강석 기둥 2개와 화강석 상부, 나무 세로 루버, 곡면 반투명 지붕(스테인리스 틀) 아래 선반이 있는 개방형 택배 수령 칸. 옆 외벽에 화강석 틀의 큰 유리창에 'HAPPY 정문' 글자. 건물 앞면(정문·버스 쪽) 모서리일 가능성이 높음.","confidence":"추정(건물 어느 모서리인지 미확인)","evidence":["택배실,학교버스/IMG_7193.JPG","IMG_7194.JPG","IMG_7196.JPG","IMG_7202.JPG"]}],"exterior":{"wallColor":"#7a3f33","wallColorDetail":{"brick":"#7a3f33(어두운 적갈색 벽돌 기둥·벽)","southWingBand":"#d9df8e(연두/노란 연두 띠 슬래브·난간벽, 남쪽 날개=중앙현관 쪽)","westWingBand":"#e3b5bc(분홍 띠, 서쪽 안쪽 날개)","northWingBand":"#9fc3dd(하늘색 띠, 북쪽 날개, 발코니 처마가 깊음)","trim":"#e8d9a0(창 위아래 옅은 노랑 테두리)","windowFrame":"#3a2f2b(짙은 갈색~검정 알루미늄 샤시)","granite":"#b9b3ab(정문·택배실 쪽 화강석)"},"roof":"평지붕(슬래브), 옥상에 실외기가 일렬로 보임. 중정 쪽 4층(1층 필로티성 일부 포함). 통로 위는 강당 블록이 덮음(추정).","windows":"가로로 긴 알루미늄 격자 창 2칸 1조, 층마다 얇은 난간 + 벽돌 기둥 사이 간격 반복. 1층 일부는 쇠창살. 중정 쪽은 띠 모양 복도 슬래브가 각 층에 튀어나온 형태.","notes":"중정 바닥: 가운데 붉은 탄성 포장(원형 로고, 흰 선), 동쪽(열린 쪽)·북쪽 가장자리는 회색 포장, 가장자리와 화단 앞은 청록 탄성 포장. 서쪽(안쪽) 벽 앞에 목재 화분 상자 3~4개+목련 한 그루+전정한 둥근 소나무 4그루(여름엔 큰 상록 활엽수 한 그루+흰 토끼 조각 2개+달 모양 포토 의자), 자전거 거치대와 노란 소형 골대, 벤치 2개."},"otherClues":[{"what":"통학버스 주차장/앞마당","hint":"노란 통학버스 5대(1~5호차 표기, '서울정문학교')가 흰 석축 벽·초록 철제 울타리 앞에 머리를 벽 쪽으로 향해 나란히 주차. 뒤는 소나무·활엽수가 섞인 숲 비탈. 바닥은 회색 아스팔트에 흰 사선 주차 구획·흰 횡단 줄무늬, 'P' 안내판. 소방훈련은 이 앞마당에서 열림(소방차·소화전 모형).","evidence":["택배실,학교버스/IMG_7006.JPG","2025.6.18. 소방훈련(축소 확인)"]},{"what":"중정 화단/조경","hint":"중정 서쪽 안쪽 벽 앞 목재 화분 상자(약 5x1.5m) 위에 목련, 둥근 전정 소나무, 꽃 화분 상자 1개. 남서 모서리에 달 의자와 토끼 조형물이 있는 작은 쉼터(목재 데크). 자전거 거치대는 서쪽 벽 북쪽 반, 노란 미니 골대는 그 옆.","evidence":["학교전경/IMG_4822.JPG","IMG_4823.JPG","IMG_4824.JPG","IMG_2945~2951.JPG"]},{"what":"난향3길 담장/석축","hint":"정문 쪽 도로변에 연한 청록·흰색 석축(일부 하늘색 칠), 그 위에 초록 철제 울타리와 벽돌 담. '교육환경보호구역'·'학교금연구역' 표지, 주차금지 라바콘, 파란 쓰레기통 1개 보임.","evidence":["택배실,학교버스/KakaoTalk_..._01.jpg","..._02.jpg","..._03.jpg"]},{"what":"분리수거장·자전거 보관·텃밭","hint":"자전거 보관: 중정 서쪽 안쪽 벽 앞(사진 확인). 분리수거장·텃밭: 이번 사진에서 확인 못 함(선생님 말씀대로 나중에 판단).","evidence":["학교전경/IMG_2945~2951.JPG"]},{"what":"공사 사진 폴더(미열람)","hint":"'2024~2025 학교 공사 사진'(어린이 놀이시설 공사 포함 44장)이 있으나 경로에 '~'가 들어 있어 열람 도구가 거부함. 놀이시설 위치 단서가 있을 수 있음.","evidence":["H:\\공유 드라이브\\정문학교 업무방\\2025\\2025-1 사진\\2025 학교행사 사진\\2024~2025 학교 공사 사진"]}],"searched":["H:\\공유 드라이브(최상위)","정문학교 업무방\\2026(하위 부서 폴더명 전체)","정문학교 업무방\\2026\\2026 생활안전부(재귀, 안전교육/지진대피훈련 등)","정문학교 업무방\\2026\\2026 행정실","정문학교 업무방\\2026\\2026 기록 사진","정문학교 업무방\\2026\\2026 학교교육계획서 make(2026.3.13)\\1. 교무기획부·5. 생활안전부","정문학교 업무방\\2025(하위 폴더명)","정문학교 업무방\\2025\\2025-1 사진\\2025 학교행사 사진(재귀 2000개 목록)","정문학교 업무방\\2026\\2026 과학정보부"],"notFound":["평면도 위 출입문 표시가 있는 소방 피난도·CCTV 배치도(찾은 폴더에 없음; 교육계획서 229-230쪽 평면도는 출입문 표시 없음)","후문(동쪽 진입로)·강당 출입구·직업실습실(꿈터) 출입구 사진","분리수거장·텃밭·옥상 사진","공사 사진 폴더(경로 '~' 때문에 열람 불가)","건물 뒤쪽(북북서 도로쪽·숲쪽) 외관 사진","학생 사진이 많은 폴더(입학식·등교맞이·항공수업·칭찬왕 등)는 의도적으로 열지 않음(항공수업 4장은 열렸다가 학생 얼굴이 보여 즉시 중단·삭제)"]}</script>
 
 
 <script type="application/json" id="floors">{"meta":{"source":"2026학년도 학교교육계획 PDF 229-230쪽 (책 221·222쪽) 부록 7. 교실 배치 평면도","unitsPerPt":0.178,"unit":"m","note":"벡터 PDF에서 선(벽)과 글자 좌표를 추출. 좌표계 x=오른쪽, z=아래쪽(평면도 그림 기준), 원점=각 층 바깥 테두리 왼쪽 위. 평면도는 도식도라 방 면적(㎡)과 그려진 크기가 일치하지 않음(환산값 표준편차 약 12%). 층별 테두리 높이가 달라(1층 48.5m, 2층 45.1m, 3층 53.3m, 4층 47.5m) 위쪽 기준 정렬 시 아래쪽 위치가 층마다 조금 어긋남. 폭은 4개 층 모두 약 84.9m. 방 rect는 벽으로 둘러싸인 칸의 외접 사각형.","scaleStats":{"method":"면적 67.5㎡·52.5㎡ 방 39개의 pt 면적 대비 표기 면적의 제곱근","mean":0.1798,"median":0.1776,"sd":0.0212,"min":0.131,"max":0.236,"used":0.178}},"floors":[{"level":1,"label":"1층","size":[84.87,48.54],"slabs":[[0,0,84.87,48.54]],"courtyard":[20.74,11.91,42.08,17.82],"rooms":[{"id":"r1_01","name":"초1-2 돌봄교실2","kind":"초등 학급","rect":[37.02,0.11,6.99,8.9],"area":52.5,"color":"#fafabf","tags":["돌봄"]},{"id":"r1_02","name":"화장실","kind":"화장실","rect":[44.14,0.11,4.94,2.67],"area":null,"color":"#faedd1"},{"id":"r1_03","name":"초1-1 돌봄교실1","kind":"초등 학급","rect":[49.22,0.11,7.97,8.86],"area":52.5,"color":"#fafabf","tags":["돌봄"]},{"id":"r1_04","name":"교사연구실1","kind":"교사연구실","rect":[57.32,0.11,5.43,8.86],"area":23.59,"color":"#ffd700"},{"id":"r1_05","name":"직업실습실(꿈터)","kind":"특별실","rect":[75.07,0.11,9.7,13.71],"area":97.51,"color":"#ffff00"},{"id":"r1_06","name":"특수교육실무사1","kind":"행정·교무","rect":[44.19,2.91,4.85,6.1],"area":11.25,"color":"#faedd1"},{"id":"r1_07","name":"식당(지하)","kind":"특별실","rect":[0.13,9.14,8.1,9.39],"area":null,"color":"#faedd1"},{"id":"r1_08","name":"음악실","kind":"특별실","rect":[12.5,9.14,8.14,4.72],"area":67.5,"color":"#faedd1","note":"(7.5*9)"},{"id":"r1_09","name":"화장실","kind":"화장실","rect":[70.53,9.18,4.36,4.67],"area":null,"color":"#faedd1"},{"id":"r1_10","name":"아이온교실","kind":"특별실","rect":[12.5,13.99,8.14,7.7],"area":67.5,"color":"#faedd1"},{"id":"r1_11","name":"체력단련실","kind":"특별실","rect":[12.5,21.82,8.14,7.79],"area":67.5,"color":"#faedd1"},{"id":"r1_12","name":"통학버스운전원실","kind":"행정·교무","rect":[75.07,23.38,4.85,4.67],"area":13.28,"color":"#faedd1"},{"id":"r1_13","name":"도서관","kind":"특별실","rect":[62.88,23.42,7.52,14.68],"area":78.75,"color":"#faedd1"},{"id":"r1_14","name":"안내실","kind":"행정·교무","rect":[80.06,23.42,4.76,4.67],"area":13,"color":"#faedd1"},{"id":"r1_15","name":"남화장실","kind":"화장실","rect":[0.09,24.98,8.19,4.67],"area":null,"color":"#faedd1"},{"id":"r1_16","name":"학부모대기실","kind":"행정·교무","rect":[75.12,28.23,9.66,4.05],"area":26.25,"color":"#faedd1"},{"id":"r1_17","name":"남화장실","kind":"화장실","rect":[0.13,29.79,8.1,4.09],"area":null,"color":"#faedd1"},{"id":"r1_18","name":"교무실","kind":"행정·교무","rect":[24.88,29.79,5.92,8.28],"area":33.5,"color":"#faedd1"},{"id":"r1_19","name":"방송실","kind":"행정·교무","rect":[12.46,29.83,6.05,4],"area":22.5,"color":"#faedd1"},{"id":"r1_20","name":"자료제작실1","kind":"행정·교무","rect":[18.69,29.83,6.05,8.23],"area":33.5,"color":"#faedd1"},{"id":"r1_21","name":"교장실","kind":"행정·교무","rect":[30.93,29.83,5.96,8.23],"area":33.5,"color":"#faedd1"},{"id":"r1_22","name":"소회의실","kind":"행정·교무","rect":[37.02,29.83,3.92,8.23],"area":22.5,"color":"#faedd1"},{"id":"r1_23","name":"행정실","kind":"행정·교무","rect":[49.22,29.83,7.97,8.23],"area":67.5,"color":"#faedd1"},{"id":"r1_24","name":"시설관리실","kind":"행정·교무","rect":[75.12,32.41,9.66,5.7],"area":26.25,"color":"#faedd1"},{"id":"r1_25","name":"여화장실","kind":"화장실","rect":[0.13,34.02,8.1,4.09],"area":null,"color":"#faedd1"},{"id":"r1_26","name":"서버실","kind":"행정·교무","rect":[12.5,34.06,6.05,4.05],"area":22.5,"color":"#faedd1"},{"id":"r1_27","name":"여화장실","kind":"화장실","rect":[0.13,38.24,8.1,2.94],"area":null,"color":"#faedd1"},{"id":"r1_28","name":"상담실","kind":"행정·교무","rect":[12.46,41.36,4,7.08],"area":8.4,"color":"#faedd1"},{"id":"r1_29","name":"통학버스실무사실","kind":"행정·교무","rect":[16.6,41.4,6.1,7.03],"area":25.65,"color":"#faedd1"},{"id":"r1_30","name":"환경지원실","kind":"행정·교무","rect":[22.83,41.4,3.92,5.61],"area":null,"color":"#faedd1"},{"id":"r1_31","name":"숙직실","kind":"행정·교무","rect":[26.88,41.4,5.96,5.61],"area":null,"color":"#faedd1"}],"stairs":[[16.13,0.09,2.93,2.67],[32.91,0.18,1.86,4.08],[62.82,0.18,1.88,4.08],[1.95,22.01,2.93,2.67],[34.49,44.44,2.93,2.69]],"elevators":[[65.46,0.11,4.94,2.67],[8.41,41.4,3.92,4.54]]},{"level":2,"label":"2층","size":[84.76,45.07],"slabs":[[0,0,84.76,11.11],[0,29.33,84.76,15.74],[0,11.11,20.45,18.23],[65.34,11.11,19.42,18.23]],"void":[20.45,11.11,44.89,18.23],"courtyard":null,"rooms":[{"id":"r2_01","name":"마음온실2","kind":"특별실","rect":[20.51,0.11,8.05,8.05],"area":null,"color":"#cdf2e4"},{"id":"r2_02","name":"초2-2 돌봄교실4","kind":"초등 학급","rect":[36.71,0.11,7.92,8.1],"area":52.5,"color":"#fafabf","tags":["돌봄"]},{"id":"r2_03","name":"화장실","kind":"화장실","rect":[44.81,0.11,5.7,2.71],"area":null,"color":"#faedd1"},{"id":"r2_04","name":"초2-1 돌봄교실3","kind":"초등 학급","rect":[50.69,0.11,8.54,8.05],"area":52.5,"color":"#fafabf","tags":["돌봄"]},{"id":"r2_05","name":"교사연구실2 · 늘봄지원실1","kind":"교사연구실","rect":[59.36,0.11,5.92,8.1],"area":23.59,"color":"#ffd700"},{"id":"r2_06","name":"화장실","kind":"화장실","rect":[77.03,0.11,7.61,6.36],"area":null,"color":"#faedd1"},{"id":"r2_07","name":"특수교육실무사3","kind":"행정·교무","rect":[44.77,2.95,5.78,5.25],"area":11.25,"color":"#faedd1"},{"id":"r2_08","name":"화장실","kind":"화장실","rect":[77.07,6.69,7.56,4.32],"area":null,"color":"#faedd1"},{"id":"r2_09","name":"미술실","kind":"특별실","rect":[12.5,11.23,7.83,4.09],"area":33.75,"color":"#faedd1"},{"id":"r2_10","name":"초등교과실","kind":"특별실","rect":[65.46,11.23,8.32,5.52],"area":52.5,"color":"#faedd1"},{"id":"r2_11","name":"운동놀이실","kind":"특별실","rect":[77.07,11.23,7.61,13.13],"area":105,"color":"#faedd1"},{"id":"r2_12","name":"중3-3","kind":"중학 학급","rect":[12.5,15.46,7.83,7.48],"area":67.5,"color":"#e0eed1"},{"id":"r2_13","name":"에듀케어강사실","kind":"특별실","rect":[65.46,16.88,8.32,4.72],"area":26.24,"color":"#faedd1"},{"id":"r2_14","name":"상상체험교실","kind":"특별실","rect":[65.46,21.73,8.32,7.48],"area":52.5,"color":"#faedd1"},{"id":"r2_15","name":"중3-2","kind":"중학 학급","rect":[12.5,23.16,7.83,6.05],"area":67.5,"color":"#e0eed1"},{"id":"r2_16","name":"특수교육실무사2","kind":"행정·교무","rect":[77.07,24.58,7.56,4.63],"area":26.24,"color":"#faedd1"},{"id":"r2_17","name":"화장실","kind":"화장실","rect":[0.22,29.39,8.54,4.14],"area":null,"color":"#faedd1"},{"id":"r2_18","name":"직업교과실","kind":"특별실","rect":[12.46,29.43,7.92,5.52],"area":45,"color":"#faedd1"},{"id":"r2_19","name":"가사실","kind":"특별실","rect":[20.51,29.43,8.05,5.47],"area":45,"color":"#faedd1"},{"id":"r2_20","name":"중3-1","kind":"중학 학급","rect":[28.7,29.43,10.59,5.47],"area":67.5,"color":"#e0eed1"},{"id":"r2_21","name":"중1-3","kind":"중학 학급","rect":[39.43,29.43,11.12,5.47],"area":67.5,"color":"#e0eed1"},{"id":"r2_22","name":"보건실","kind":"특별실","rect":[50.69,29.43,8.54,5.47],"area":67.5,"color":"#6182d6"},{"id":"r2_23","name":"중1-2","kind":"중학 학급","rect":[65.41,29.43,8.41,5.47],"area":52.5,"color":"#e0eed1"},{"id":"r2_24","name":"중1-1","kind":"중학 학급","rect":[77.03,29.43,7.61,5.47],"area":52.5,"color":"#e0eed1"},{"id":"r2_25","name":"화장실","kind":"화장실","rect":[0.22,33.66,8.54,4.14],"area":null,"color":"#faedd1"},{"id":"r2_26","name":"휴게실","kind":"특별실","rect":[12.5,37.98,4.89,6.99],"area":8.4,"color":"#faedd1"},{"id":"r2_27","name":"교사연구실3","kind":"교사연구실","rect":[17.62,37.98,4.81,6.99],"area":23.59,"color":"#ffd700"},{"id":"r2_28","name":"제과제빵실","kind":"특별실","rect":[22.65,37.98,10.37,6.99],"area":51.3,"color":"#faedd1"}],"stairs":[[16.08,0.09,2.93,2.69],[33.12,1.27,1.86,4.08],[65.34,1.27,1.88,4.08],[34.42,41.55,2.93,2.67]],"elevators":[[69.95,0.11,3.87,2.67],[8.94,37.98,3.34,5.56]]},{"level":3,"label":"3층","size":[84.87,53.31],"slabs":[[0,0,84.87,15.27],[0,34.09,84.87,19.22],[0,15.27,21.31,18.81],[65.4,15.27,19.47,18.81]],"void":[21.31,15.27,44.09,18.81],"courtyard":null,"rooms":[{"id":"r3_01","name":"초3-2 돌봄교실6","kind":"초등 학급","rect":[37.11,0.06,7.08,10.59],"area":52.5,"color":"#fafabf","tags":["돌봄"]},{"id":"r3_02","name":"교수학습자료실","kind":"특별실","rect":[21.4,0.11,7.12,10.55],"area":null,"color":"#faedd1"},{"id":"r3_03","name":"화장실","kind":"화장실","rect":[44.41,0.11,5.47,2.89],"area":null,"color":"#faedd1"},{"id":"r3_04","name":"초3-1 돌봄교실5","kind":"초등 학급","rect":[50.11,0.11,9.17,10.55],"area":52.5,"color":"#fafabf","tags":["돌봄"]},{"id":"r3_05","name":"교사연구실4","kind":"교사연구실","rect":[59.5,0.11,5.78,10.55],"area":23.59,"color":"#ffd700"},{"id":"r3_06","name":"화장실","kind":"화장실","rect":[76.98,0.11,7.79,5.07],"area":null,"color":"#faedd1"},{"id":"r3_07","name":"늘봄지원실2","kind":"돌봄/늘봄","rect":[44.41,3.22,5.47,7.43],"area":11.25,"color":"#ffd700"},{"id":"r3_08","name":"화장실","kind":"화장실","rect":[76.98,5.4,7.83,9.79],"area":null,"color":"#faedd1"},{"id":"r3_09","name":"마음온실3","kind":"특별실","rect":[28.75,12.39,8.14,2.76],"area":null,"color":"#cdf2e4"},{"id":"r3_10","name":"초5-1","kind":"초등 학급","rect":[77.03,15.33,7.74,7.79],"area":52.5,"color":"#fafabf"},{"id":"r3_11","name":"컴퓨터교육실2","kind":"특별실","rect":[11.79,15.37,9.43,4.63],"area":33.75,"color":"#faedd1"},{"id":"r3_12","name":"초5-2","kind":"초등 학급","rect":[65.5,15.37,7.61,7.7],"area":52.5,"color":"#fafabf"},{"id":"r3_13","name":"고3-3","kind":"고등 학급","rect":[11.84,20.22,9.34,7.65],"area":67.5,"color":"#dfeaf5"},{"id":"r3_14","name":"교사연구실5","kind":"교사연구실","rect":[77.03,23.25,7.74,4.67],"area":26.2,"color":"#ffd700"},{"id":"r3_15","name":"사회복무요원실","kind":"행정·교무","rect":[65.5,23.29,7.61,4.58],"area":26.2,"color":"#faedd1"},{"id":"r3_16","name":"초6-1","kind":"초등 학급","rect":[77.03,28.05,7.74,5.96],"area":52.5,"color":"#fafabf"},{"id":"r3_17","name":"고3-2","kind":"고등 학급","rect":[11.84,28.1,9.34,5.87],"area":67.5,"color":"#dfeaf5"},{"id":"r3_18","name":"초6-2","kind":"초등 학급","rect":[65.5,28.1,7.61,5.92],"area":52.5,"color":"#fafabf"},{"id":"r3_19","name":"화장실","kind":"화장실","rect":[0.13,34.15,8.37,4.45],"area":null,"color":"#faedd1"},{"id":"r3_20","name":"중2-2","kind":"중학 학급","rect":[65.5,34.15,7.61,6.99],"area":52.5,"color":"#e0eed1"},{"id":"r3_21","name":"중2-1","kind":"중학 학급","rect":[77.03,34.15,7.74,6.99],"area":52.5,"color":"#e0eed1"},{"id":"r3_22","name":"특수교육실무사실4","kind":"행정·교무","rect":[11.84,34.19,5.07,6.9],"area":22.5,"color":"#faedd1"},{"id":"r3_23","name":"고3-1","kind":"고등 학급","rect":[17.13,34.19,9.88,6.9],"area":67.5,"color":"#dfeaf5"},{"id":"r3_24","name":"고1-3","kind":"고등 학급","rect":[27.23,34.19,9.83,6.9],"area":67.5,"color":"#dfeaf5"},{"id":"r3_25","name":"고1-2","kind":"고등 학급","rect":[37.29,34.19,9.83,6.9],"area":67.5,"color":"#dfe6f7"},{"id":"r3_26","name":"고1-1","kind":"고등 학급","rect":[47.35,34.19,9.83,6.9],"area":67.5,"color":"#dfe6f7"},{"id":"r3_27","name":"화장실","kind":"화장실","rect":[0.13,38.73,8.37,5.43],"area":null,"color":"#faedd1"},{"id":"r3_28","name":"자료실(국어,사회)","kind":"특별실","rect":[25.59,44.34,7.12,8.86],"area":25.65,"color":"#faedd1"},{"id":"r3_29","name":"자료실(수학)","kind":"특별실","rect":[11.84,44.38,7.21,5.87],"area":8.4,"color":"#faedd1"}],"stairs":[[16.6,0.5,2.93,2.69],[32.82,0.61,1.86,4.08],[65.41,0.61,1.88,4.08],[34.47,50.52,2.93,2.67]],"elevators":[[69.15,0.11,4,3.52],[8.72,44.38,2.89,5.87]]},{"level":4,"label":"4층","size":[84.92,47.53],"slabs":[[0,0,84.92,10.64],[0,25.36,84.92,22.16],[0,10.64,21.5,14.72],[65.11,10.64,19.81,14.72]],"void":[21.5,10.64,43.61,14.72],"courtyard":null,"rooms":[{"id":"r4_01","name":"자료제작실2","kind":"행정·교무","rect":[21.63,0.11,6.76,7.08],"area":null,"color":"#faedd1"},{"id":"r4_02","name":"초4-2","kind":"초등 학급","rect":[37.29,0.11,7.21,7.08],"area":52.5,"color":"#fafabf"},{"id":"r4_03","name":"화장실","kind":"화장실","rect":[44.72,0.11,5.3,1.47],"area":null,"color":"#faedd1"},{"id":"r4_04","name":"초4-1","kind":"초등 학급","rect":[50.24,0.11,7.92,7.08],"area":52.5,"color":"#fafabf"},{"id":"r4_05","name":"진로상담실","kind":"행정·교무","rect":[58.38,0.11,6.63,7.08],"area":23.59,"color":"#ffd700"},{"id":"r4_06","name":"화장실","kind":"화장실","rect":[78.19,0.11,6.63,4.94],"area":null,"color":"#faedd1"},{"id":"r4_07","name":"늘봄지원실3","kind":"돌봄/늘봄","rect":[44.72,1.8,5.3,5.38],"area":11.25,"color":"#ffd700"},{"id":"r4_08","name":"화장실","kind":"화장실","rect":[78.19,5.27,6.63,5.25],"area":null,"color":"#faedd1"},{"id":"r4_09","name":"강당","kind":"특별실","rect":[65.19,10.7,19.67,17.93],"area":382.5,"color":"#ffef99"},{"id":"r4_10","name":"교사연구실6","kind":"교사연구실","rect":[13.22,10.74,8.23,3.2],"area":null,"color":"#ffd700"},{"id":"r4_11","name":"전공2-2","kind":"전공과","rect":[13.26,14.08,8.14,5.56],"area":67.5,"color":"#f3dbdb"},{"id":"r4_12","name":"전공2-1","kind":"전공과","rect":[13.26,19.78,8.14,5.47],"area":67.5,"color":"#f3dbdb"},{"id":"r4_13","name":"화장실","kind":"화장실","rect":[0.09,25.43,8.63,4.89],"area":null,"color":"#faedd1"},{"id":"r4_14","name":"전공1-2","kind":"전공과","rect":[17.62,25.43,9.79,8.68],"area":67.5,"color":"#f3dbdb"},{"id":"r4_15","name":"마음온실4","kind":"특별실","rect":[13.22,25.47,4.27,8.63],"area":null,"color":"#cdf2e4"},{"id":"r4_16","name":"전공1-1","kind":"전공과","rect":[27.55,25.47,9.79,8.63],"area":67.5,"color":"#f3dbdb"},{"id":"r4_17","name":"고2-2","kind":"고등 학급","rect":[37.47,25.47,9.79,8.63],"area":67.5,"color":"#dfe6f7"},{"id":"r4_18","name":"고2-1","kind":"고등 학급","rect":[47.39,25.47,9.79,8.63],"area":67.5,"color":"#dfe6f7"},{"id":"r4_19","name":"(이름 없음 11.25㎡ 칸)","kind":"특별실","rect":[65.24,28.85,3.96,5.25],"area":11.25,"color":"#ffef99"},{"id":"r4_20","name":"무대","kind":"특별실","rect":[69.42,28.85,10.95,5.3],"area":null,"color":"#ffef99"},{"id":"r4_21","name":"(이름 없음 11.25㎡ 칸)","kind":"특별실","rect":[80.59,28.85,4.23,5.25],"area":11.25,"color":"#ffef99"},{"id":"r4_22","name":"화장실","kind":"화장실","rect":[0.09,30.46,8.63,6.99],"area":null,"color":"#faedd1"},{"id":"r4_23","name":"자료실(과학)","kind":"특별실","rect":[13.26,37.62,6.41,8.14],"area":8.4,"color":"#faedd1"}],"stairs":[[16.94,0.34,2.93,2.67],[33.31,0.53,1.88,4.1],[65.11,0.53,1.86,4.1],[35.36,42.89,2.93,2.67]],"elevators":[[71.56,0.11,2.58,3.12],[8.94,37.66,4.09,6.45]]}],"basement":{"label":"지하","rooms":["식당"],"note":"평면도 없음 (1층 평면도에 식당(지하)로만 표기)"}}</script>
@@ -238,6 +284,8 @@ const floors = RAW.floors.slice().sort((a, b) => a.level - b.level).map((f, i) =
     return { id: rm.id, name, noname, kind: rm.kind, color: rm.color || '#faedd1', area: rm.area, r, fi: i, level: f.level,
       cx: (r.x0 + r.x1) / 2, cz: (r.z0 + r.z1) / 2, closable, always: noname, tags: rm.tags || [] };
   });
+  if (F.ground) { const a = F.rooms.find(q => q.name === '행정실'), b = F.rooms.find(q => q.name === '도서관');
+    if (a && b && b.r.x0 - a.r.x1 > 2) F.rooms.push({ id: 'tramp', name: '트램폴린실', tramp: true, desc: '트램폴린을 타며 몸을 움직이는 방이에요.', kind: '특별실', color: '#e8d4f2', area: null, r: { x0: a.r.x1, x1: b.r.x0, z0: a.r.z0, z1: a.r.z1 }, fi: i, level: f.level, cx: (a.r.x1 + b.r.x0) / 2, cz: (a.r.z0 + a.r.z1) / 2, closable: false, always: false, tags: [] }); }
   return F;
 });
 const NF = floors.length;
@@ -352,19 +400,49 @@ class GB {
     g.setIndex(this.ix); g.computeBoundingSphere(); return g;
   }
 }
+GB.prototype.rbox = function (cx, y0, cz, w, h, d, yaw, col, faces = 'TBewsn') {
+  const c = Math.cos(yaw), s = Math.sin(yaw), R = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c], N = (nx, nz) => [nx * c + nz * s, 0, -nx * s + nz * c];
+  const hx = w / 2, hz = d / 2, y1 = y0 + h, V = (lx, y, lz) => { const p = R(lx, lz); return [p[0], y, p[1]]; };
+  if (faces.includes('T')) this.quad(V(-hx, y1, hz), V(hx, y1, hz), V(hx, y1, -hz), V(-hx, y1, -hz), [0, 1, 0], col);
+  if (faces.includes('B')) this.quad(V(-hx, y0, -hz), V(hx, y0, -hz), V(hx, y0, hz), V(-hx, y0, hz), [0, -1, 0], col);
+  if (faces.includes('e')) this.quad(V(hx, y0, hz), V(hx, y0, -hz), V(hx, y1, -hz), V(hx, y1, hz), N(1, 0), col);
+  if (faces.includes('w')) this.quad(V(-hx, y0, -hz), V(-hx, y0, hz), V(-hx, y1, hz), V(-hx, y1, -hz), N(-1, 0), col);
+  if (faces.includes('s')) this.quad(V(-hx, y0, hz), V(hx, y0, hz), V(hx, y1, hz), V(-hx, y1, hz), N(0, 1), col);
+  if (faces.includes('n')) this.quad(V(hx, y0, -hz), V(-hx, y0, -hz), V(-hx, y1, -hz), V(hx, y1, -hz), N(0, -1), col);
+};
+GB.prototype.polyFlat = function (pts, y, col) {
+  const tri = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []);
+  for (const t of tri) { let [a, b, c] = t.map(i => pts[i]); const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (cr > 0) [b, c] = [c, b]; this.quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [c[0], y, c[1]], [0, 1, 0], col, [0, 0, 1, 0, 1, 1, 1, 1]); this.ix.splice(this.ix.length - 6, 6, this.p.length / 3 - 4, this.p.length / 3 - 3, this.p.length / 3 - 2); }
+};
+GB.prototype.stripLine = function (pts, w, y, col) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, z1] = pts[i], [x2, z2] = pts[i + 1], dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz) || 1, px = -dz / L * w / 2, pz = dx / L * w / 2;
+    let a = [x1 + px, y, z1 + pz], b = [x2 + px, y, z2 + pz], c = [x2 - px, y, z2 - pz], d = [x1 - px, y, z1 - pz];
+    const cr = (b[0] - a[0]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[0] - a[0]); if (cr > 0) [a, b, c, d] = [d, c, b, a];
+    this.quad(a, b, c, d, [0, 1, 0], col);
+  }
+};
+
 const mV = new THREE.MeshLambertMaterial({ vertexColors: true });
 const mB = new THREE.MeshBasicMaterial({ vertexColors: true });
-function wallTexture() {
+function wingTexture(band) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = '#f7e9cf'; g.fillRect(0, 0, 256, 256);
-  g.fillStyle = '#efd9b2'; g.fillRect(0, 232, 256, 24);
+  g.fillStyle = band; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 236, 256, 20);                 // 아래 슬래브 그림자
+  g.fillStyle = '#7a3f33'; g.fillRect(0, 0, 22, 256); g.fillRect(234, 0, 22, 256);   // 벽돌 기둥
+  g.fillStyle = 'rgba(40,15,10,.35)'; for (let y = 6; y < 256; y += 14) { g.fillRect(0, y, 22, 2); g.fillRect(234, y, 22, 2); }
   const wy0 = 256 * (1 - 2.45 / FH), wy1 = 256 * (1 - 0.95 / FH);
-  g.fillStyle = '#ffffff'; g.fillRect(26, wy0 - 6, 204, wy1 - wy0 + 12);
-  g.fillStyle = '#a9d8f0'; g.fillRect(34, wy0 + 2, 90, wy1 - wy0 - 4); g.fillRect(132, wy0 + 2, 90, wy1 - wy0 - 4);
-  g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(40, wy1 - 6); g.lineTo(70, wy0 + 6); g.lineTo(86, wy0 + 6); g.lineTo(56, wy1 - 6); g.fill();
+  g.fillStyle = '#e8d9a0'; g.fillRect(28, wy0 - 9, 200, 5); g.fillRect(28, wy1 + 4, 200, 5);   // 창 위아래 테두리
+  g.fillStyle = '#3a2f2b'; g.fillRect(32, wy0 - 3, 192, wy1 - wy0 + 6);
+  g.fillStyle = '#a7cfe6'; g.fillRect(38, wy0 + 3, 87, wy1 - wy0 - 6); g.fillRect(131, wy0 + 3, 87, wy1 - wy0 - 6);
+  g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.moveTo(44, wy1 - 8); g.lineTo(70, wy0 + 8); g.lineTo(84, wy0 + 8); g.lineTo(58, wy1 - 8); g.fill();
+  g.fillStyle = '#f6f3ea'; g.fillRect(22, 256 * (1 - 0.62 / FH), 212, 4);          // 얇은 난간
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-const mX = new THREE.MeshLambertMaterial({ map: wallTexture() });
+const WINGS = { s: '#d9df8e', w: '#e3b5bc', n: '#9fc3dd' };
+const mXs = {}; for (const k in WINGS) mXs[k] = new THREE.MeshLambertMaterial({ map: wingTexture(WINGS[k]) });
+const mX = mXs.s;
 
 /* ---------- 방 문 찾기 ---------- */
 function corrScore(F, x, z) {
@@ -418,9 +496,9 @@ function wallRun(gbMain, gbEnds, axis, line, inw, a, b, thick, y0, y1, gaps, col
   }
   for (const g of sorted) {  // 문 위 벽
     const g0 = Math.max(a, g.c - g.w / 2), g1 = Math.min(b, g.c + g.w / 2);
-    if (g1 > g0 && g.h < y1) { bx(g0, g1, g.h, y1, gbMain, opt.splitFaces ? big : 'TBewsn'); if (opt.splitFaces) bx(g0, g1, g.h, y1, gbEnds, ends); }
+    if (g1 > g0 && g.h < y1 - 0.01) { bx(g0, g1, g.h, y1, gbMain, opt.splitFaces ? big : 'TBewsn'); if (opt.splitFaces) bx(g0, g1, g.h, y1, gbEnds, ends); }
     if (g.frame && g1 > g0) {
-      const fc = C('#a8672a'), fw = 0.09, tt = thick + 0.05, mid = line + inw * thick / 2;
+      const fc = C(g.fcol || '#a8672a'), fw = 0.09, tt = thick + 0.05, mid = line + inw * thick / 2;
       const lo2 = mid - tt / 2, hi2 = mid + tt / 2;
       const fb = (p0, p1, ya, yb) => axis === 'x' ? gbEnds.box(p0, ya, lo2, p1, yb, hi2, fc) : gbEnds.box(lo2, ya, p0, hi2, yb, p1, fc);
       fb(g0 - fw, g0, y0, g.h); fb(g1, g1 + fw, y0, g.h); fb(g0 - fw, g1 + fw, g.h - fw, g.h);
@@ -429,6 +507,7 @@ function wallRun(gbMain, gbEnds, axis, line, inw, a, b, thick, y0, y1, gaps, col
 }
 
 
+const rectDist = (r, x, z) => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
 /* ================= 출입구(현관) — 데이터 배열 ENTRANCES (여러 개 지원) ================= */
 function snapEntrance(F, x, z, wantType) {
   let best = null;
@@ -448,9 +527,20 @@ const ENTRANCES = (() => {
   const F = floors[0], list = [];
   const raw = (() => { const e = $('entrances'); if (!e) return null; try { return JSON.parse(e.textContent).entrances || null; } catch (_) { return null; } })();
   if (raw && raw.length) {
-    for (const r of raw) { if (!r.pos) continue; const wt = /중정/.test((r.opensTo || '') + (r.kind || '')) ? 2 : undefined;
-      const e = snapEntrance(F, r.pos[0], r.pos[1], wt); e.name = r.name; e.kind = r.kind; e.confidence = r.confidence || '추정'; list.push(e); }
+    for (const r of raw) {
+      if (!r.pos || r.kind === '정문') continue;            // 정문(도로 쪽 문)은 부지(grounds)에서 그림
+      let px = r.pos[0] * XS, pz = r.pos[1];
+      if (/중앙현관/.test(r.name)) { const a = F.rooms.find(q => q.name === '소회의실'), b = F.rooms.find(q => q.name === '행정실'); if (a && b && F.court) { px = (a.r.x1 + b.r.x0) / 2; pz = F.court.z1; } }               // entrances.json 은 평면도 좌표(가로 보정 전)
+      const wt = /중정/.test((r.opensTo || '') + (r.kind || '') + (r.name || '')) ? 2 : 0;
+      const e = snapEntrance(F, px, pz, wt); e.name = r.name.replace(/\(.*\)/, '').trim(); e.kind = r.kind;
+      e.confidence = /추정|낮음/.test(r.confidence || '') ? '추정' : '확인';
+      e.open = /개구부|통로/.test(r.name); e.green = /중앙현관|등교 현관|쪽문/.test(r.name); e.granite = /택배/.test(r.name);
+      if (/등교 현관/.test(r.name)) e.name = '등교 현관'; if (/택배/.test(r.name)) e.name = '택배실';
+      if (/중정 입구/.test(r.name)) e.name = '중정 입구(통로)';
+      list.push(e);
+    }
   }
+  if (F.court && raw && raw.length) { const c = F.court, x = c.x1 + 3.8; list.push({ name: '신관 가는 문', kind: '출입구', confidence: '추정', annex: true, type: 2, axis: 'z', line: x, inw: -1, out: [1, 0], t: 11.6, door: [x, 11.6], spawn: [x - 1.6, 11.6], yaw: 0, run: null }); }
   if (!list.length) {
     const rs = F.rooms.filter(r => /안내실|학부모대기실|통학버스운전원실/.test(r.name));
     const ex = rs.reduce((a, r) => a + r.cx, 0) / rs.length, ez = rs.reduce((a, r) => a + r.cz, 0) / rs.length;
@@ -466,7 +556,20 @@ const ENTRANCES = (() => {
   }
   return list;
 })();
-const ENT = ENTRANCES.find(e => e.type === 0) || ENTRANCES[0];
+const ENT = ENTRANCES.find(e => /등교 현관|정문 쪽 현관/.test(e.name)) || ENTRANCES.find(e => e.type === 0) || ENTRANCES[0];
+// 필로티(1층이 기둥만 있는 열린 바깥 공간) — 평면도에서 방이 배정되지 않은 넓은 구역
+const PILOTIS = (() => {
+  const F = floors[0], c = F.court, out = []; if (!c) return out;
+  const oe = ENTRANCES.find(e => e.open), sz = oe ? (oe.axis === 'z' ? oe.t : oe.line) : (c.z0 + c.z1) / 2;
+  let z0 = 0, z1 = 1e9; for (const R of F.rooms) { const r = R.r; if (r.x1 > c.x1 && r.x0 < BB.x1) { if (r.z1 <= sz) z0 = Math.max(z0, r.z1); if (r.z0 >= sz) z1 = Math.min(z1, r.z0); } }
+  out.push({ name: '필로티', x0: c.x1, x1: BB.x1, z0, z1, bike: false });
+  out.push({ name: '필로티·자전거 보관', x0: 8.45 * XS, x1: 29 * XS, z0: 0.11, z1: 9.0, bike: true });
+  return out;
+})();
+// 출입구가 방 벽에 붙어 있으면 그 방에 바깥 문을 하나 더 낸다
+for (const e of ENTRANCES) { if (e.type !== 0) continue; const F = floors[0], ix = e.axis === 'z' ? e.line + e.inw * 0.8 : e.t, iz = e.axis === 'z' ? e.t : e.line + e.inw * 0.8;
+  let best = null; for (const R of F.rooms) { const d = rectDist(R.r, ix, iz); if (d < 0.7 && (!best || d < best.d)) best = { d, R }; }
+  if (best) { const R = best.R, r = R.r, lo = e.axis === 'z' ? r.z0 : r.x0, hi = e.axis === 'z' ? r.z1 : r.x1; e.t = Math.min(Math.max(e.t, lo + 1.2), hi - 1.2); (R.extraDoors = R.extraDoors || []).push({ side: e.axis === 'z' ? (e.inw < 0 ? 'E' : 'W') : (e.inw < 0 ? 'S' : 'N'), c: e.t, fcol: e.green ? '#2f8f4a' : '#a8672a' }); e.room = R; e.door = e.axis === 'z' ? [e.line, e.t] : [e.t, e.line]; e.spawn = e.axis === 'z' ? [e.line + e.inw * 2.2, e.t] : [e.t, e.line + e.inw * 2.2]; } }
 ENT.side = ENT.axis === 'z' ? (ENT.out[0] > 0 ? 'E' : 'W') : (ENT.out[1] > 0 ? 'S' : 'N'); ENT.nrm = ENT.out;
 
 /* ================= 층 만들기 ================= */
@@ -480,31 +583,51 @@ function roomColor(R) {
   const col = new THREE.Color(hex); const l = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
   col.lerp(new THREE.Color('#ffffff'), l < 0.4 ? 0.45 : 0.14); return [col.r, col.g, col.b];
 }
+function wingOf(run) {
+  const nearz0 = Math.abs(run.line - BB.z0) < Math.abs(run.line - BB.z1), nearx0 = Math.abs(run.line - BB.x0) < Math.abs(run.line - BB.x1);
+  if (run.axis === 'x') { return run.type === 2 ? (run.line < CZ ? 'n' : 's') : (nearz0 ? 'n' : 's'); }
+  return run.type === 2 ? (run.line < CX ? 'w' : 's') : (nearx0 ? 'w' : 's');
+}
 function buildFloor(F) {
   const g = new THREE.Group(); g.position.y = F.y; world.add(g); F.group = g;
-  const S = new GB(), W = new GB(), X = new GB(), L = new GB(), PA = new GB(), PC = new GB(), RF = new GB();
+  const S = new GB(), W = new GB(), XW = { s: new GB(), w: new GB(), n: new GB() }, L = new GB(), PA = new GB(), PC = new GB(), RF = new GB();
   F.segs = []; F.doors = [];
   // 바닥 슬래브
   for (const r of F.slabs) S.box(r.x0, -SLAB, r.z0, r.x1, 0, r.z1, BAND, 'TBewsn', null, { T: CORR, B: CEIL });
-  // 중정 바닥 (1층)
+  // 중정 바닥 (1층): 청록 탄성 포장 + 동·북쪽 회색 + 가운데 붉은 원형 로고
   if (F.ground && F.court) {
-    const c = F.court; S.flat(c.x0, c.z0, c.x1, c.z1, 0.01, C('#d9cdb9'));
-    const w = c.x1 - c.x0, d = c.z1 - c.z0;
-    S.flat(c.x0 + w * 0.18, c.z0 + d * 0.22, c.x0 + w * 0.62, c.z0 + d * 0.8, 0.02, C('#c9594a'));
-    S.flat(c.x0 + w * 0.2, c.z0 + d * 0.24, c.x0 + w * 0.6, c.z0 + d * 0.78, 0.03, C('#d4695a'));
+    const c = F.court, w = c.x1 - c.x0, d = c.z1 - c.z0, mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2;
+    S.flat(c.x0, c.z0, c.x1, c.z1, 0.01, C('#c65a4c'));
+    S.flat(c.x1 - w * 0.22, c.z0, c.x1, c.z1, 0.012, C('#b7babf')); S.flat(c.x0, c.z0, c.x1, c.z0 + d * 0.16, 0.012, C('#b7babf'));
+    const R0 = Math.min(w, d) * 0.36, circ = (r, y, col) => S.polyFlat(Array.from({ length: 48 }, (_, k) => [mx - w * 0.04 + Math.cos(k / 48 * 6.2832) * r, mz + Math.sin(k / 48 * 6.2832) * r]), y, col);
+    circ(R0, 0.02, C('#e9e3d6')); circ(R0 * 0.93, 0.023, C('#c65a4c')); circ(R0 * 0.5, 0.03, C('#e9e3d6')); circ(R0 * 0.44, 0.033, C('#c65a4c'));
+  }
+  if (F.ground) for (const P of PILOTIS) {
+    S.flat(P.x0, P.z0, P.x1, P.z1, 0.015, C('#c4c3be'));
+    const nx = Math.max(2, Math.round((P.x1 - P.x0) / 5.5)), nz = Math.max(2, Math.round((P.z1 - P.z0) / 5.5));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = P.x0 + (i + 0.5) * (P.x1 - P.x0) / nx, z = P.z0 + 1.0 + j * (P.z1 - P.z0 - 2.0) / Math.max(1, nz - 1);
+      if (F.stairs.concat(F.elevs).some(r => x > r.x0 - 0.8 && x < r.x1 + 0.8 && z > r.z0 - 0.8 && z < r.z1 + 0.8)) continue;
+      W.box(x - 0.35, 0, z - 0.35, x + 0.35, WALLH, z + 0.35, C('#b9b3ab'));
+      F.segs.push({ x1: x - 0.35, z1: z - 0.35, x2: x + 0.35, z2: z - 0.35, post: true }, { x1: x + 0.35, z1: z - 0.35, x2: x + 0.35, z2: z + 0.35, post: true }, { x1: x + 0.35, z1: z + 0.35, x2: x - 0.35, z2: z + 0.35, post: true }, { x1: x - 0.35, z1: z + 0.35, x2: x - 0.35, z2: z - 0.35, post: true }); }
+    if (P.bike) { const cols = ['#e5483c', '#2f78d6', '#f2c316', '#3fa35a', '#ff8a2a', '#9b59d0', '#222']; let k = 0;
+      for (let z = P.z0 + 2.2; z < P.z1 - 1.0; z += 1.1) for (const xx of [P.x0 + 1.2, P.x1 - 1.6]) { const cc = C(cols[k++ % cols.length]);
+        S.box(xx - 0.5, 0, z - 0.03, xx + 0.5, 0.04, z + 0.03, C('#6c7078')); S.box(xx - 0.5, 0, z - 0.03, xx - 0.45, 0.5, z + 0.03, C('#6c7078')); S.box(xx + 0.45, 0, z - 0.03, xx + 0.5, 0.5, z + 0.03, C('#6c7078'));
+        for (const wx of [-0.38, 0.38]) S.box(xx + wx - 0.05, 0.04, z - 0.16, xx + wx + 0.05, 0.56, z + 0.16, C('#2a2a2a'));
+        S.box(xx - 0.38, 0.4, z - 0.02, xx + 0.38, 0.46, z + 0.02, cc); S.box(xx - 0.2, 0.46, z - 0.02, xx - 0.16, 0.8, z + 0.02, cc); S.box(xx + 0.3, 0.55, z - 0.12, xx + 0.34, 0.9, z + 0.12, cc); } }
   }
   // 방
   for (const R of F.rooms) {
     const r = R.r, rc = roomColor(R); R.col = rc; S.flat(r.x0, r.z0, r.x1, r.z1, 0.02, rc);
+    if (R.tramp) for (const [k, q] of [[0.5, 0.7], [0.5, 0.9]]) { const tx = r.x0 + (r.x1 - r.x0) * k, tz = r.z0 + (r.z1 - r.z0) * q, ring = (rad, y, col) => S.polyFlat(Array.from({ length: 32 }, (_, a) => [tx + Math.cos(a / 32 * 6.2832) * rad, tz + Math.sin(a / 32 * 6.2832) * rad]), y, col); ring(0.8, 0.3, C('#2f5fa8')); ring(0.65, 0.32, C('#2b2b2b')); ring(0.2, 0.33, C('#e5483c')); for (let a = 0; a < 6; a++) S.box(tx + Math.cos(a * 1.047) * 0.75 - 0.05, 0, tz + Math.sin(a * 1.047) * 0.75 - 0.05, tx + Math.cos(a * 1.047) * 0.75 + 0.05, 0.3, tz + Math.sin(a * 1.047) * 0.75 + 0.05, C('#777')); }
     const dr = findDoor(F, R); R.door = dr; F.doors.push({ ...dr, room: R });
     const wc = [rc[0] * 0.35 + 0.65, rc[1] * 0.35 + 0.65, rc[2] * 0.35 + 0.65].map(v => Math.min(1, v));
     const sides = [
       { s: 'N', axis: 'x', line: r.z0, inw: 1, a: r.x0, b: r.x1 }, { s: 'S', axis: 'x', line: r.z1, inw: -1, a: r.x0, b: r.x1 },
       { s: 'W', axis: 'z', line: r.x0, inw: 1, a: r.z0 + WT, b: r.z1 - WT }, { s: 'E', axis: 'z', line: r.x1, inw: -1, a: r.z0 + WT, b: r.z1 - WT }];
     for (const sd of sides) {
-      const gaps = sd.s === dr.side ? [{ c: dr.c, w: DOORW, h: DOORH, frame: true }] : [];
+      const gaps = sd.s === dr.side ? [{ c: dr.c, w: DOORW, h: DOORH, frame: true }] : []; for (const xd of R.extraDoors || []) if (xd.side === sd.s) gaps.push({ c: xd.c, w: 1.6, h: DOORH + 0.1, frame: true, fcol: xd.fcol });
       wallRun(W, W, sd.axis, sd.line, sd.inw, sd.a, sd.b, WT, 0, WALLH, gaps, wc, {}, F.segs, { room: R.id });
-      if (gaps.length) {
+      if (gaps.length && sd.s === dr.side) {
         const mid = sd.line + sd.inw * WT / 2, p0 = dr.c - DOORW / 2, p1 = dr.c + DOORW / 2, GBp = R.always ? PA : PC;
         if (R.closable || R.always) {
           if (sd.axis === 'x') GBp.box(p0, 0, mid - 0.035, p1, DOORH, mid + 0.035, WOOD); else GBp.box(mid - 0.035, 0, p0, mid + 0.035, DOORH, p1, WOOD);
@@ -529,10 +652,12 @@ function buildFloor(F) {
       if (F.ground) {
         for (const d of F.doors) if (d.axis === run.axis && Math.abs(d.line - run.line) < 0.3 && d.c > run.a && d.c < run.b && d.inw === run.inw)
           gaps.push({ c: d.c, w: DOORW + 0.5, h: DOORH + 0.1, frame: false });
-        for (const e of ENTRANCES) if (e.run === run) gaps.push({ c: e.t, w: 2.8, h: 2.7, frame: true });
+        for (const P of PILOTIS) { const ax = run.axis, ln = run.line, lo = ax === 'x' ? P.x0 : P.z0, hi = ax === 'x' ? P.x1 : P.z1, edges = ax === 'x' ? [P.z0, P.z1] : [P.x0, P.x1];
+          if (edges.some(v => Math.abs(v - ln) < 0.6)) { const a = Math.max(lo, run.a + 0.2), b = Math.min(hi, run.b - 0.2); if (b - a > 1.5) gaps.push({ c: (a + b) / 2, w: b - a, h: WALLH, frame: false }); } }
+        for (const e of ENTRANCES) if (e.run === run && !e.open) gaps.push( { c: e.t, w: e.name === '중앙현관' ? 4.0 : 2.8, h: 2.7, frame: true, fcol: e.green ? '#2f8f4a' : (e.granite ? '#b9b3ab' : '#a8672a') });
         if (run.type === 2 && len > 7 && !gaps.length && !ENTRANCES.some(e => e.run === run)) { const n = Math.max(1, Math.round(len / 16)); for (let k = 0; k < n; k++) gaps.push({ c: run.a + len * (k + 0.5) / n, w: 3.0, h: 2.6, frame: true }); }
       }
-      wallRun(X, W, run.axis, run.line, run.inw, run.a, run.b, EXT_T, 0, WALLH, gaps, WALLC, { splitFaces: true, uvt: [3, FH] }, F.segs, { ext: true });
+      wallRun(XW[wingOf(run)], W, run.axis, run.line, run.inw, run.a, run.b, EXT_T, 0, WALLH, gaps, WALLC, { splitFaces: true, uvt: [3, FH] }, F.segs, { ext: true });
     } else if (run.type === 2) {
       // 중정 쪽 난간 (위층)
       const rc = C('#e9953a'), wc2 = C('#ffffff'); const o = run.inw * 0.08; const lo = run.line + o - 0.03, hi = run.line + o + 0.03;
@@ -556,32 +681,43 @@ function buildFloor(F) {
   // 옥상
   let roofMesh = null;
   if (F.i === NF - 1) {
-    for (const r of F.slabs) RF.box(r.x0, WALLH, r.z0, r.x1, FH, r.z1, BAND, 'TBewsn', null, { T: C('#a9bfa8'), B: CEIL });
+    for (const r of F.slabs) { RF.box(r.x0, WALLH, r.z0, r.x1, FH, r.z1, BAND, 'TBewsn', null, { T: C('#b4b8b3'), B: CEIL });
+      { const w = r.x1 - r.x0, d = r.z1 - r.z0, alongX = w >= d, n = Math.floor((alongX ? w : d) / 4.5); for (let k = 1; k < n; k++) { const a = (alongX ? r.x0 : r.z0) + (k + 0.3) * (alongX ? w : d) / n, cx = alongX ? a : (r.x0 + r.x1) / 2, cz = alongX ? (r.z0 + r.z1) / 2 : a; if (Math.min(w, d) > 5) { RF.box(cx - 0.7, FH, cz - 0.5, cx + 0.7, FH + 1.0, cz + 0.5, C('#d7dadc')); RF.box(cx - 0.55, FH + 1.0, cz - 0.35, cx + 0.55, FH + 1.08, cz + 0.35, C('#8f959b')); } } } }
     for (const run of F.runs) {
       const lo = Math.min(run.line, run.line + run.inw * EXT_T), hi = Math.max(run.line, run.line + run.inw * EXT_T);
-      if (run.axis === 'x') RF.box(run.a, FH, lo, run.b, FH + 0.9, hi, C('#efe0c2')); else RF.box(lo, FH, run.a, hi, FH + 0.9, run.b, C('#efe0c2'));
+      if (run.axis === 'x') RF.box(run.a, FH, lo, run.b, FH + 0.9, hi, C('#e2dcd0')); else RF.box(lo, FH, run.a, hi, FH + 0.9, run.b, C('#e2dcd0'));
     }
   }
   const mk = (gb, mat) => { if (gb.empty()) return null; const m = new THREE.Mesh(gb.geo(), mat); g.add(m); return m; };
-  F.mSlab = mk(S, mV); F.mWall = mk(W, mV); F.mExt = mk(X, mX); F.mLight = mk(L, mB);
+  F.mSlab = mk(S, mV); F.mWall = mk(W, mV); F.mExts = Object.keys(XW).map(k => mk(XW[k], mXs[k])).filter(Boolean); F.mLight = mk(L, mB);
   F.mPanA = mk(PA, mV); F.mPanC = mk(PC, mV);
   F.mRoof = mk(RF, mV); if (F.mRoof) F.mRoof.userData.roof = true;
-  F.scal = [F.mWall, F.mExt, F.mPanA, F.mPanC].filter(Boolean);
+  F.scal = [F.mWall, ...F.mExts, F.mPanA, F.mPanC].filter(Boolean);
 }
 floors.forEach(buildFloor);
 
 /* ================= 간판 · 이름표 (아틀라스, 층마다 처음 필요할 때 만들기) ================= */
 const FONT = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
 function fitText(g, text, w, h, weight = '800', maxPx = 9999) {
-  const tryFit = lines => { let px = Math.min(h / (lines.length * 1.18), maxPx); g.font = `${weight} ${px}px ${FONT}`;
-    const mw = Math.max(...lines.map(l => g.measureText(l).width)); if (mw > w) { px *= w / mw; } return px; };
-  let best = { px: tryFit([text]), lines: [text] };
-  const sp = text.indexOf(' ') >= 0 ? text.split(' ') : null;
-  let two = null;
-  if (sp && sp.length > 1) { let bi = 1, bd = 1e9; for (let i = 1; i < sp.length; i++) { const d = Math.abs(sp.slice(0, i).join(' ').length - sp.slice(i).join(' ').length); if (d < bd) { bd = d; bi = i; } } two = [sp.slice(0, bi).join(' '), sp.slice(bi).join(' ')]; }
-  else if (text.length >= 4) { const m = Math.ceil(text.length / 2); two = [text.slice(0, m), text.slice(m)]; }
-  if (two) { const px2 = tryFit(two); if (px2 > best.px * 1.12) best = { px: px2, lines: two }; }
-  return best;
+  // 한 줄에 들어가게 글씨를 줄이고, 안 되면 의미 단위(공백·가운뎃점)로만 끊는다. 숫자-숫자 묶음(중3-3)은 절대 끊지 않는다.
+  const fitPx = lines => { let px = Math.min(h / (lines.length * 1.18), maxPx); g.font = `${weight} ${px}px ${FONT}`;
+    const mw = Math.max(...lines.map(l => g.measureText(l).width)); if (mw > w) px *= w / mw; return px; };
+  const cands = [[text]];
+  if (/[ ·]/.test(text)) {
+    const toks = text.match(/[^ ·]+·?|·/g).filter(Boolean), join = (arr) => arr.join(' ').replace(/· /g, '·');
+    for (let i = 1; i < toks.length; i++) cands.push([join(toks.slice(0, i)), join(toks.slice(i))]);
+  } else {
+    const ch = [...text];
+    let dep = 0; const depth = ch.map(c => { if (c === ')') dep--; const d = dep; if (c === '(') dep++; return d; });
+    for (let i = 2; i <= ch.length - 2; i++) if (!/[0-9\-]/.test(ch[i - 1]) && !/[0-9\-]/.test(ch[i]) && (ch[i] === '(' || (depth[i] === 0 && depth[i - 1] === 0 && ch[i - 1] !== ','))) cands.push([ch.slice(0, i).join(''), ch.slice(i).join('')]);
+  }
+  const SUF = /^(자료실|\(|돌봄교실|교실|교과실|연구실|사무실|지원실|화장실|대기실|관리실|실습실|단련실|제작실|체험실|회의실|운전원실|놀이실|교육실|강사실|준비실)(?![가-힣])/;
+  const score = l => fitPx(l) * (1 - 0.03 * (l.length > 1 ? Math.abs([...l[0]].length - [...l[1]].length) : 0)) * (l.length > 1 && SUF.test(l[1]) ? 1.25 : 1);
+  { const sf = cands.filter(l => l.length > 1 && SUF.test(l[1])); if (sf.length) { cands.length = 1; cands.push(...sf); } }
+  let best = { px: fitPx(cands[0]), lines: cands[0] };
+  let bs = 0; for (let i = 1; i < cands.length; i++) { const sc = score(cands[i]); if (sc > bs) { bs = sc; best.two = cands[i]; } }
+  if (best.two) { const p2 = fitPx(best.two); if (p2 > best.px * 1.12) best = { px: p2, lines: best.two }; }
+  return { px: best.px, lines: best.lines };
 }
 function atlasMesh(items, cw, ch, cols, rows, opt) {
   // items: {draw(g,x,y,w,h), crop:[u0,v0,u1,v1 in px within cell], corners:[bl,br,tr,tl], n}
@@ -621,7 +757,7 @@ function floorSigns(F) {
         g.fillStyle = '#7a4b1c'; rr(g, 0, 0, w, h, 26); g.fill();
         g.fillStyle = '#fffdf6'; rr(g, 8, 8, w - 16, h - 16, 20); g.fill();
         g.fillStyle = fill; g.globalAlpha = 0.9; rr(g, 8, 8, w - 16, 18, 10); g.fill(); g.globalAlpha = 1;
-        const ft = fitText(g, R.name, w - 40, h - 36, '900');
+        const ft = fitText(g, R.name, w - 40, h - 36, '900', (h - 36) * 0.55);
         g.fillStyle = '#2e1b08'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ft.px}px ${FONT}`;
         const lh = ft.px * 1.12, y0 = h / 2 + 8 - (ft.lines.length - 1) * lh / 2; ft.lines.forEach((l, i) => g.fillText(l, w / 2, y0 + i * lh));
       } });
@@ -658,7 +794,7 @@ function floorLabels(F) {
     const mw = Math.min(rw * 0.94, rd * 0.94 * A), mh = mw / A, y = 0.12;
     items.push({ pw, ph, n: [0, 1, 0], corners: [[R.cx - mw / 2, y, R.cz + mh / 2], [R.cx + mw / 2, y, R.cz + mh / 2], [R.cx + mw / 2, y, R.cz - mh / 2], [R.cx - mw / 2, y, R.cz - mh / 2]],
       draw: (g, w, h) => {
-        const ft = fitText(g, R.name, w - 6, h - 4, '900');
+        const ft = fitText(g, R.name, w * 0.9, h - 2, '900', 1.7 * pw / mw);
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ft.px}px ${FONT}`; g.lineJoin = 'round';
         const lh = ft.px * 1.12, y0 = h / 2 + 2 - (ft.lines.length - 1) * lh / 2;
         ft.lines.forEach((l, i) => { g.lineWidth = ft.px * 0.2; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(l, w / 2, y0 + i * lh); g.fillStyle = '#2e1b08'; g.fillText(l, w / 2, y0 + i * lh); });
@@ -667,6 +803,14 @@ function floorLabels(F) {
   if (F.ground && F.court) { const c = F.court, cx = (c.x0 + c.x1) / 2 + 3, cz = (c.z0 + c.z1) / 2 + 2, mw = 10, mh = 4, y = 0.12;
     items.push({ pw: 512, ph: 205, n: [0, 1, 0], corners: [[cx - mw / 2, y, cz + mh / 2], [cx + mw / 2, y, cz + mh / 2], [cx + mw / 2, y, cz - mh / 2], [cx - mw / 2, y, cz - mh / 2]],
       draw: (g, w, h) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 150px ${FONT}`; g.lineWidth = 28; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.strokeText('중정', w / 2, h / 2); g.fillStyle = '#7a2a1a'; g.fillText('중정', w / 2, h / 2); } }); }
+  if (F.ground) {
+    const lab = (txt, cx, cz, mw, mh, col) => items.push({ pw: 512, ph: Math.round(512 * mh / mw), n: [0, 1, 0], corners: [[cx - mw / 2, 0.13, cz + mh / 2], [cx + mw / 2, 0.13, cz + mh / 2], [cx + mw / 2, 0.13, cz - mh / 2], [cx - mw / 2, 0.13, cz - mh / 2]],
+      draw: (g, w, h) => { const ft = fitText(g, txt, w - 20, h - 10, '900', h * 0.5); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ft.px}px ${FONT}`; g.lineJoin = 'round'; const lh = ft.px * 1.12, y0 = h / 2 - (ft.lines.length - 1) * lh / 2; ft.lines.forEach((l, i) => { g.lineWidth = ft.px * 0.2; g.strokeStyle = '#fff'; g.strokeText(l, w / 2, y0 + i * lh); g.fillStyle = col || '#2e1b08'; g.fillText(l, w / 2, y0 + i * lh); }); } });
+    for (const P of PILOTIS) lab(P.name, (P.x0 + P.x1) / 2, (P.z0 + P.z1) / 2, Math.min(7, P.x1 - P.x0), 2.6, '#555');
+    const ce = ENTRANCES.find(e => e.name === '중앙현관'); if (ce) lab('현관', ce.door[0], ce.door[1] + 1.8, 3.4, 1.6, '#2f7a41');
+    const an = ENTRANCES.find(e => e.annex); if (an) lab('신관 가는 문', an.door[0] - 1.5, an.door[1] + 2.2, 5.2, 1.4, '#c96a0c');
+    const r1 = F.rooms.find(q => q.name === '도서관'), r2 = F.rooms.find(q => q.name === '통학버스운전원실'); if (r1 && r2) lab('통로', (r1.r.x1 + r2.r.x0) / 2, r1.r.z0 + 3, Math.max(2, r2.r.x0 - r1.r.x1), 1.4, '#555');
+  }
   for (const r of [...F.stairs, ...F.elevs]) {
     const w = Math.min(r.x1 - r.x0, r.z1 - r.z0) * 1.0, h = w * 0.5, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, y = 0.12;
     items.push({ pw: 256, ph: 128, n: [0, 1, 0], corners: [[cx - w / 2, y, cz + h / 2], [cx + w / 2, y, cz + h / 2], [cx + w / 2, y, cz - h / 2], [cx - w / 2, y, cz - h / 2]],
@@ -688,29 +832,6 @@ const base = new THREE.Mesh(new THREE.PlaneGeometry(600, 500).rotateX(-Math.PI /
 
 
 /* ================= 학교 부지 (grounds.json) — 없으면 기본 마당·나무만 ================= */
-GB.prototype.rbox = function (cx, y0, cz, w, h, d, yaw, col, faces = 'TBewsn') {
-  const c = Math.cos(yaw), s = Math.sin(yaw), R = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c], N = (nx, nz) => [nx * c + nz * s, 0, -nx * s + nz * c];
-  const hx = w / 2, hz = d / 2, y1 = y0 + h, V = (lx, y, lz) => { const p = R(lx, lz); return [p[0], y, p[1]]; };
-  if (faces.includes('T')) this.quad(V(-hx, y1, hz), V(hx, y1, hz), V(hx, y1, -hz), V(-hx, y1, -hz), [0, 1, 0], col);
-  if (faces.includes('B')) this.quad(V(-hx, y0, -hz), V(hx, y0, -hz), V(hx, y0, hz), V(-hx, y0, hz), [0, -1, 0], col);
-  if (faces.includes('e')) this.quad(V(hx, y0, hz), V(hx, y0, -hz), V(hx, y1, -hz), V(hx, y1, hz), N(1, 0), col);
-  if (faces.includes('w')) this.quad(V(-hx, y0, -hz), V(-hx, y0, hz), V(-hx, y1, hz), V(-hx, y1, -hz), N(-1, 0), col);
-  if (faces.includes('s')) this.quad(V(-hx, y0, hz), V(hx, y0, hz), V(hx, y1, hz), V(-hx, y1, hz), N(0, 1), col);
-  if (faces.includes('n')) this.quad(V(hx, y0, -hz), V(-hx, y0, -hz), V(-hx, y1, -hz), V(hx, y1, -hz), N(0, -1), col);
-};
-GB.prototype.polyFlat = function (pts, y, col) {
-  const tri = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []);
-  for (const t of tri) { let [a, b, c] = t.map(i => pts[i]); const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    if (cr > 0) [b, c] = [c, b]; this.quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [c[0], y, c[1]], [0, 1, 0], col, [0, 0, 1, 0, 1, 1, 1, 1]); this.ix.splice(this.ix.length - 6, 6, this.p.length / 3 - 4, this.p.length / 3 - 3, this.p.length / 3 - 2); }
-};
-GB.prototype.stripLine = function (pts, w, y, col) {
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [x1, z1] = pts[i], [x2, z2] = pts[i + 1], dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz) || 1, px = -dz / L * w / 2, pz = dx / L * w / 2;
-    let a = [x1 + px, y, z1 + pz], b = [x2 + px, y, z2 + pz], c = [x2 - px, y, z2 - pz], d = [x1 - px, y, z1 - pz];
-    const cr = (b[0] - a[0]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[0] - a[0]); if (cr > 0) [a, b, c, d] = [d, c, b, a];
-    this.quad(a, b, c, d, [0, 1, 0], col);
-  }
-};
 const inPoly = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (((p[i][1] > z) !== (p[j][1] > z)) && (x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0])) c = !c; return c; };
 const distSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz; let t = l2 ? ((x - a[0]) * dx + (z - a[1]) * dz) / l2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
 const distPoly = (p, x, z) => { let m = 1e9; for (let i = 0; i < p.length; i++) m = Math.min(m, distSeg(x, z, p[i], p[(i + 1) % p.length])); return m; };
@@ -724,7 +845,7 @@ function labelSprite(text, conf, wM, x, y, z) {
   const c = document.createElement('canvas'); c.width = 640; c.height = 140; const g = c.getContext('2d');
   const est = conf === '추정', col = est ? '#c96a0c' : '#2f7a41', t = est ? text + ' (추정)' : text;
   g.fillStyle = 'rgba(255,252,244,.96)'; rr(g, 4, 4, 632, 132, 30); g.fill(); g.lineWidth = 9; g.strokeStyle = col; g.stroke();
-  const ft = fitText(g, t, 580, 100, '900'); g.fillStyle = '#3a2410'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ft.px}px ${FONT}`; g.fillText(ft.lines.join(' '), 320, 72);
+  const ft = fitText(g, t, 580, 100, '900', 78); g.fillStyle = '#3a2410'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ft.px}px ${FONT}`; g.fillText(ft.lines.join(' '), 320, 72);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); sp.scale.set(wM, wM * 140 / 640, 1); sp.position.set(x, y, z); grounds.labels.push(sp); env.add(sp); return sp;
 }
@@ -741,25 +862,68 @@ function addBus(G, x, z, yaw) {
   for (const sx of [-1.28, 1.28]) for (const sz of [-3.1, 3.1]) G.rbox(x + sx * c + sz * s, 0, z - sx * s + sz * c, 0.3, 1.05, 1.05, yaw, C('#1e1e1e'));
   G.rbox(x + 4.82 * s, 0.95, z + 4.82 * c, 2.0, 0.28, 0.1, yaw, C('#ff4a3a'), 'TBewsn');
 }
+
+// 중정 꾸밈 (1층 그룹에 넣어 층별 보기에서도 보임)
+function courtDecoAt(bx, bz) {
+  const F = floors[0], c = F.court; if (!c || F._deco) return; F._deco = true;
+  const w = c.x1 - c.x0, d = c.z1 - c.z0, mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2, G = new GB(), grp = F.group, y0 = 0.03;
+  const add = m => { grp.add(m); return m; };
+  const tree = (x, z, h, cr, col, round) => { const t = add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, h * 0.5, 8), lamb('#7a5636'))); t.position.set(x, h * 0.25, z);
+    const k = add(new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 2), lamb(col))); k.position.set(x, h * 0.5 + cr * (round ? 0.55 : 0.8), z); k.scale.y = round ? 0.9 : 1.0; grounds.segs.push(...sq(x, z, 0.3)); };
+  // 서쪽 안벽 앞 나무 화분 상자 (남쪽 절반)
+  for (let k = 0; k < 4; k++) { const z = c.z0 + d * 0.5 + 1.5 + k * 3.0; if (z + 1.3 > c.z1) break; const x = c.x0 + 0.8;
+    G.box(x - 0.5, 0, z - 1.3, x + 0.5, 0.65, z + 1.3, C('#a8754a')); G.box(x - 0.42, 0.65, z - 1.22, x + 0.42, 0.7, z + 1.22, C('#5b4030'));
+    for (let q = 0; q < 5; q++) G.rbox(x + (q % 2 ? 0.1 : -0.1), 0.7, z - 1.0 + q * 0.5, 0.35, 0.25 + (q % 3) * 0.1, 0.35, 0, C(['#ff7a8a', '#ffd23f', '#ff9a3c', '#8fd16a', '#c78bff'][q]));
+    grounds.segs.push(...sq(x, z - 0.8, 0.6), ...sq(x, z + 0.8, 0.6)); }
+  // 서쪽 벽 북쪽 절반: 노란 미니 골대 (자전거 보관은 북서쪽 필로티로 확정)
+  { const gx = c.x0 + 2.6, gz = c.z0 + 8.3; for (const s of [-1, 1]) G.box(gx - 0.05, 0, gz + s * 0.9 - 0.04, gx + 0.05, 1.1, gz + s * 0.9 + 0.04, C('#f2c316')); G.box(gx - 0.05, 1.06, gz - 0.9, gx + 0.05, 1.12, gz + 0.9, C('#f2c316')); G.box(gx - 0.04, 0, gz - 0.9, gx + 0.04, 0.05, gz + 0.9, C('#f2c316'));
+    G.rbox(gx + 0.5, 0, gz, 0.04, 1.05, 1.8, 0, C('#e8e8e0'), 'ew'); }
+  // 북쪽 날개 앞 벤치 2개
+  for (const fx of [0.34, 0.52]) { const x = c.x0 + w * fx, z = c.z0 + 1.2; G.box(x - 0.9, 0.42, z - 0.25, x + 0.9, 0.48, z + 0.25, C('#a8754a')); G.box(x - 0.9, 0.5, z - 0.3, x + 0.9, 0.95, z - 0.25, C('#a8754a'), 'TBewsn'); G.box(x - 0.8, 0, z - 0.2, x - 0.7, 0.42, z + 0.2, C('#555')); G.box(x + 0.7, 0, z - 0.2, x + 0.8, 0.42, z + 0.2, C('#555')); }
+  // 흰 토끼 조각 2점
+  for (const [x, z, s] of [[mx + 6.0, mz - 2.5, 1], [mx + 7.3, mz - 1.6, 0.7]]) { const m = lamb('#f6f3ee'); const b = add(new THREE.Mesh(new THREE.SphereGeometry(0.5 * s, 12, 10), m)); b.position.set(x, 0.5 * s, z); b.scale.set(1, 0.9, 1.3);
+    const h = add(new THREE.Mesh(new THREE.SphereGeometry(0.28 * s, 12, 10), m)); h.position.set(x, 1.0 * s, z + 0.5 * s);
+    for (const q of [-1, 1]) { const ear = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.09 * s, 0.6 * s, 8), m)); ear.position.set(x + q * 0.12 * s, 1.5 * s, z + 0.5 * s); } }
+  // 초승달 의자 (남서쪽 모퉁이)
+  { const m = add(new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.22, 10, 24, Math.PI * 1.4), lamb('#f2c94c'))); m.position.set(c.x0 + 2.4, 1.0, c.z1 - 2.4); m.rotation.set(0, Math.PI / 4, Math.PI * 0.8 + 0.1); grounds.segs.push(...sq(c.x0 + 2.4, c.z1 - 2.4, 0.5)); }
+  // 목련 1, 가지치기한 둥근 소나무 4, 큰 활엽수(원형 화단과 합침) 1
+  tree(c.x1 - 4.5, c.z1 - 3.5, 5.0, 1.9, '#d9a9c4', false);
+  [0.45, 0.58, 0.71, 0.84].forEach((f, i) => tree(c.x0 + w * f, c.z1 - 1.5, 2.6, 1.15, i % 2 ? '#4e8f58' : '#3f7f4c', true));
+  const bx0 = bx == null ? c.x0 + w * 0.31 : bx, bz0 = bz == null ? c.z1 - 2.6 : bz;
+  for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2, r = 1.9; G.rbox(bx0 + Math.cos(a) * r, 0, bz0 + Math.sin(a) * r, 0.45, 0.45, 0.45, a, C('#b96d3c')); }
+  for (let k = 0; k < 14; k++) { const a = k * 2.4, r = 0.7 + (k % 3) * 0.35; G.rbox(bx0 + Math.cos(a) * r, 0.4, bz0 + Math.sin(a) * r, 0.3, 0.25, 0.3, 0, C(['#ff7a8a', '#ffd23f', '#ff9a3c', '#fff', '#c78bff'][k % 5])); }
+  tree(bx0, bz0, 6.0, 2.6, '#5e9a52', false);
+  grp.add(new THREE.Mesh(G.geo(), mV));
+}
 function buildGrounds() {
   const G = new GB(), TREES = [];
   const D = GR;
   // 잔디 부지
   if (D.site && D.site.boundary) { G.polyFlat(D.site.boundary, -0.045, C('#c9dca6')); WALK_POLY = D.site.boundary; }
   // 길(난향3길)
-  for (const r of D.roadsAround || []) { G.stripLine(r.points, r.width, -0.03, C('#5f806c')); G.stripLine(r.points, 0.16, -0.015, C('#f4f0e2')); labelSprite(r.name, r.confidence, 20, ...midOf(r.points, 3.5)); }
+  for (const r of D.roadsAround || []) {
+    G.stripLine(r.points, r.width, -0.03, C('#a8554a')); G.stripLine(r.points, 0.16, -0.015, C('#f2c316'));
+    const m = Math.floor(r.points.length / 2), [sx, sz] = r.points[m]; labelSprite(r.name, r.confidence, 20, ...midOf(r.points, 3.5));
+    // 어린이보호구역 표지
+    const px = sx + 4, pz = sz - 4.2; G.box(px - 0.06, 0, pz - 0.06, px + 0.06, 3.0, pz + 0.06, C('#777'));
+    G.rbox(px, 2.2, pz - 0.1, 1.5, 1.5, 0.08, 0, C('#f2c316')); G.rbox(px, 2.3, pz - 0.15, 1.25, 1.25, 0.04, 0, C('#2e8b57'));
+    grounds.segs.push(...sq(px, pz, 0.15));
+    labelSprite('어린이보호구역', '확인', 7, px, 4.0, pz - 0.3);
+  }
   // 주차장
   for (const p of D.parking || []) {
     if (p.polygon) {
       G.polyFlat(p.polygon, -0.03, C('#7b7e86'));
       const [mx, mz] = polyCenter(p.polygon); labelSprite(p.name.replace(/\(.*\)/, ''), p.confidence, 12, mx, 4, mz);
       p._cars = true;
+      for (const zr of [16, 24]) for (let xs = 86; xs < 124; xs += 3.1) { const a = [xs, zr], b = [xs + 1.6, zr + 4.6]; if (inPoly(p.polygon, a[0], a[1]) && inPoly(p.polygon, b[0], b[1])) { G.stripLine([a, b], 0.12, -0.02, C('#fff')); if (rndG() < 0.55) addCar(G, xs + 1.5, zr + 2.4, 0.33, ['#c9d1d8', '#2b3a55', '#a33a3a', '#f2f2f2', '#5a6a5a', '#e6c04a'][Math.floor(rndG() * 6)]); } }
+      { const px = 84.5, pz = 31; G.box(px - 0.06, 0, pz - 0.06, px + 0.06, 3.2, pz + 0.06, C('#777')); G.rbox(px, 2.2, pz, 1.2, 1.2, 0.08, 0, C('#1f5fbf')); G.rbox(px, 2.28, pz + 0.05, 0.3, 0.95, 0.04, 0, C('#fff')); G.rbox(px + 0.18, 2.78, pz + 0.05, 0.5, 0.25, 0.04, 0, C('#fff')); G.rbox(px + 0.3, 2.45, pz + 0.05, 0.25, 0.4, 0.04, 0, C('#fff')); G.rbox(px + 0.18, 2.2, pz + 0.05, 0.5, 0.2, 0.04, 0, C('#fff')); G.rbox(px - 0.18, 2.28, pz + 0.05, 0.2, 0.95, 0.04, 0, C('#fff')); }
     } else if (p.rect) {
       const [x, z, w, d] = p.rect; G.polyFlat([[x, z], [x + w, z], [x + w, z + d], [x, z + d]], -0.03, C('#7b7e86'));
       const n = p.slots || 6, rows = (Math.min(w, d) > 8) ? 2 : 1, long = Math.max(w, d), alongZ = d >= w, per = Math.ceil(n / rows), step = long / per;
       for (let r = 0; r < rows; r++) for (let k = 0; k < per; k++) {
         const t = step * (k + 0.5), off = rows === 1 ? Math.min(w, d) / 2 : (r ? 0.75 : 0.25) * Math.min(w, d); const px = alongZ ? x + off : x + t, pz = alongZ ? z + t : z + off;
-        const yaw = alongZ ? Math.PI / 2 : 0; if (r * per + k < n) { G.rbox(px, 0, pz, 0.12, 0.01, 0.01, 0, C('#fff')); if (rndG() < 0.7) addCar(G, px, pz, yaw, ['#c9d1d8', '#2b3a55', '#a33a3a', '#f2f2f2', '#5a6a5a', '#e6c04a'][Math.floor(rndG() * 6)]); }
+        const yaw = alongZ ? Math.PI / 2 : 0; if (r * per + k < n) { if (rndG() < 0.7) addCar(G, px, pz, yaw, ['#c9d1d8', '#2b3a55', '#a33a3a', '#f2f2f2', '#5a6a5a', '#e6c04a'][Math.floor(rndG() * 6)]); }
         const lx = alongZ ? px - Math.min(w, d) / 4 : px - step / 2, lz = alongZ ? pz - step / 2 : pz - Math.min(w, d) / 4;
         if (alongZ) G.flat(lx, lz - 0.05, lx + Math.min(w, d) / 2, lz + 0.05, -0.015, C('#fff')); else G.flat(lx - 0.05, lz, lx + 0.05, lz + Math.min(w, d) / 2, -0.015, C('#fff'));
       }
@@ -770,8 +934,10 @@ function buildGrounds() {
   for (const b of D.busBay || []) {
     const [x, z, w, d] = b.rect; G.polyFlat([[x, z], [x + w, z], [x + w, z + d], [x, z + d]], -0.028, C('#6e7179'));
     G.flat(x, z, x + 0.25, z + d, -0.012, C('#f7d23a')); G.flat(x + w - 0.25, z, x + w, z + d, -0.012, C('#f7d23a'));
-    const n = b.buses || 2, yaw = 0.28; for (let k = 0; k < n; k++) addBus(G, x + w * (k + 0.5) / n, z + d / 2 + (k ? 1.2 : -1.0), k % 2 ? yaw : yaw + 0.04);
-    labelSprite('통학버스 승하차장', b.confidence, 16, x + w / 2, 5.5, z + d / 2); b._done = true;
+    // 통학버스 5대(1~5호차): 흰 석축·초록 울타리 쪽으로 앞을 대고 나란히
+    const fa = [93.7, 4.4], fb = [119, 8.9], dx = fb[0] - fa[0], dz = fb[1] - fa[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = uz, nz = -ux, yaw = Math.atan2(nx, nz);
+    for (let k = 0; k < 5; k++) { const t = 4 + k * 3.7; addBus(G, fa[0] + ux * t - nx * 6.2, fa[1] + uz * t - nz * 6.2, yaw); }
+    labelSprite('통학버스 1~5호차', b.confidence, 16, x + w / 2, 5.5, z + d / 2 + 3); b._done = true;
   }
   // 길·보행로
   for (const p of D.paths || []) {
@@ -790,8 +956,8 @@ function buildGrounds() {
     const h = f.height || 1.4;
     for (let i = 0; i < f.points.length - 1; i++) {
       const [x1, z1] = f.points[i], [x2, z2] = f.points[i + 1], dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-      if (f.kind === '담') { G.rbox(mx, 0, mz, 0.3, 0.5, L, yaw, C('#f4efe5')); G.rbox(mx, 0.5, mz, 0.3, h * 0.35, L, yaw, C('#b97a5c')); G.rbox(mx, 0.5 + h * 0.35, mz, 0.05, h * 0.65 - 0.5 + 0.0, L, yaw, C('#5da56b')); }
-      else { G.rbox(mx, 0, mz, 0.05, h, L, yaw, C('#8fb89a')); }
+      if (f.kind === '담') { G.rbox(mx, 0, mz, 0.3, 0.5, L, yaw, C('#cfe6de')); G.rbox(mx, 0.5, mz, 0.3, h * 0.35, L, yaw, C('#b97a5c')); G.rbox(mx, 0.5 + h * 0.35, mz, 0.05, h * 0.65 - 0.5 + 0.0, L, yaw, C('#5da56b')); }
+      else { G.rbox(mx, 0, mz, 0.4, 0.7, L, yaw, C('#f3f3ee')); G.rbox(mx, 0.7, mz, 0.06, 1.1, L, yaw, C('#2f8f4a')); G.rbox(mx, 1.7, mz, 0.1, 0.1, L, yaw, C('#2f8f4a')); }
       const n = Math.max(1, Math.round(L / 3.5)); for (let k = 0; k <= n; k++) G.rbox(x1 + dx * k / n, 0, z1 + dz * k / n, 0.2, h + 0.15, 0.2, 0, C(f.kind === '담' ? '#9b6a52' : '#6c7078'));
       grounds.segs.push({ x1, z1, x2, z2, fence: true });
     }
@@ -802,7 +968,7 @@ function buildGrounds() {
     if (fc.kind === '건물부속' && fc.rect && /소건물/.test(fc.name)) { const [x, z, w, d] = fc.rect, z1 = Math.min(z + d, -0.3); if (z1 > z + 1) { G.box(x, 0, z, x + w, 3.4, z1, C('#e9d7b6')); G.box(x - 0.2, 3.4, z - 0.2, x + w + 0.2, 3.7, z1, C('#6aa078'), 'TBewsn'); G.box(x + 1, 1.0, z1, x + w - 1, 2.4, z1 + 0.02, C('#a9d8f0'), 's'); } }
     if (fc.kind === '화단' && fc.pos) { const [x, z] = fc.pos; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2, r = 1.7; G.rbox(x + Math.cos(a) * r, 0, z + Math.sin(a) * r, 0.45, 0.5, 0.45, a, C('#b96d3c')); }
       for (let k = 0; k < 16; k++) { const a = k * 2.4, r = 0.6 + (k % 4) * 0.28; G.rbox(x + Math.cos(a) * r, 0.5, z + Math.sin(a) * r, 0.28, 0.3, 0.28, 0, C(['#ff7a8a', '#ffd23f', '#ff9a3c', '#fff', '#c78bff'][k % 5])); }
-      TREES.push({ x, z, h: 6.5, cr: 7, k: '활엽수', court: true }); }
+      courtDecoAt(x, z); }
     if (fc.kind === '중정' && fc.rect) { /* 중정 바닥은 평면도 쪽이 이미 그림 */ }
   }
   // 정식 나무
@@ -859,17 +1025,42 @@ function buildFallback() {
   const T = []; for (let k = 0; k < 40; k++) { const a = rndG() * 6.28, d = 50 + rndG() * 50; T.push({ x: CX + Math.cos(a) * d, z: CZ + Math.sin(a) * d, h: 7 + rndG() * 5, cr: 6 + rndG() * 3, k: '활엽수' }); } buildTrees(T);
 }
 if (GR) buildGrounds(); else buildFallback();
-// 출입구마다 문 · 차양 · 이름 간판
+if (!floors[0]._deco) courtDecoAt(null, null);
+// 출입구마다 차양·계단·기둥·이름 간판
 (() => {
-  const G = new GB();
+  const G = new GB(), gR = C('#3f9a55'), gran = C('#b9b3ab'), wood = C('#b07a44'), yel = C('#f5c518');
   for (const e of ENTRANCES) {
-    const [ox, oz] = e.out, [dx, dz] = e.door, depth = e.type === 0 ? 3.4 : 2.2;
-    const x0 = Math.min(dx, dx + ox * depth) - (e.axis === 'x' ? 2.8 : 0), x1 = Math.max(dx, dx + ox * depth) + (e.axis === 'x' ? 2.8 : 0);
-    const z0 = Math.min(dz, dz + oz * depth) - (e.axis === 'z' ? 2.8 : 0), z1 = Math.max(dz, dz + oz * depth) + (e.axis === 'z' ? 2.8 : 0);
-    G.box(x0, 2.95, z0, x1, 3.12, z1, C(e.type === 0 ? '#e9953a' : '#6aa87a'));
-    for (const sg of [-1, 1]) { const px = e.axis === 'x' ? dx + sg * 2.5 : dx + ox * (depth - 0.2), pz = e.axis === 'z' ? dz + sg * 2.5 : dz + oz * (depth - 0.2); G.box(px - 0.1, 0, pz - 0.1, px + 0.1, 2.95, pz + 0.1, C('#fff6e6')); }
-    if (e.type === 0) { const x = e.axis === 'z' ? dx + ox * 7 : dx, z = e.axis === 'x' ? dz + oz * 7 : dz; G.stripLine(e.axis === 'z' ? [[dx, dz], [dx + ox * 14, dz]] : [[dx, dz], [dx, dz + oz * 14]], 3.2, -0.022, C('#efe9dd')); }
-    labelSprite(e.name, e.confidence, e.type === 0 ? 10 : 8, dx + ox * (depth + 0.6), 4.3, dz + oz * (depth + 0.6));
+    const [ox, oz] = e.out, [dx, dz] = e.door, yaw = Math.atan2(ox, oz), tx = oz === 0 ? 0 : 1, tz = ox === 0 ? 0 : 1, T = [oz !== 0 ? 1 : 0, ox !== 0 ? 1 : 0];
+    const P = (t, o) => [dx + T[0] * t + ox * o, dz + T[1] * t + oz * o];   // t: 문 옆으로, o: 문 밖으로
+    const B = (t, o, w, h, d, y0, col, f) => { const [x, z] = P(t, o); G.rbox(x, y0, z, w, h, d, yaw, col, f); };
+    let lab = 3.6, lo = 2.4;
+    if (/중앙현관/.test(e.name)) {
+      B(0, 1.4, 4.4, 0.22, 2.8, 2.85, C('#c6e36a'));                       // 연두 캐노피
+      B(-1.9, 2.6, 0.18, 2.85, 0.18, 0, C('#8fb86a'));
+      const [a1, a2] = P(0, 0.3), [b1, b2] = P(0, 11); G.stripLine([[a1, a2], [b1, b2]], 0.5, 0.05, yel);       // 노란 점자블록 띠
+      lab = 4.0; lo = 3.5;
+    } else if (/등교 현관/.test(e.name)) {
+      B(0, 1.4, 6.2, 0.25, 2.9, 2.9, gR); B(0, 2.8, 6.2, 0.45, 0.2, 2.6, C('#2f8f4a'));   // 초록 처마 띠
+      for (const t of [-2.7, 0, 2.7]) B(t, 2.7, 0.3, 2.95, 0.3, 0, gR);
+      B(0, 1.5, 6.0, 0.03, 2.8, 0, C('#9a6a4a')); { const [a1, a2] = P(-2.6, 1.4), [b1, b2] = P(2.6, 1.4); G.stripLine([[a1, a2], [b1, b2]], 0.45, 0.05, yel); }
+      lab = 4.4; lo = 3.4;
+    } else if (/택배/.test(e.name)) {
+      for (const t of [-1.6, 1.6]) { B(t, 0.6, 0.55, 2.9, 0.55, 0, gran); }
+      B(0, 0.6, 3.8, 0.5, 0.6, 2.9, gran); B(0, 0.2, 2.7, 2.7, 0.08, 0.05, wood);
+      for (let k = -4; k <= 4; k++) B(k * 0.3, 0.25, 0.12, 2.6, 0.16, 0.1, wood);       // 나무 세로 루버
+      B(0, 1.2, 4.2, 0.1, 2.4, 3.4, C('#dfe9ee')); B(0, 0.3, 2.4, 0.06, 0.5, 1.1, C('#8a8d94'));
+      lab = 4.4; lo = 2.8;
+    } else if (e.annex) {
+      for (const t of [-2.2, 2.2]) B(t, 0.3, 0.3, 2.8, 0.3, 0, gR); B(0, 0.3, 4.7, 0.3, 0.4, 2.6, gR);
+      { const [a1, a2] = P(0, 0.4), [b1, b2] = P(0, 3.4); G.stripLine([[a1, a2], [b1, b2]], 3.6, 0.04, C('#cfc9bc')); }
+      B(0, 0.5, 2.6, 0.7, 0.08, 2.1, C('#2f8f4a')); { const [sx, sz] = P(0, 0.9); labelSprite('신관 →', '확인', 3.2, sx, 3.4, sz); }
+      grounds.segs.push({ x1: dx + 0.2, z1: dz - 2.3, x2: dx + 0.2, z2: dz + 2.3, fence: true });
+      lab = 4.4; lo = 3.6;
+    } else if (/쪽문/.test(e.name)) {
+      B(0, 0.7, 2.4, 0.18, 1.5, 2.75, gR); lab = 3.4; lo = 1.8;
+    }
+    if (e.open) { B(-4.4, 0.0, 0.5, 3.2, 0.5, 0, gran); B(4.4, 0.0, 0.5, 3.2, 0.5, 0, gran); lab = 3.6; lo = 0; }
+    const [lx, lz] = P(0, lo + 0.6); labelSprite(e.name, e.confidence, e.type === 0 ? 10 : 8, lx, lab + 0.6, lz);
   }
   env.add(new THREE.Mesh(G.geo(), mV));
 })();
@@ -955,7 +1146,6 @@ function findPath(F, ax, az, bx, bz) {
   return out;
 }
 const plen = pts => pts.reduce((a, p, i) => i ? a + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0);
-const rectDist = (r, x, z) => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
 const links = F => [...F.stairs, ...F.elevs];
 const rc = r => [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
 
@@ -1012,9 +1202,9 @@ const unsay = () => { clearTimeout(sayTimer); $('say').classList.remove('show');
 
 /* ================= 모드 전환 ================= */
 function setMode(m) {
-  mode.m = m; document.body.dataset.mode = m; unsay(); walk.on = false; $('arrow').classList.remove('show'); $('hintTxt').classList.remove('show');
+  mode.m = m; document.body.dataset.mode = m; document.body.classList.remove('finding'); unsay(); walk.on = false; $('arrow').classList.remove('show'); $('hintTxt').classList.remove('show');
   guides.forEach(s => s.visible = false); hl.visible = false;
-  if (m === 'start' || m === 'outside' || m === 'select') {
+  if (m === 'start' || m === 'outside' || m === 'select' || m === 'find') {
     applyVis(VIS_ALL); orbit.enabled = (m === 'outside'); orbit.autoRotate = !REDUCED; orbit.autoRotateSpeed = 0.8;
     orbit.minDistance = 40; orbit.maxDistance = 260; orbit.minPolarAngle = 0.35; orbit.maxPolarAngle = 1.5; orbit.minAzimuthAngle = -Infinity; orbit.maxAzimuthAngle = Infinity;
     camera.near = 0.3; camera.updateProjectionMatrix(); setCam(CX + 30, 4, CZ + 8, 150, 1.05, 1.15);
@@ -1043,7 +1233,7 @@ function dollPick(ev) {
 function pickAt(F, x, z, s) {
   const R = roomAt(F, x, z); const sel = R ? R.r : (s === 2 ? F.courtR : null);
   if (R && !R.name) { say(`여기는 ${F.label}에 있는 작은 칸이에요.`, 0); }
-  else if (R) { say(`여기는 ${iea(R.name)}. ${F.level < 1 ? '지하' : F.level + '층'}에 있어요.` + (R.area ? ` 넓이는 ${R.area}㎡예요.` : ''), 0); }
+  else if (R) { say(`여기는 ${iea(R.name)}. ${F.level < 1 ? '지하' : F.level + '층'}에 있어요.` + (R.area ? ` 넓이는 ${R.area}㎡예요.` : '') + (R.desc ? ' ' + R.desc : ''), 0); }
   else if (s === 2) say('여기는 중정이에요. 건물로 둘러싸인 마당이에요. 1층에 있어요.', 0);
   else say(`여기는 ${F.level}층 복도예요.`, 0);
   if (sel) { hl.visible = true; hl.scale.set(sel.x1 - sel.x0, 1, sel.z1 - sel.z0); hl.position.set((sel.x0 + sel.x1) / 2, F.y + 0.16, (sel.z0 + sel.z1) / 2); } else hl.visible = false;
@@ -1064,7 +1254,7 @@ const DEFAULT_STARTS = () => ({ fi: 0, x: ENT.spawn[0], z: ENT.spawn[1], yaw: EN
 function startWalk(level) {
   mode.m = 'walk'; document.body.dataset.mode = 'walk'; document.body.dataset.level = level; unsay();
   S.lastLevel = level; save(); walk.on = true; walk.level = level; walk.trans = null;
-  const st = DEFAULT_STARTS(); Object.assign(walk, st, { pitch: 0, camY: floors[0].y + EYE, lookOff: 0 });
+  const st = walk.pendingStart || DEFAULT_STARTS(); walk.pendingStart = null; tour.stops = tour.custom || tour.def; tour.once = !!tour.custom; tour.custom = null; Object.assign(walk, st, { pitch: 0, camY: floors[0].y + EYE, lookOff: 0 });
   orbit.enabled = false; orbit.autoRotate = false; hl.visible = false;
   applyVis({ top: NF - 1, low: false, roof: true, labels: false, signs: true, env: true });
   floors.forEach(F => F.scal.forEach(m => m.scale.y = 1));
@@ -1109,7 +1299,7 @@ function buildStops() {
   R(/^도서관$/); R(/^음악실$/); R(/^보건실$/); R(/^강당$/);
   return arr;
 }
-tour.stops = buildStops();
+tour.stops = buildStops(); tour.def = tour.stops;
 function stopTarget(s) {
   if (s.type === 'court') { const c = s.court || floors[0].courtR; return { fi: 0, x: (c.x0 + c.x1) / 2 + 3, z: (c.z0 + c.z1) / 2 + 1, look: [(c.x0 + c.x1) / 2 + 9, (c.z0 + c.z1) / 2 - 4] }; }
   const R = s.room, d = R.door; let x = d.ix, z = d.iz; const r = R.r;
@@ -1173,7 +1363,7 @@ function tourUpdate(dt) {
     tour.timer -= dt; if (tour.timer <= 0) tourNext();
   }
 }
-function tourNext() { tour.idx = (tour.idx + 1) % tour.stops.length; if (tour.idx === 0) { say('한 바퀴 다 돌았어요! 처음부터 다시 가요.', 2500); } tourBegin(); }
+function tourNext() { if (tour.once) { tour.playing = false; setTourBtns(); return; } tour.idx = (tour.idx + 1) % tour.stops.length; if (tour.idx === 0) { say('한 바퀴 다 돌았어요! 처음부터 다시 가요.', 2500); } tourBegin(); }
 
 /* ---- 3단계: 미션 ---- */
 let stars = 0, mission = null, lastMissionName = '';
@@ -1222,7 +1412,10 @@ function updHint() {
 
 /* ---- 매 프레임 ---- */
 function scaleLabels() { for (const sp of grounds.labels) { const d = camera.position.distanceTo(sp.position), w = Math.min(16, Math.max(2.2, d * 0.1)); sp.scale.set(w, w * 140 / 640, 1); sp.visible = d < 260; } }
+let annexSaid = -1e9;
+function annexHint() { const a = ENTRANCES.find(e => e.annex); if (!a || walk.fi !== 0 || mode.m !== 'walk') return; if (Math.hypot(walk.x - a.door[0], walk.z - a.door[1]) < 4.5 && performance.now() - annexSaid > 9000) { annexSaid = performance.now(); say('신관으로 가는 길이에요.', 4000); } }
 function update(dt) {
+  annexHint(); pulseHL();
   scaleLabels();
   if (mode.m === 'start' || mode.m === 'outside' || mode.m === 'select' || mode.m === 'doll') { orbit.update(); return; }
   if (!walk.on) return;
@@ -1313,7 +1506,7 @@ addEventListener('keydown', e => { keys[e.key] = true; if (e.key.startsWith('Arr
 })();
 
 /* ================= 선생님이 놓는 추가 시설 (텃밭·분리수거장·자전거 보관 등) ================= */
-const EXTRA_TYPES = { '텃밭': { w: 8, d: 5, c: '#8a5a2e' }, '스마트팜': { w: 6, d: 4, c: '#9cd3c4' }, '분리수거장': { w: 5, d: 3, c: '#8b9097' }, '자전거 보관': { w: 6, d: 2.5, c: '#d98a3a' }, '놀이시설': { w: 6, d: 6, c: '#e8c13a' } };
+const EXTRA_TYPES = { '텃밭': { w: 8, d: 5, c: '#8a5a2e' }, '스마트팜': { w: 6, d: 4, c: '#9cd3c4' }, '분리수거장': { w: 5, d: 3, c: '#8b9097' }, '놀이시설': { w: 6, d: 6, c: '#e8c13a' } };
 if (!Array.isArray(S.extras)) S.extras = [];
 const extrasGroup = new THREE.Group(); env.add(extrasGroup);
 const glassMat = new THREE.MeshLambertMaterial({ color: 0xcdeee6, transparent: true, opacity: 0.35, depthWrite: false });
@@ -1376,6 +1569,145 @@ window.__school = {
   place(fi, x, z, yawDeg) { walk.fi = fi; walk.x = x; walk.z = z; walk.yaw = yawDeg * Math.PI / 180; walk.camY = floors[fi].y + EYE; walk.trans = null; updateHud(true); },
   pick(fi, x, z) { const F = floors[fi]; pickAt(F, x, z, stateAt(F, x, z)); }
 };
+
+
+/* ================= 방·담당 찾기 (검색 · 강조 · 경로 · 걸어서 가 보기) ================= */
+/* 이름·연락처 같은 개인정보는 코드에 없음. 직책(교장·교감 등)과 흔한 방 별칭만 공개 코드에 둠. */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 44032; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
+const norm = s => (s || '').replace(/[\s·,()]/g, '').toLowerCase();
+const ALIAS = {
+  '보건실': ['양호실', '양호', '보건', '보건교사', '보건선생님'], '안내실': ['수위실', '경비실', '수위', '경비', '안내', '민원실', '당직실'],
+  '행정실': ['행정', '행정실장', '행정실무사', '행정직', '서무', '교무행정사', '교무행정'], '교장실': ['교장', '교장선생님'], '교무실': ['교감', '교감선생님', '교무', '교무부장'],
+  '도서관': ['도서실', '사서', '사서선생님', '독서'], '식당(지하)': ['급식실', '식당', '영양사', '영양교사', '조리사', '조리실무사', '영양'], '통학버스운전원실': ['통학버스', '버스', '운전원', '통학버스실무사', '버스실무사'],
+  '통학버스 실무사실': ['통학버스', '버스', '통학버스실무사', '버스실무사'], '상담실': ['상담', '상담선생님'], '시설관리실': ['시설', '주무관', '시설주무관', '시설관리'], '숙직실': ['당직', '숙직'],
+  '환경지원실': ['미화', '청소', '환경미화', '환경'], '학부모대기실': ['학부모', '학부모실'], '서버실': ['전산실', '서버', '정보'], '방송실': ['방송'], '체력단련실': ['헬스', '체력'],
+  '강당': ['체육관', '행사'], '직업실습실(꿈터)': ['꿈터', '직업실습', '카페'], '제과제빵실': ['제빵', '제과', '빵'], '소회의실': ['회의실', '회의'], '휴게실': ['쉼터', '휴게'],
+};
+const ROLE_RE = [[/특수교육실무사/, /^특수교육실무사실/], [/실무사|실무원/, /실무사실|행정실|통학버스/], [/교사|선생님|교원/, /교사연구실|^초|^중|^고|전공/]];
+const KIND_GROUP = k => (k === '행정·교무' || k === '교사연구실') ? '행정·교무' : k === '특별실' ? '특별실' : /학급|전공과|돌봄/.test(k) ? '학급·돌봄교실' : k === '화장실' ? '화장실·계단·엘리베이터' : '지원·시설';
+const SUPPORT_RE = /시설|환경|숙직|통학버스|안내|상담|학부모|서버|방송|자료제작|휴게|마음온실|에듀케어|돌봄지원|택배|소회의|아이온|체력/;
+const rg = (a, b) => Math.hypot(Math.max(a.x0 - b.x1, 0, b.x0 - a.x1), Math.max(a.z0 - b.z1, 0, b.z0 - a.z1));
+const fLabel = F => F.level < 1 ? '지하' : F.level + '층';
+let NAMES = {}; try { NAMES = JSON.parse(localStorage.getItem('jm_names_v1') || '{}'); } catch (e) {}
+const INDEX = [];
+function nearDesc(F, R) {
+  const parts = [], r = R.r;
+  const nb = F.rooms.filter(o => o !== R && o.name && !/화장실/.test(o.name)).map(o => ({ o, d: rg(r, o.r) })).filter(t => t.d < 2.5).sort((a, b) => a.d - b.d).slice(0, 2);
+  if (nb.length) parts.push(nb.map(t => t.o.name).join('·') + ' 옆');
+  const court = F.ground ? F.court : F.void; if (court && rg(r, court) < 3) parts.push('중정 쪽');
+  const lk = links(F).map(L => ({ L, d: rg(r, L) })).sort((a, b) => a.d - b.d)[0]; if (lk && lk.d < 10) parts.push(`${lk.L.kind} ${lk.d < 3 ? '바로 옆' : '가까이'}`);
+  return parts.join(' · ') || `${fLabel(F)} 복도 쪽`;
+}
+function buildIndex() {
+  INDEX.length = 0;
+  for (const F of floors) {
+    for (const R of F.rooms) {
+      const nm = NAMES[R.id] || R.name; const unnamed = !nm;
+      const two = /실\d?\s+\S*실/.test(R.name || '') && !NAMES[R.id];
+      INDEX.push({ id: R.id, R, fi: F.i, name: unnamed ? '이름 없는 칸' : nm, raw: nm || '', kind: R.kind, group: KIND_GROUP(R.kind) === '지원·시설' || !SUPPORT_RE.test(nm || '') ? KIND_GROUP(R.kind) : '지원·시설', check: unnamed || two, desc: nearDesc(F, R), r: R.r });
+    }
+    for (const L of links(F)) INDEX.push({ id: `L${F.i}${L.kind}${Math.round(L.x0)}`, R: null, fi: F.i, name: L.kind, raw: L.kind, kind: L.kind, group: '화장실·계단·엘리베이터', desc: nearDesc(F, { r: L, name: L.kind }), r: L, link: L });
+    if (F.court || F.void) { const c = F.ground ? F.court : F.void; if (F.ground) INDEX.push({ id: 'court', R: null, fi: F.i, name: '중정', raw: '중정', kind: '장소', group: '지원·시설', desc: '건물로 둘러싸인 마당 · 필로티·현관과 이어져요', r: c, court: true }); }
+  }
+  const P = PILOTIS.map((p, k) => ({ id: 'pil' + k, R: null, fi: 0, name: p.name, raw: p.name, kind: '장소', group: '지원·시설', desc: k ? '중정 북서쪽 · 자전거 보관' : '중정 동쪽 · 앞마당으로 이어지는 통로', r: { x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1 }, place: true }));
+  INDEX.push(...P);
+  const ce = ENTRANCES.find(e => e.name === '중앙현관'); if (ce) { const F = floors[0], c = F.court; INDEX.push({ id: 'ent', R: null, fi: 0, name: '현관', raw: '현관', kind: '장소', group: '지원·시설', desc: '소회의실과 행정실 사이 · 중정으로 바로 이어져요', r: { x0: ce.door[0] - 2, x1: ce.door[0] + 2, z0: c.z1, z1: c.z1 + 6 }, place: true, ent: true }); }
+}
+buildIndex();
+const aliasOf = e => ALIAS[e.raw] || ALIAS[e.raw.replace(/\s/g, '')] || [];
+function score(e, q) {
+  const n = norm(e.raw || e.name), qn = norm(q); if (!qn) return 0;
+  if (/^[ㄱ-ㅎ]+$/.test(qn)) { const c = cho(n); if (c.startsWith(qn)) return 55; if (c.includes(qn)) return 45; for (const a of aliasOf(e)) if (cho(norm(a)).includes(qn)) return 35; return 0; }
+  if (n === qn) return 100; if (n.startsWith(qn)) return 85; if (n.includes(qn)) return 70;
+  let best = 0; for (const a of aliasOf(e)) { const an = norm(a); if (an === qn) best = Math.max(best, 90); else if (an.includes(qn) || qn.includes(an)) best = Math.max(best, 60); }
+  if (!best && e.kind !== '화장실' && qn.length >= 2) { for (const [re, tgt] of ROLE_RE) if (re.test(qn) && tgt.test(n)) best = 40; }
+  return best;
+}
+function search(q) {
+  const toks = q.trim().split(/\s+/).filter(Boolean); if (!toks.length) return [];
+  return INDEX.map(e => { let s = 0, ok = true; for (const t of toks) { const v = score(e, t); if (!v) { ok = false; break; } s += v; } return ok ? { e, s: s / toks.length } : null; })
+    .filter(Boolean).sort((a, b) => b.s - a.s || a.e.fi - b.e.fi).filter((x, _, arr) => !(toks.every(t => /^[ㄱ-ㅎ]+$/.test(t)) && arr[0].s >= 55 && x.s < 55)).map(x => x.e);
+}
+const recent = () => (S.recent || []);
+function pushRecent(t) { t = t.trim(); if (!t) return; S.recent = [t, ...recent().filter(x => x !== t)].slice(0, 6); save(); }
+/* ---- 출발점 ---- */
+const FIND = { sel: null, startId: 'ent' };
+function entryTarget(e) {
+  if (e.R && e.R.door) { const t = stopTarget({ type: 'room', room: e.R }); return t; }
+  const c = [(e.r.x0 + e.r.x1) / 2, (e.r.z0 + e.r.z1) / 2], p = nearestWalk(floors[e.fi], c[0], c[1]) || c; return { fi: e.fi, x: p[0], z: p[1], look: c };
+}
+function startPos() {
+  if (FIND.startId !== 'ent') { const e = INDEX.find(x => x.id === FIND.startId); if (e) { const t = entryTarget(e); return { fi: t.fi, x: t.x, z: t.z, yaw: 0 }; } }
+  const ce = ENTRANCES.find(e => e.name === '중앙현관') || ENT, c = floors[0].court;
+  const p = nearestWalk(floors[0], ce.door[0], (c ? c.z1 : ce.door[1]) + 1.6) || [ce.door[0], ce.door[1] + 1.6]; return { fi: 0, x: p[0], z: p[1], yaw: 0 };
+}
+function fillStartSel() {
+  const sel = $('startSel'); const keep = FIND.startId; sel.innerHTML = '<option value="ent">현관(중정 쪽 입구)</option>';
+  for (const F of floors) { const g = document.createElement('optgroup'); g.label = fLabel(F); INDEX.filter(e => e.fi === F.i && e.R && e.R.name && e.kind !== '화장실').forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.name; g.appendChild(o); }); sel.appendChild(g); }
+  sel.value = keep; sel.onchange = () => { FIND.startId = sel.value; if (FIND.sel) showRoute(); };
+}
+/* ---- 화면: 목록 ---- */
+const resBtn = e => { const b = document.createElement('button'); b.className = 'res'; b.innerHTML = `<span class="fl">${fLabel(floors[e.fi])}</span><span><span class="nm">${e.name}</span>${e.check ? ' <span class="chk">확인 필요</span>' : ''}<br><span class="ds">${e.desc}</span></span>`; b.onclick = () => { audio(); pushRecent(e.raw || e.name); focusEntry(e); }; return b; };
+function renderRecent() {
+  for (const id of ['recent', 'recentStart']) { const box = $(id); box.innerHTML = ''; recent().forEach(t => { const b = document.createElement('button'); b.className = 'rc'; b.textContent = t; b.onclick = () => { openFind(); $('q').value = t; renderBody(); }; box.appendChild(b); }); }
+}
+function nearestKind(kindRe) {
+  const st = startPos(), cands = INDEX.filter(e => kindRe.test(e.kind)); let best = null;
+  for (const e of cands) { const t = entryTarget(e), steps = planRoute(st.fi, st.x, st.z, t.fi, t.x, t.z); if (!steps) continue; let len = 0; for (const s of steps) len += s.pts ? plen(s.pts) : 15; if (!best || len < best.len) best = { e, len }; }
+  return best && best.e;
+}
+function renderBody() {
+  const body = $('fBody'), q = $('q').value; body.innerHTML = '';
+  if (q.trim()) { const r = search(q); if (!r.length) { const d = document.createElement('div'); d.className = 'chip'; d.textContent = '찾는 방이 없어요. 다른 말로 써 보세요 (예: 보건실, ㅂㄱㅅ, 교감).'; body.appendChild(d); } r.slice(0, 40).forEach(e => body.appendChild(resBtn(e))); return; }
+  const row = document.createElement('div'); row.className = 'tabs';
+  for (const [label, re] of [['가까운 화장실', /^화장실$/], ['엘리베이터', /^엘리베이터$/], ['계단', /^계단$/]]) { const b = document.createElement('button'); b.className = 'btn light qbtn'; b.textContent = label; b.onclick = () => { audio(); const e = nearestKind(re); if (e) focusEntry(e); }; row.appendChild(b); }
+  body.appendChild(row);
+  const mk = (title, items, open) => { const d = document.createElement('details'); if (open) d.open = true; const s = document.createElement('summary'); s.textContent = title; d.appendChild(s); items.forEach(e => d.appendChild(resBtn(e))); body.appendChild(d); };
+  const named = INDEX.filter(e => e.R || e.link || e.place || e.court);
+  const tabs = document.createElement('div'); tabs.className = 'tabs'; const by = FIND.by || 'floor';
+  for (const [k, t] of [['floor', '층별'], ['kind', '종류별']]) { const b = document.createElement('button'); b.className = 'btn qbtn ' + (by === k ? '' : 'light'); b.textContent = t; b.onclick = () => { FIND.by = k; renderBody(); }; tabs.appendChild(b); }
+  body.appendChild(tabs);
+  if (by === 'floor') for (const F of [...floors]) mk(`${fLabel(F)} (${named.filter(e => e.fi === F.i && e.R).length}칸)`, named.filter(e => e.fi === F.i && (e.R || e.place || e.court)).sort((a, b) => a.name.localeCompare(b.name, 'ko')), F.i === 0);
+  else for (const g of ['행정·교무', '특별실', '학급·돌봄교실', '지원·시설', '화장실·계단·엘리베이터']) mk(g, named.filter(e => e.group === g).sort((a, b) => a.fi - b.fi || a.name.localeCompare(b.name, 'ko')), g === '행정·교무');
+}
+function openFind() { audio(); setMode('find'); fillStartSel(); renderRecent(); renderBody(); }
+$('goFind').onclick = openFind; $('q').oninput = renderBody;
+$('q').onkeydown = e => { if (e.key === 'Enter') { const r = search($('q').value); if (r.length) { pushRecent($('q').value); focusEntry(r[0]); } } };
+$('goMission').onclick = () => { audio(); startWalk(3); };
+/* ---- 강조 · 경로선 ---- */
+const routeG = new THREE.Group(); scene.add(routeG);
+const routeMat = new THREE.MeshBasicMaterial({ color: 0xff6a00, side: THREE.DoubleSide, depthWrite: false });
+function clearRoute() { while (routeG.children.length) { const m = routeG.children.pop(); m.geometry.dispose(); } }
+let routeSteps = null;
+function showRoute() {
+  clearRoute(); const e = FIND.sel; if (!e) return; const st = startPos(), t = entryTarget(e);
+  routeSteps = planRoute(st.fi, st.x, st.z, t.fi, t.x, t.z); if (!routeSteps) { $('fbTxt').textContent = `${fLabel(floors[e.fi])} · ${e.name} — 길을 찾지 못했어요`; return; }
+  const G = new GB(); let floorsTouched = [];
+  for (const s of routeSteps) if (s.pts) { const F = floors[s.fi], pts = [[st.x, st.z], ...s.pts].filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.05); if (s.fi === routeSteps[0].fi) pts[0] = [st.x, st.z]; G.stripLine(s.pts.length > 1 ? s.pts : pts, 0.7, F.y + 0.4, [1, 0.42, 0]); floorsTouched.push(s.fi); }
+  const m = new THREE.Mesh(G.geo(), routeMat); m.renderOrder = 7; routeG.add(m);
+  const dot = (x, z, y, col) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 20), new THREE.MeshBasicMaterial({ color: col })); d.position.set(x, y + 0.5, z); d.renderOrder = 8; routeG.add(d); };
+  dot(st.x, st.z, floors[st.fi].y, 0x3d9b52); dot(t.x, t.z, floors[t.fi].y, 0xe5483c);
+  const multi = routeSteps.some(s => s.change !== undefined);
+  $('fbTxt').textContent = `${fLabel(floors[e.fi])} · ${e.name}\n${e.desc}${multi ? ' · 중간에 층을 옮겨요' : ''}`;
+  $('fbTxt').style.whiteSpace = 'pre-line';
+}
+function focusEntry(e) {
+  FIND.sel = e; showDoll(e.fi); document.body.classList.add('finding'); $('dollChip').textContent = `${fLabel(floors[e.fi])} · ${e.name}`;
+  const r = e.r; hl.visible = true; hl.scale.set(r.x1 - r.x0, 1, r.z1 - r.z0); hl.position.set((r.x0 + r.x1) / 2, floors[e.fi].y + 0.45, (r.z0 + r.z1) / 2); showRoute();
+}
+function pulseHL() { if (hl.visible && mode.m === 'doll' && FIND.sel) { hl.material.opacity = 0.35 + 0.35 * Math.sin(performance.now() / 160); } else hl.material.opacity = 0.5; routeG.visible = mode.m === 'doll' && !!FIND.sel; }
+$('fbBack').onclick = () => { audio(); FIND.sel = null; clearRoute(); hl.visible = false; openFind(); };
+$('fbWalk').onclick = () => {
+  audio(); const e = FIND.sel; if (!e) return; const t = entryTarget(e), st = startPos();
+  tour.custom = [{ type: 'room', room: e.R || { name: e.name, r: e.r, cx: t.look[0], cz: t.look[1], door: { ix: t.x, iz: t.z, ox: t.x, oz: t.z, px: t.x, pz: t.z }, fi: e.fi }, label: e.name, fi: e.fi, lead: e.desc }];
+  walk.pendingStart = st; startWalk(1);
+  $('fbBack').blur();
+};
+const oldHome = goHome; $('btnHome').onclick = () => { FIND.sel = null; clearRoute(); hl.visible = false; document.body.classList.remove('finding'); oldHome(); };
+renderRecent();
+Object.assign(window.__school, { search: q => search(q).map(e => `${fLabel(floors[e.fi])} ${e.name}`), focus: (q, k = 0) => { const r = search(q); if (r[k]) focusEntry(r[k]); return !!r[k]; }, openFind, INDEX });
+
 </script>
 </body>
 </html>
