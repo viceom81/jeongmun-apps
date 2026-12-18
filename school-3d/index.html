@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #ui{position:fixed;inset:0;pointer-events:none}
 #ui>*{pointer-events:none}
 #ui button,#ui .pa{pointer-events:auto}
-#top{position:absolute;left:0;right:0;top:0;display:flex;gap:12px;align-items:center;padding:10px 14px}
+#top{z-index:5;position:absolute;left:0;right:0;top:0;display:flex;gap:12px;align-items:center;padding:10px 14px}
 #topInfo{flex:1;text-align:center}
 body[data-mode=walk] #whereChip{display:inline-block!important}
 .chip{display:inline-block;background:rgba(255,248,236,.94);border:3px solid var(--line);border-radius:20px;padding:8px 22px;font-weight:700;font-size:24px}
@@ -85,9 +85,19 @@ body[data-mode=start] #btnHome{display:none}
 #fBody .tabs{display:flex;gap:10px}.qbtn{min-height:72px;flex:1}
 #findBar{position:absolute;left:0;right:0;bottom:22px;display:none;flex-direction:column;align-items:center;gap:10px;padding:0 20px}
 body[data-mode=doll].finding #findBar{display:flex}
-#fbTxt{background:#fff;border:4px solid var(--orange);border-radius:22px;padding:12px 22px;font-size:28px;font-weight:800;max-width:900px;text-align:center}
+#fbTxt{background:#fff;border:4px solid var(--orange);border-radius:22px;padding:6px 16px;font-size:22px;font-weight:800;max-width:900px;text-align:center}
 #fbBtns{display:flex;gap:14px}
-@media (max-width:700px){#stTop h1{font-size:34px}#stTop img{height:90px}#stMain .btn.big{font-size:36px}#startBtns{flex-direction:column;gap:10px}#fbBtns{flex-direction:column}}
+@media (max-width:700px){#fbBtns{flex-direction:row!important}.rm{grid-template-columns:1fr}#stTop h1{font-size:34px}#stTop img{height:90px}#stMain .btn.big{font-size:36px}#startBtns{flex-direction:column;gap:10px}#fbBtns{flex-direction:column}}
+#say button{pointer-events:auto;min-height:72px;font-size:24px;align-self:center;white-space:normal}
+.note{font-size:22px;line-height:1.4;margin:0 0 10px}
+#rsText{width:100%;font-size:22px;border-radius:14px;border:3px solid var(--line);padding:10px;-webkit-user-select:text;user-select:text;font-family:inherit}
+.rm{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;align-items:center;margin:6px 0}
+.rm input{height:64px;font-size:24px;border-radius:12px;border:3px solid var(--line);padding:0 12px;width:100%;-webkit-user-select:text;user-select:text;color:var(--brown)}
+.rm .fl{text-align:center;font-weight:800;font-size:22px}.rm.chk .fl{color:#c96a0c}
+#fbTxt{font-size:22px!important;padding:6px 16px!important;white-space:normal}
+#findBar{bottom:8px!important;gap:6px!important}
+body.finding #foot{display:none}
+#fbBtns .btn{min-height:72px;font-size:24px;padding:0 20px}
 #foot{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:14px;color:#5b4a37;text-shadow:0 0 4px #fff,0 0 4px #fff;pointer-events:none}
 #outside .chip,#doll .chip{position:absolute;left:50%;transform:translateX(-50%);top:92px}
 #floorBtns{position:absolute;right:16px;top:50%;transform:translateY(-50%);flex-direction:column;gap:12px}
@@ -134,6 +144,11 @@ body[data-mode=doll] #say{top:auto;bottom:18px}
 .row{display:flex;align-items:center;gap:12px;margin:12px 0;flex-wrap:wrap}
 .row>span{min-width:230px;font-weight:700}
 .row .btn{min-height:72px;font-size:24px;padding:0 20px}
+
+@media (max-aspect-ratio:1/1){#floorBtns{right:auto;left:50%;top:150px;transform:translateX(-50%);flex-direction:row-reverse;gap:8px}#floorBtns .btn{min-width:80px;font-size:26px;padding:0 14px}}
+@media (max-width:700px){#l1Btns{gap:8px;padding:0 8px;bottom:14px}#l1Btns .btn{min-width:0;flex:1;font-size:22px;min-height:84px;padding:0 8px}
+ #topInfo{position:absolute;top:84px;left:0;right:0;pointer-events:none}#whereChip{white-space:nowrap;font-size:22px;padding:6px 14px}body[data-mode=walk] #say{top:140px;max-width:94vw}#say img{height:90px}#say .bubble{font-size:22px}#say{gap:6px}body[data-level="3"] #say{top:200px}.btn{padding:0 16px;font-size:24px}#joy{width:150px;height:150px;left:14px;bottom:130px}#floorMove{bottom:130px;right:10px}#floorMove .btn{min-width:130px;font-size:22px}
+ #mission{top:78px;flex-wrap:wrap;justify-content:center;width:96%}#mission .chip{font-size:22px}}
 </style>
 </head>
 
@@ -178,7 +193,7 @@ body[data-mode=doll] #say{top:auto;bottom:18px}
     <div id="floorBtns" class="only o-doll"></div>
   </section>
 
-  <div id="say"><img id="sayImg" src="img/jeongi.png" alt=""><div class="bubble" id="sayTxt"></div></div>
+  <div id="say"><img id="sayImg" src="img/jeongi.png" alt=""><div class="bubble" id="sayTxt"></div><button class="btn" id="sayGo" style="display:none">여기까지 길 안내</button></div>
 
   <div id="l1Btns" class="only o-l1">
     <button class="btn" id="bPlay">▶ 계속 가기</button>
@@ -217,10 +232,24 @@ body[data-mode=doll] #say{top:auto;bottom:18px}
     <div class="row"><span>방 이름 간판</span><div id="setSigns"></div></div>
     <div class="row"><span>화장실·교사연구실 문</span><div id="setDoors"></div></div>
     <div class="row"><span>수준 기본값</span><div id="setLevel"></div></div>
+    <div class="row"><span>교직원 명단</span><button class="btn light" id="setRoster">명단 가져오기·지우기</button></div>
+    <div class="row"><span>방 이름·담당 메모</span><button class="btn light" id="setRooms">방 이름 고치기·메모</button></div>
     <div class="row"><span>추가 시설 놓기</span><button class="btn light" id="setExtras">텃밭·분리수거장 등 놓기</button></div>
     <div class="row"><button class="btn" id="setClose">닫기</button></div>
   </div>
 </div>
+<div id="rsModal" class="scrim"><div class="card">
+  <h2>교직원 명단 가져오기</h2>
+  <p class="note"><b>명단은 이 기기에만 저장되고 인터넷에 올라가지 않아요.</b> 열 순서: 이름, 소속(실·반), 직위. 첫 줄 제목은 있어도 없어도 돼요. (예: 홍길동, 보건실, 보건교사)</p>
+  <textarea id="rsText" rows="7" placeholder="이름,소속,직위&#10;홍길동,보건실,보건교사"></textarea>
+  <div class="row"><input type="file" id="rsFile" accept=".csv,.txt,.tsv"><span id="rsInfo"></span></div>
+  <div class="row"><button class="btn" id="rsSave">저장</button><button class="btn light" id="rsClear">명단 지우기</button><button class="btn light" id="rsClose">닫기</button></div>
+</div></div>
+<div id="rmModal" class="scrim"><div class="card">
+  <h2>방 이름 고치기 · 담당 메모 <small style="font-size:20px;font-weight:500">(이 기기에만 저장돼요)</small></h2>
+  <div id="rmList"></div>
+  <div class="row"><button class="btn" id="rmSave">저장하고 새로 열기</button><button class="btn light" id="rmReset">고친 것 모두 지우기</button><button class="btn light" id="rmClose">닫기</button></div>
+</div></div>
 <div id="exModal" class="scrim"><div class="card" style="touch-action:none">
   <h2>추가 시설 놓기 <small style="font-size:20px;font-weight:500">(위에서 본 지도 · 끌어서 옮겨요 · 자동 저장)</small></h2>
   <canvas id="exCv" width="780" height="400" style="background:#e8f0d6;border-radius:16px;border:3px solid var(--line);touch-action:none;max-width:100%"></canvas>
@@ -245,6 +274,7 @@ const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 const KEY = 'jm_school3d_v1';
 let S = { level: 2, speed: 1, sfx: true, signs: true, closeDoors: false, lastLevel: 0, defLevel: 1 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+let NAMES = {}; try { NAMES = JSON.parse(localStorage.getItem('jm_names_v1') || '{}'); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const $ = id => document.getElementById(id);
 
@@ -276,12 +306,12 @@ const floors = RAW.floors.slice().sort((a, b) => a.level - b.level).map((f, i) =
   F.elevs = (f.elevators || []).map(R).map(r => ({ ...r, kind: '엘리베이터' }));
   F.rooms = f.rooms.map(rm => {
     const r = R(rm.rect);
-    let name = (rm.name || '').replace(/\n/g, ' ').trim();
+    const orig = (rm.name || '').replace(/\n/g, ' ').trim(); let name = (NAMES[rm.id] != null && NAMES[rm.id] !== '' ? NAMES[rm.id] : rm.name || '').replace(/\n/g, ' ').trim();
     const noname = /이름 없음/.test(name);
     if (noname) name = '';
     if (name === '식당(지하)') name = '식당 (지하)';
     const closable = !noname && (rm.kind === '화장실' || rm.kind === '교사연구실' || /화장실|교사연구실/.test(name));
-    return { id: rm.id, name, noname, kind: rm.kind, color: rm.color || '#faedd1', area: rm.area, r, fi: i, level: f.level,
+    return { id: rm.id, orig, name, noname, kind: rm.kind, color: rm.color || '#faedd1', area: rm.area, r, fi: i, level: f.level,
       cx: (r.x0 + r.x1) / 2, cz: (r.z0 + r.z1) / 2, closable, always: noname, tags: rm.tags || [] };
   });
   if (F.ground) { const a = F.rooms.find(q => q.name === '행정실'), b = F.rooms.find(q => q.name === '도서관');
@@ -700,9 +730,10 @@ floors.forEach(buildFloor);
 const FONT = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
 function fitText(g, text, w, h, weight = '800', maxPx = 9999) {
   // 한 줄에 들어가게 글씨를 줄이고, 안 되면 의미 단위(공백·가운뎃점)로만 끊는다. 숫자-숫자 묶음(중3-3)은 절대 끊지 않는다.
+  text = text.replace(/\s*·\s*/g, '·');
   const fitPx = lines => { let px = Math.min(h / (lines.length * 1.18), maxPx); g.font = `${weight} ${px}px ${FONT}`;
     const mw = Math.max(...lines.map(l => g.measureText(l).width)); if (mw > w) px *= w / mw; return px; };
-  const cands = [[text]];
+  const cands = [[text]]; if (/^(트램폴린실)$/.test(text)) return { px: fitPx(cands[0]), lines: cands[0] };
   if (/[ ·]/.test(text)) {
     const toks = text.match(/[^ ·]+·?|·/g).filter(Boolean), join = (arr) => arr.join(' ').replace(/· /g, '·');
     for (let i = 1; i < toks.length; i++) cands.push([join(toks.slice(0, i)), join(toks.slice(i))]);
@@ -713,6 +744,7 @@ function fitText(g, text, w, h, weight = '800', maxPx = 9999) {
   }
   const SUF = /^(자료실|\(|돌봄교실|교실|교과실|연구실|사무실|지원실|화장실|대기실|관리실|실습실|단련실|제작실|체험실|회의실|운전원실|놀이실|교육실|강사실|준비실)(?![가-힣])/;
   const score = l => fitPx(l) * (1 - 0.03 * (l.length > 1 ? Math.abs([...l[0]].length - [...l[1]].length) : 0)) * (l.length > 1 && SUF.test(l[1]) ? 1.25 : 1);
+  if (/ /.test(text) && text.split(' ').length === 2) { const sp = w => { const m = w.match(/.+?(?=(교실|연구실|지원실|사무실|실습실|제작실|자료실))/); return m && [...m[0]].length >= 2 ? [m[0], w.slice(m[0].length)] : [w]; }; const l4 = text.split(' ').flatMap(sp); if (l4.length >= 3) cands.push(l4); }
   { const sf = cands.filter(l => l.length > 1 && SUF.test(l[1])); if (sf.length) { cands.length = 1; cands.push(...sf); } }
   let best = { px: fitPx(cands[0]), lines: cands[0] };
   let bs = 0; for (let i = 1; i < cands.length; i++) { const sc = score(cands[i]); if (sc > bs) { bs = sc; best.two = cands[i]; } }
@@ -792,7 +824,12 @@ function floorLabels(F) {
     if (!R.name) continue; const rw = R.r.x1 - R.r.x0, rd = R.r.z1 - R.r.z0;
     const A = Math.min(4, Math.max(0.9, rw / rd)), pw = Math.round(Math.min(512, 256 * A)), ph = Math.round(pw / A);
     const mw = Math.min(rw * 0.94, rd * 0.94 * A), mh = mw / A, y = 0.12;
-    items.push({ pw, ph, n: [0, 1, 0], corners: [[R.cx - mw / 2, y, R.cz + mh / 2], [R.cx + mw / 2, y, R.cz + mh / 2], [R.cx + mw / 2, y, R.cz - mh / 2], [R.cx - mw / 2, y, R.cz - mh / 2]],
+    const two = /실\d\s*·\s*\S+실\d/.test(R.name);
+    if (two && R.r.z0 < 3) { const cw = 14, ch = 4.4, cz = R.r.z0 - 3.4, cx = R.cx; // 좁은 칸: 칸 밖(북쪽) 말풍선 이름표
+      items.push({ pw: 512, ph: Math.round(512 * ch / cw), n: [0, 1, 0], corners: [[cx - cw / 2, y, cz + ch / 2], [cx + cw / 2, y, cz + ch / 2], [cx + cw / 2, y, cz - ch / 2], [cx - cw / 2, y, cz - ch / 2]],
+        draw: (g, w, h) => { g.fillStyle = '#fff'; rr(g, 4, 4, w - 8, h - 8, 36); g.fill(); g.lineWidth = 8; g.strokeStyle = '#e08a2c'; g.stroke(); const ft = fitText(g, R.name, w - 50, h - 30, '900', h * 0.4); g.fillStyle = '#2e1b08'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ft.px}px ${FONT}`; const lh = ft.px * 1.12, y0 = h / 2 - (ft.lines.length - 1) * lh / 2; ft.lines.forEach((l, i) => g.fillText(l, w / 2, y0 + i * lh)); } }); continue; }
+    const cz0 = R.cz - 0.1 * rd;
+    items.push({ pw, ph, n: [0, 1, 0], corners: [[R.cx - mw / 2, y, cz0 + mh / 2], [R.cx + mw / 2, y, cz0 + mh / 2], [R.cx + mw / 2, y, cz0 - mh / 2], [R.cx - mw / 2, y, cz0 - mh / 2]],
       draw: (g, w, h) => {
         const ft = fitText(g, R.name, w * 0.9, h - 2, '900', 1.7 * pw / mw);
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ft.px}px ${FONT}`; g.lineJoin = 'round';
@@ -1195,7 +1232,7 @@ function updSndIcon() { $('sndWave').style.display = S.sfx ? '' : 'none'; $('btn
 let sayTimer = null, sayWho = 0;
 function say(text, ms = 0, who) {
   if (who === undefined) who = (sayWho ^= 1);
-  $('sayImg').src = who ? 'img/muni.png' : 'img/jeongi.png'; $('sayTxt').textContent = text; $('say').classList.add('show');
+  $('sayImg').src = who ? 'img/muni.png' : 'img/jeongi.png'; $('sayTxt').textContent = text; $('sayGo').style.display = 'none'; $('say').classList.add('show');
   clearTimeout(sayTimer); if (ms) sayTimer = setTimeout(() => $('say').classList.remove('show'), ms);
 }
 const unsay = () => { clearTimeout(sayTimer); $('say').classList.remove('show'); };
@@ -1211,10 +1248,10 @@ function setMode(m) {
   }
 }
 function showDoll(k) {
-  mode.m = 'doll'; document.body.dataset.mode = 'doll'; unsay(); walk.on = false; hl.visible = false; dollSel = null;
+  mode.m = 'doll'; document.body.dataset.mode = 'doll'; document.body.classList.remove('finding'); unsay(); walk.on = false; hl.visible = false; dollSel = null;
   applyVis({ top: k, low: true, roof: false, labels: true, signs: false, env: false });
   orbit.enabled = true; orbit.autoRotate = false; orbit.minDistance = 30; orbit.maxDistance = 150; orbit.minPolarAngle = 0.15; orbit.maxPolarAngle = 1.15; orbit.minAzimuthAngle = -0.9; orbit.maxAzimuthAngle = 0.9;
-  camera.near = 0.3; camera.updateProjectionMatrix(); setCam(CX, floors[k].y, CZ + 2, 80, 0.62, 0);
+  camera.near = 0.3; camera.updateProjectionMatrix(); const asp = innerWidth / innerHeight, dd = Math.min(240, 80 * Math.max(1, 1.1 / asp)); orbit.maxDistance = Math.max(150, dd * 1.25); setCam(CX, floors[k].y, CZ + 2, dd, 0.62, 0);
   dollTop = k; [...$('floorBtns').children].forEach(b => b.classList.toggle('on', +b.dataset.k === k));
   $('dollChip').textContent = `${floors[k].label}까지 보여요. 방을 눌러 보세요`;
 }
@@ -1232,10 +1269,12 @@ function dollPick(ev) {
 }
 function pickAt(F, x, z, s) {
   const R = roomAt(F, x, z); const sel = R ? R.r : (s === 2 ? F.courtR : null);
+  if (R) { const en = INDEX.find(x => x.R === R); }
   if (R && !R.name) { say(`여기는 ${F.label}에 있는 작은 칸이에요.`, 0); }
   else if (R) { say(`여기는 ${iea(R.name)}. ${F.level < 1 ? '지하' : F.level + '층'}에 있어요.` + (R.area ? ` 넓이는 ${R.area}㎡예요.` : '') + (R.desc ? ' ' + R.desc : ''), 0); }
   else if (s === 2) say('여기는 중정이에요. 건물로 둘러싸인 마당이에요. 1층에 있어요.', 0);
   else say(`여기는 ${F.level}층 복도예요.`, 0);
+  if (R) { const en = INDEX.find(x => x.R === R); if (en) { $('sayGo').style.display = ''; $('sayGo').onclick = () => { audio(); focusEntry(en); }; const m = MEMOS[R.id]; if (m) $('sayTxt').textContent += ' 담당: ' + m; } }
   if (sel) { hl.visible = true; hl.scale.set(sel.x1 - sel.x0, 1, sel.z1 - sel.z0); hl.position.set((sel.x0 + sel.x1) / 2, F.y + 0.16, (sel.z0 + sel.z1) / 2); } else hl.visible = false;
 }
 let down = null;
@@ -1589,7 +1628,8 @@ const KIND_GROUP = k => (k === '행정·교무' || k === '교사연구실') ? '�
 const SUPPORT_RE = /시설|환경|숙직|통학버스|안내|상담|학부모|서버|방송|자료제작|휴게|마음온실|에듀케어|돌봄지원|택배|소회의|아이온|체력/;
 const rg = (a, b) => Math.hypot(Math.max(a.x0 - b.x1, 0, b.x0 - a.x1), Math.max(a.z0 - b.z1, 0, b.z0 - a.z1));
 const fLabel = F => F.level < 1 ? '지하' : F.level + '층';
-let NAMES = {}; try { NAMES = JSON.parse(localStorage.getItem('jm_names_v1') || '{}'); } catch (e) {}
+let MEMOS = {}; try { MEMOS = JSON.parse(localStorage.getItem('jm_memos_v1') || '{}'); } catch (e) {}
+let ROSTER = []; try { ROSTER = JSON.parse(localStorage.getItem('jm_roster_v1') || '[]'); } catch (e) {}
 const INDEX = [];
 function nearDesc(F, R) {
   const parts = [], r = R.r;
@@ -1605,7 +1645,7 @@ function buildIndex() {
     for (const R of F.rooms) {
       const nm = NAMES[R.id] || R.name; const unnamed = !nm;
       const two = /실\d?\s+\S*실/.test(R.name || '') && !NAMES[R.id];
-      INDEX.push({ id: R.id, R, fi: F.i, name: unnamed ? '이름 없는 칸' : nm, raw: nm || '', kind: R.kind, group: KIND_GROUP(R.kind) === '지원·시설' || !SUPPORT_RE.test(nm || '') ? KIND_GROUP(R.kind) : '지원·시설', check: unnamed || two, desc: nearDesc(F, R), r: R.r });
+      INDEX.push({ id: R.id, R, fi: F.i, name: unnamed ? '이름 없는 칸' : nm, raw: nm || '', kind: R.kind, group: KIND_GROUP(R.kind) === '지원·시설' || !SUPPORT_RE.test(nm || '') ? KIND_GROUP(R.kind) : '지원·시설', check: unnamed || two, desc: nearDesc(F, R), memo: MEMOS[R.id] || '', r: R.r });
     }
     for (const L of links(F)) INDEX.push({ id: `L${F.i}${L.kind}${Math.round(L.x0)}`, R: null, fi: F.i, name: L.kind, raw: L.kind, kind: L.kind, group: '화장실·계단·엘리베이터', desc: nearDesc(F, { r: L, name: L.kind }), r: L, link: L });
     if (F.court || F.void) { const c = F.ground ? F.court : F.void; if (F.ground) INDEX.push({ id: 'court', R: null, fi: F.i, name: '중정', raw: '중정', kind: '장소', group: '지원·시설', desc: '건물로 둘러싸인 마당 · 필로티·현관과 이어져요', r: c, court: true }); }
@@ -1621,11 +1661,23 @@ function score(e, q) {
   if (/^[ㄱ-ㅎ]+$/.test(qn)) { const c = cho(n); if (c.startsWith(qn)) return 55; if (c.includes(qn)) return 45; for (const a of aliasOf(e)) if (cho(norm(a)).includes(qn)) return 35; return 0; }
   if (n === qn) return 100; if (n.startsWith(qn)) return 85; if (n.includes(qn)) return 70;
   let best = 0; for (const a of aliasOf(e)) { const an = norm(a); if (an === qn) best = Math.max(best, 90); else if (an.includes(qn) || qn.includes(an)) best = Math.max(best, 60); }
+  if (!best && e.memo && norm(e.memo).includes(qn)) best = 50;
   if (!best && e.kind !== '화장실' && qn.length >= 2) { for (const [re, tgt] of ROLE_RE) if (re.test(qn) && tgt.test(n)) best = 40; }
   return best;
 }
+function roomOf(o) { const no = norm(o); if (!no) return null; return INDEX.find(e => e.R && norm(e.raw) === no) || INDEX.find(e => e.R && e.raw && (norm(e.raw).includes(no) || no.includes(norm(e.raw)))) || null; }
+function personHits(toks) {
+  const out = [];
+  for (const p of ROSTER) { const hay = norm(p.n + p.o + p.t), hc = cho(norm(p.n));
+    if (!toks.every(t => { const tn = norm(t); return hay.includes(tn) || (/^[ㄱ-ㅎ]+$/.test(tn) && hc.includes(tn)); })) continue;
+    const rm = roomOf(p.o); out.push(rm ? { ...rm, name: `${p.n}${p.t ? ' (' + p.t + ')' : ''}`, desc: `${p.o} · ${rm.desc}`, check: false, person: true } : { id: 'p' + p.n, fi: 0, r: null, name: `${p.n}${p.t ? ' (' + p.t + ')' : ''}`, raw: p.n, desc: `${p.o || '소속 없음'} · 소속 실을 목록에서 찾지 못했어요`, noRoom: true, person: true }); }
+  return out;
+}
 function search(q) {
   const toks = q.trim().split(/\s+/).filter(Boolean); if (!toks.length) return [];
+  return personHits(toks).concat(searchRooms(toks));
+}
+function searchRooms(toks) {
   return INDEX.map(e => { let s = 0, ok = true; for (const t of toks) { const v = score(e, t); if (!v) { ok = false; break; } s += v; } return ok ? { e, s: s / toks.length } : null; })
     .filter(Boolean).sort((a, b) => b.s - a.s || a.e.fi - b.e.fi).filter((x, _, arr) => !(toks.every(t => /^[ㄱ-ㅎ]+$/.test(t)) && arr[0].s >= 55 && x.s < 55)).map(x => x.e);
 }
@@ -1648,7 +1700,7 @@ function fillStartSel() {
   sel.value = keep; sel.onchange = () => { FIND.startId = sel.value; if (FIND.sel) showRoute(); };
 }
 /* ---- 화면: 목록 ---- */
-const resBtn = e => { const b = document.createElement('button'); b.className = 'res'; b.innerHTML = `<span class="fl">${fLabel(floors[e.fi])}</span><span><span class="nm">${e.name}</span>${e.check ? ' <span class="chk">확인 필요</span>' : ''}<br><span class="ds">${e.desc}</span></span>`; b.onclick = () => { audio(); pushRecent(e.raw || e.name); focusEntry(e); }; return b; };
+const resBtn = e => { const b = document.createElement('button'); b.className = 'res'; if (e.noRoom) b.disabled = true; b.innerHTML = `<span class="fl">${fLabel(floors[e.fi])}</span><span><span class="nm">${e.name}</span>${e.check ? ' <span class="chk">확인 필요</span>' : ''}<br><span class="ds">${e.desc}${e.memo ? ' · 담당: ' + e.memo : ''}</span></span>`; b.onclick = () => { audio(); pushRecent(e.raw || e.name); focusEntry(e); }; return b; };
 function renderRecent() {
   for (const id of ['recent', 'recentStart']) { const box = $(id); box.innerHTML = ''; recent().forEach(t => { const b = document.createElement('button'); b.className = 'rc'; b.textContent = t; b.onclick = () => { openFind(); $('q').value = t; renderBody(); }; box.appendChild(b); }); }
 }
@@ -1689,8 +1741,7 @@ function showRoute() {
   const dot = (x, z, y, col) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 20), new THREE.MeshBasicMaterial({ color: col })); d.position.set(x, y + 0.5, z); d.renderOrder = 8; routeG.add(d); };
   dot(st.x, st.z, floors[st.fi].y, 0x3d9b52); dot(t.x, t.z, floors[t.fi].y, 0xe5483c);
   const multi = routeSteps.some(s => s.change !== undefined);
-  $('fbTxt').textContent = `${fLabel(floors[e.fi])} · ${e.name}\n${e.desc}${multi ? ' · 중간에 층을 옮겨요' : ''}`;
-  $('fbTxt').style.whiteSpace = 'pre-line';
+  $('fbTxt').textContent = `${fLabel(floors[e.fi])} · ${e.name} — ${e.desc}${multi ? ' · 중간에 층을 옮겨요' : ''}`;
 }
 function focusEntry(e) {
   FIND.sel = e; showDoll(e.fi); document.body.classList.add('finding'); $('dollChip').textContent = `${fLabel(floors[e.fi])} · ${e.name}`;
@@ -1707,6 +1758,37 @@ $('fbWalk').onclick = () => {
 const oldHome = goHome; $('btnHome').onclick = () => { FIND.sel = null; clearRoute(); hl.visible = false; document.body.classList.remove('finding'); oldHome(); };
 renderRecent();
 Object.assign(window.__school, { search: q => search(q).map(e => `${fLabel(floors[e.fi])} ${e.name}`), focus: (q, k = 0) => { const r = search(q); if (r[k]) focusEntry(r[k]); return !!r[k]; }, openFind, INDEX });
+
+/* ---- 교직원 명단 · 방 이름/메모 (이 기기의 localStorage에만 저장) ---- */
+function parseRoster(text) {
+  const rows = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean); if (!rows.length) return [];
+  const dl = /\t/.test(text) ? '\t' : /;/.test(text) && !/,/.test(text) ? ';' : ',';
+  const cell = l => l.split(dl).map(c => c.trim().replace(/^"|"$/g, ''));
+  let ci = { n: 0, o: 1, t: 2 }, start = 0; const h = cell(rows[0]);
+  if (h.some(c => /이름|성명/.test(c))) { start = 1; h.forEach((c, i) => { if (/이름|성명/.test(c)) ci.n = i; else if (/소속|실|반|부서/.test(c)) ci.o = i; else if (/직위|직책|직급/.test(c)) ci.t = i; }); }
+  return rows.slice(start).map(cell).filter(c => c[ci.n]).map(c => ({ n: c[ci.n] || '', o: c[ci.o] || '', t: c[ci.t] || '' }));
+}
+const showM = (id, on) => $(id).classList.toggle('show', on);
+function rsInfo() { $('rsInfo').textContent = ROSTER.length ? `이 기기에 ${ROSTER.length}명 저장돼 있어요.` : '저장된 명단이 없어요.'; }
+$('setRoster').onclick = () => { showM('modal', false); showM('rsModal', true); $('rsText').value = ''; rsInfo(); };
+$('rsClose').onclick = () => showM('rsModal', false);
+$('rsFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $('rsText').value = r.result; }; r.readAsText(f); };
+$('rsSave').onclick = () => { const list = parseRoster($('rsText').value); if (!list.length) { $('rsInfo').textContent = '읽을 수 있는 줄이 없어요.'; return; } ROSTER = list; try { localStorage.setItem('jm_roster_v1', JSON.stringify(list)); } catch (e) {} $('rsText').value = ''; rsInfo(); if (mode.m === 'find') renderBody(); };
+$('rsClear').onclick = () => { ROSTER = []; try { localStorage.removeItem('jm_roster_v1'); } catch (e) {} $('rsText').value = ''; rsInfo(); if (mode.m === 'find') renderBody(); };
+$('setRooms').onclick = () => {
+  showM('modal', false); const box = $('rmList'); box.innerHTML = '';
+  const rooms = INDEX.filter(e => e.R).sort((a, b) => (b.check ? 1 : 0) - (a.check ? 1 : 0) || a.fi - b.fi);
+  for (const e of rooms) { const d = document.createElement('div'); d.className = 'rm' + (e.check ? ' chk' : ''); d.innerHTML = `<span class="fl">${fLabel(floors[e.fi])}${e.check ? '<br>확인 필요' : ''}</span>`;
+    const a = document.createElement('input'); a.value = e.R.name || ''; a.placeholder = '방 이름'; a.dataset.id = e.id; a.dataset.kind = 'n';
+    const m = document.createElement('input'); m.value = MEMOS[e.id] || ''; m.placeholder = '담당 메모 (예: 담당 부서)'; m.dataset.id = e.id; m.dataset.kind = 'm'; d.append(a, m); box.appendChild(d); }
+  showM('rmModal', true);
+};
+$('rmClose').onclick = () => showM('rmModal', false);
+$('rmSave').onclick = () => {
+  const nn = {}, mm = {}; $('rmList').querySelectorAll('input').forEach(i => { const R = INDEX.find(e => e.id === i.dataset.id).R, v = i.value.trim(); if (i.dataset.kind === 'n') { if (v && v !== R.orig) nn[R.id] = v; } else if (v) mm[R.id] = v; });
+  try { localStorage.setItem('jm_names_v1', JSON.stringify(nn)); localStorage.setItem('jm_memos_v1', JSON.stringify(mm)); } catch (e) {} location.reload();
+};
+$('rmReset').onclick = () => { try { localStorage.removeItem('jm_names_v1'); localStorage.removeItem('jm_memos_v1'); } catch (e) {} location.reload(); };
 
 </script>
 </body>
