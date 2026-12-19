@@ -159,7 +159,7 @@ body[data-mode=plan] #planCv{display:block}
 #toPlan{position:absolute;left:14px;top:92px}
 #stepPanel{position:absolute;flex-direction:column;gap:8px;background:rgba(255,248,236,.97);border:4px solid var(--line);border-radius:22px;padding:10px 14px;overflow:auto;touch-action:pan-y}
 @media (min-aspect-ratio:6/5){#stepPanel{left:12px;top:84px;bottom:12px;width:420px}}
-@media (max-aspect-ratio:6/5){#stepPanel{left:8px;right:8px;bottom:8px;max-height:44vh}#plSum{order:0}#plStep{order:1;min-height:0}#plNav{order:2}#plWalk{order:3}#plTools{order:4}.fRow{order:5}.note.small{order:6}#plPref{order:7}}
+@media (max-aspect-ratio:6/5){#stepPanel{left:8px;right:8px;bottom:8px;max-height:44vh}#plSum{order:0}#plStep{order:1;min-height:0}#plNav{order:2}#plWalk{order:3}#plTools{order:4}.fRow{order:5}#plRecent{order:5}.note.small{order:6}#plPref{order:7}}
 #plTools{display:flex;gap:8px}#plTools .btn{min-height:64px;font-size:24px;padding:0 14px}.btn.sq{min-width:64px;padding:0;font-size:34px}
 #plPref{display:flex;gap:6px}#plPref .btn{flex:1;min-height:64px;font-size:20px;padding:0 6px;white-space:normal;text-align:center}
 #plSum{font-size:24px;font-weight:800;color:#a24a10}
@@ -169,6 +169,7 @@ body[data-mode=plan] #planCv{display:block}
 #fHead .fRow select,#stepPanel .fRow select{min-width:0;width:100%}
 .fRow label{flex:none}
 @media (max-width:700px){#mini{width:118px;height:118px;top:130px;right:6px}#plTools .btn{font-size:20px}#plStep{font-size:24px;min-height:64px}}
+#stepPanel #plStartQ{flex:1;min-width:0;height:60px;font-size:22px;border-radius:14px;border:3px solid var(--line);padding:0 12px;-webkit-user-select:text;user-select:text;color:var(--brown);background:#fff}#stepPanel #plStart{height:60px}#plRecent{display:flex;flex-wrap:wrap}#plRecent .rc{min-height:52px;font-size:20px}
 </style>
 </head>
 
@@ -211,7 +212,7 @@ body[data-mode=plan] #planCv{display:block}
   <button class="btn light only o-doll" id="toPlan">평면지도</button>
   <div id="stepPanel" class="pa only o-plan">
     <div id="plTools"><button class="btn light" id="plTo3d">3D로 보기</button><button class="btn light sq" id="plZin" aria-label="크게">+</button><button class="btn light sq" id="plZout" aria-label="작게">&minus;</button><button class="btn light" id="plFit">전체</button></div>
-    <div class="fRow"><label for="plStart">내 위치</label><select id="plStart"></select></div>
+    <div class="fRow"><label for="plStartQ">내 위치</label><input id="plStartQ" type="search" placeholder="지금 있는 방 (초성도 돼요)" autocomplete="off"></div><div class="fRow"><select id="plStart" aria-label="지금 있는 방"></select></div><div id="plRecent"></div>
     <div class="note small">실내에서는 GPS가 정확하지 않아 위치를 직접 골라야 해요. 기본은 중앙현관이에요.</div>
     <div id="plPref"><button class="btn light" data-p="short">가장 짧게</button><button class="btn light" data-p="elev">엘리베이터로</button><button class="btn light" data-p="stairs">계단 우선</button></div>
     <div id="plSum"></div>
@@ -322,6 +323,7 @@ function jong(s) {
 }
 const iea = n => n + (jong(n) ? '이에요' : '예요');
 const eul = n => n + (jong(n) ? '을' : '를');
+const ro = n => { const c = (n || '').charCodeAt((n || '').length - 1) - 44032; return n + (c >= 0 && c < 11172 && c % 28 !== 0 && c % 28 !== 8 ? '으로' : '로'); };
 const eun = n => n + (jong(n) ? '은' : '는');
 
 /* ================= 평면도 데이터 (층마다 깊이가 달라 1층 기준으로 비율 보정) ================= */
@@ -1843,7 +1845,7 @@ function buildGuide() {
       else { const L = s.pts.length, h = L > 1 ? [s.pts[L - 1][0] - s.pts[L - 2][0], s.pts[L - 1][1] - s.pts[L - 2][1]] : [0, 1], c = [e.r.x0 + e.r.x1, e.r.z0 + e.r.z1].map(v => v / 2), v = [c[0] - s.pts[L - 1][0], c[1] - s.pts[L - 1][1]];
         if (instr.length === 0 || d > 1) instr.push({ fi: s.fi, seg: seg.idx, txt: `${i === 0 ? startName + '에서 ' : (steps[i - 1].kind || '') + '에서 내려서 '}복도를 따라 걸어요 (${Math.round(d)}m)`, mark: 'walk' });
         instr.push({ fi: s.fi, seg: seg.idx, txt: `${e.person ? e.name.split(' ')[0] : e.name} ${v[0] || v[1] ? dirWord(h, v) : ''}에 있어요. 도착했어요!`.replace(/\s+/g, ' '), mark: 'end' }); } }
-    else { dist += 8; instr.push({ fi: s.from, seg: -1, txt: `여기서 ${s.kind}로 ${fLabel(floors[s.change])}으로 가요`, mark: s.kind, change: s }); }
+    else { dist += 8; instr.push({ fi: s.from, seg: -1, txt: `여기서 ${ro(s.kind)} ${ro(fLabel(floors[s.change]))} 가요`, mark: s.kind, change: s }); }
   });
   PL.guide = { steps, segs, instr, dist, mins: Math.max(1, Math.ceil(dist / 60)), st, t };
 }
@@ -1853,8 +1855,8 @@ function drawFloorMap(g, W, H, v, fi, o) {
   g.fillStyle = '#f7efdc'; g.fillRect(0, 0, W, H);
   for (const r of F.slabs) { g.fillStyle = '#ece0c6'; g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_); }
   const court = F.ground ? F.court : F.void;
-  if (court) { g.fillStyle = F.ground ? '#c65a4c' : '#d6e2c4'; g.fillRect(X(court.x0), Z(court.z0), (court.x1 - court.x0) * S_, (court.z1 - court.z0) * S_); if (o.big) lbl(g, '중정', X(court.x0), Z(court.z0), (court.x1 - court.x0) * S_, (court.z1 - court.z0) * S_, F.ground ? '#fff' : '#58704a'); }
-  if (F.ground) for (const P of PILOTIS) { g.fillStyle = '#c4c3be'; g.fillRect(X(P.x0), Z(P.z0), (P.x1 - P.x0) * S_, (P.z1 - P.z0) * S_); if (o.big) lbl(g, P.name, X(P.x0), Z(P.z0), (P.x1 - P.x0) * S_, (P.z1 - P.z0) * S_, '#555'); }
+  if (court) { g.fillStyle = F.ground ? '#c65a4c' : '#d6e2c4'; g.fillRect(X(court.x0), Z(court.z0), (court.x1 - court.x0) * S_, (court.z1 - court.z0) * S_); if (o.big) lbl(g, '중정', X(court.x0), Z(court.z0), (court.x1 - court.x0) * S_, (court.z1 - court.z0) * S_, F.ground ? '#fff' : '#58704a', 0.45); }
+  if (F.ground) for (const P of PILOTIS) { g.fillStyle = '#c4c3be'; g.fillRect(X(P.x0), Z(P.z0), (P.x1 - P.x0) * S_, (P.z1 - P.z0) * S_); if (o.big) lbl(g, P.name, X(P.x0), Z(P.z0), (P.x1 - P.x0) * S_, (P.z1 - P.z0) * S_, '#555', 0.4); }
   const hlr = o.hlRoom;
   for (const R of F.rooms) { const r = R.r; g.fillStyle = cssRGB(R.col || [0.97, 0.9, 0.8]); g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
     g.lineWidth = hlr === R ? 5 : 1.5; g.strokeStyle = hlr === R ? '#e5483c' : '#8a6a44'; g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
@@ -1865,9 +1867,11 @@ function drawFloorMap(g, W, H, v, fi, o) {
   // 경로
   if (o.guide) { const gd = o.guide; for (const sg of gd.segs) if (sg.fi === fi) { const on = o.cur == null || o.cur === sg.idx; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = on ? '#ff6a00' : 'rgba(255,106,0,.45)'; g.lineWidth = Math.max(5, 0.9 * S_ * (on ? 1 : 0.7)); g.beginPath(); sg.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); g.stroke();
       if (o.big) arrowsOn(g, sg.pts, X, Z, S_); }
-    const pin = (x, z, col, txt) => { g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(X(x), Z(z), Math.max(9, 1.1 * S_), 0, 6.283); g.fill(); g.stroke(); if (o.big) { g.font = `800 ${Math.max(16, S_ * 1.6)}px sans-serif`; g.fillStyle = '#2e1b08'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.textAlign = 'center'; g.strokeText(txt, X(x), Z(z) - Math.max(30, 3 * S_)); g.fillText(txt, X(x), Z(z) - Math.max(30, 3 * S_)); } };
-    if (gd.st.fi === fi) pin(gd.st.x, gd.st.z, '#3d9b52', '출발'); if (gd.t.fi === fi) pin(gd.t.x, gd.t.z, '#e5483c', '도착');
-    for (const s of gd.steps) if (s.change !== undefined) { if (s.from === fi) tm(g, X(s.lx), Z(s.lz), s.kind, `${s.kind}로 ${fLabel(floors[s.change])}으로`, S_, o.big); if (s.change === fi) tm(g, X(s.x), Z(s.z), s.kind, `${s.kind}에서 내려요`, S_, o.big); } }
+    const pin = (x, z, col, txt, rr_) => { g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(X(x), Z(z), Math.max(9, 1.1 * S_), 0, 6.283); g.fill(); g.stroke();
+      if (o.big) { const fs = Math.max(18, S_ * 1.5); g.font = `800 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 22, ly = (rr_ ? Z(rr_.z0) : Z(z)) - fs * 1.2 - (rr_ ? 6 : 14), lx = rr_ ? X((rr_.x0 + rr_.x1) / 2) : X(x);
+        g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.roundRect(lx - w / 2, ly - fs * 0.75, w, fs * 1.5, fs * 0.7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillText(txt, lx, ly + 1); } };
+    if (gd.st.fi === fi) pin(gd.st.x, gd.st.z, '#3d9b52', '출발'); if (gd.t.fi === fi) pin(gd.t.x, gd.t.z, '#e5483c', '도착', o.tRect);
+    for (const s of gd.steps) if (s.change !== undefined) { if (s.from === fi) tm(g, X(s.lx), Z(s.lz), s.kind, `${ro(s.kind)} ${ro(fLabel(floors[s.change]))}`, S_, o.big); if (s.change === fi) tm(g, X(s.x), Z(s.z), s.kind, `${s.kind}에서 내려요`, S_, o.big); } }
   if (o.me && o.me.fi === fi) { const m = o.me, x = X(m.x), z = Z(m.z), r = Math.max(9, o.big ? 11 : 7); g.save(); g.translate(x, z); g.rotate(Math.PI - m.yaw); g.fillStyle = 'rgba(30,110,255,.25)'; g.beginPath(); g.arc(0, 0, r * 2, 0, 6.283); g.fill(); g.fillStyle = '#1e6eff'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -r * 1.7); g.lineTo(r * 1.1, r * 0.9); g.lineTo(0, r * 0.4); g.lineTo(-r * 1.1, r * 0.9); g.closePath(); g.fill(); g.stroke(); g.restore();
     if (o.big) { g.font = '800 20px sans-serif'; g.textAlign = 'center'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.fillStyle = '#1e6eff'; g.strokeText('지금 여기', x, z + r * 3); g.fillText('지금 여기', x, z + r * 3); } }
 }
@@ -1907,13 +1911,13 @@ function drawPlan() {
   if (mode.m !== 'plan') return; const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
   if (planCv.width !== W * dpr || planCv.height !== H * dpr) { planCv.width = W * dpr; planCv.height = H * dpr; }
   pctx.setTransform(dpr, 0, 0, dpr, 0, 0); const ins = PL.guide && PL.guide.instr[PL.si];
-  drawFloorMap(pctx, W, H, PL, PL.fi, { big: true, guide: PL.guide, cur: ins && ins.seg >= 0 ? ins.seg : null, me: curMe(), hlRoom: FIND.sel && FIND.sel.R && FIND.sel.fi === PL.fi ? FIND.sel.R : null });
+  drawFloorMap(pctx, W, H, PL, PL.fi, { big: true, guide: PL.guide, cur: ins && ins.seg >= 0 ? ins.seg : null, me: curMe(), hlRoom: FIND.sel && FIND.sel.R && FIND.sel.fi === PL.fi ? FIND.sel.R : null, tRect: FIND.sel && FIND.sel.r });
 }
 function drawMini() {
   if (mode.m !== 'walk') return; const F = floors[walk.fi]; if (!F) return;
   const sc = 5.5; drawFloorMap(mctx, 240, 240, { scale: sc, cx: walk.x, cz: walk.z }, walk.fi, { big: false, guide: PL.guide && FIND.sel ? PL.guide : null, me: { fi: walk.fi, x: walk.x, z: walk.z, yaw: walk.yaw } });
 }
-function planFloor(fi, keepView) { PL.fi = fi; [...$('floorBtns').children].forEach(b => b.classList.toggle('on', +b.dataset.k === fi)); $('plChip').textContent = FIND.sel ? `${fLabel(floors[fi])} · ${FIND.sel.name}` : `${fLabel(floors[fi])} 평면지도`; if (!keepView) fitView(routeRect(fi)); drawPlan(); }
+function planFloor(fi, keepView) { PL.fi = fi; [...$('floorBtns').children].forEach(b => b.classList.toggle('on', +b.dataset.k === fi)); $('plChip').textContent = FIND.sel ? `${fLabel(floors[fi])} · ${FIND.sel.name}` : `${fLabel(floors[fi])} 평면지도`; drawPlan(); }
 function renderStep() {
   const g = PL.guide;
   if (!g) { $('plSum').textContent = FIND.sel ? '길을 찾지 못했어요' : '찾기에서 방을 고르면 길이 나와요'; $('plStep').textContent = ''; $('plNav').style.display = 'none'; $('plWalk').style.display = 'none'; return; }
@@ -1927,9 +1931,18 @@ function renderStep() {
 function gotoStep(k) { const g = PL.guide; if (!g) return; PL.si = Math.max(0, Math.min(g.instr.length - 1, k)); const i = g.instr[PL.si]; PL.fi = i.change ? i.fi : i.fi; planFloor(PL.fi); renderStep(); }
 function openPlan(e) {
   if (e) FIND.sel = e; clearRoute(); hl.visible = false; setMode("plan"); document.body.classList.remove("finding"); fillStartSel(); fillPlanStart(); buildGuide();
-  PL.si = 0; const st = startPos(); renderStep(); planFloor(PL.guide ? PL.guide.instr[0].fi : st.fi); setTimeout(() => { fitView(routeRect(PL.fi)); drawPlan(); }, 0);
+  PL.si = 0; const st = startPos(); renderStep(); planFloor(PL.guide ? PL.guide.instr[0].fi : st.fi); setTimeout(() => { fitView(); drawPlan(); }, 0);
 }
-function fillPlanStart() { const s = $('plStart'); s.innerHTML = $('startSel').innerHTML; s.value = FIND.startId; s.onchange = () => { FIND.startId = s.value; $('startSel').value = s.value; buildGuide(); renderStep(); planFloor(PL.guide ? PL.guide.instr[0].fi : startPos().fi); }; }
+function fillPlanStart() {
+  const s = $('plStart'), q = ($('plStartQ').value || '').trim(); const ok = q ? new Set(search(q).filter(e => e.R).map(e => e.id)) : null;
+  s.innerHTML = '<option value="ent">현관(중정 쪽 입구)</option>';
+  for (const F of floors) { const g = document.createElement('optgroup'); g.label = fLabel(F); INDEX.filter(e => e.fi === F.i && e.R && e.R.name && e.kind !== '화장실' && (!ok || ok.has(e.id))).forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.name; g.appendChild(o); }); if (g.children.length) s.appendChild(g); }
+  s.value = FIND.startId; if (s.value !== FIND.startId) s.value = s.options.length > 1 && q ? s.options[1].value : 'ent';
+  s.onchange = () => setStart(s.value);
+  const rc_ = $('plRecent'); rc_.innerHTML = ''; (S.recentStart || []).forEach(id => { const e = INDEX.find(x => x.id === id); if (!e) return; const b = document.createElement('button'); b.className = 'rc'; b.textContent = e.name; b.onclick = () => setStart(id); rc_.appendChild(b); });
+}
+function setStart(id) { FIND.startId = id; if (id !== 'ent') { S.recentStart = [id, ...(S.recentStart || []).filter(x => x !== id)].slice(0, 4); save(); } $('startSel').value = id; buildGuide(); renderStep(); planFloor(PL.guide ? PL.guide.instr[0].fi : startPos().fi); fillPlanStart(); }
+$('plStartQ').oninput = () => { fillPlanStart(); const s = $('plStart'); if (($('plStartQ').value || '').trim() && s.options.length > 1) setStart(s.options[1].value); };
 $('plPrev').onclick = () => { audio(); gotoStep(PL.si - 1); }; $('plNext').onclick = () => { audio(); gotoStep(PL.si + 1); };
 document.querySelectorAll('#plPref .btn').forEach(b => b.onclick = () => { audio(); ROUTE_PREF = b.dataset.p; buildGuide(); renderStep(); planFloor(PL.guide ? PL.guide.instr[0].fi : startPos().fi); });
 $('plTo3d').onclick = () => { audio(); if (FIND.sel && FIND.sel.r) focus3D(FIND.sel, PL.fi); else { showDoll(PL.fi); } };
@@ -1943,7 +1956,7 @@ planCv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 
   planCv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId); if (pts.size === 1) { PL.cx -= (e.clientX - p[0]) / PL.scale; PL.cz -= (e.clientY - p[1]) / PL.scale; pts.set(e.pointerId, [e.clientX, e.clientY]); }
     else { const o = [...pts.entries()].find(([k]) => k !== e.pointerId)[1], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]); pts.set(e.pointerId, [e.clientX, e.clientY]); const d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); if (d0 > 5) zoomAt(d1 / d0); } drawPlan(); });
   const up = e => pts.delete(e.pointerId); planCv.addEventListener('pointerup', up); planCv.addEventListener('pointercancel', up); }
-addEventListener('resize', () => { if (mode.m === 'plan') { fitView(routeRect(PL.fi)); drawPlan(); } });
+addEventListener('resize', () => { if (mode.m === 'plan') { fitView(); drawPlan(); } });
 /* ---- 3D 쪽과 이어 붙이기 ---- */
 function focus3D(e, fi) {
   FIND.sel = e; const k = fi != null ? fi : e.fi; showDoll(k); document.body.classList.add('finding'); $('dollChip').textContent = `${fLabel(floors[k])} · ${e.name}`;
