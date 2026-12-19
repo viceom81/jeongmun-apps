@@ -2225,7 +2225,7 @@ function add3DRoomHighlight(r, y, fillHex, borderHex, pulseTarget) {
   const fm = new THREE.Mesh(G.geo(), bm); fm.renderOrder = 6; routeG.add(fm);
   if (pulseTarget) pulseTarget.push(padMat);
 }
-const EXPLODE_H = 22;
+const EXPLODE_H = 27;
 function render3DNav(resetCam = false) {
   clearRoute();
   setFloorMono(true);
@@ -2260,8 +2260,8 @@ function render3DNav(resetCam = false) {
   if (stacked && gd) {
     const botFi = Math.min(gd.st.fi, gd.t.fi), topFi = Math.max(gd.st.fi, gd.t.fi);
     const topIsDest = topFi === gd.t.fi;
-    pillSprite3D(`${fLabel(floors[topFi])} · ${topIsDest ? '도착 층' : '출발 층'}`, topIsDest ? '#e11d48' : '#059669', 20, BB.x0 + 12, EXPLODE_H + 3.8, BB.z0 - 2.5);
-    pillSprite3D(`${fLabel(floors[botFi])} · ${topIsDest ? '출발 층' : '도착 층'}`, topIsDest ? '#059669' : '#e11d48', 20, BB.x0 + 12, 3.8, BB.z0 - 2.5);
+    pillSprite3D(`${fLabel(floors[topFi])} · ${topIsDest ? '도착 층' : '출발 층'}`, topIsDest ? '#e11d48' : '#059669', 20, BB.x0 + 16, EXPLODE_H + 3.5, BB.z0 - 2.5);
+    pillSprite3D(`${fLabel(floors[botFi])} · ${topIsDest ? '출발 층' : '도착 층'}`, topIsDest ? '#059669' : '#e11d48', 20, BB.x0 + 16, 3.2, BB.z1 + 3.5);
   }
   const pulseMats = [];
   const full3dPts = [];
