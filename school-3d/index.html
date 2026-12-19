@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>서울정문학교 둘러보기</title>
-<meta name="claude:search" content="서울정문학교 둘러보기: 설정 없이 열자마자 완성된 3D 학교가 나옵니다. 밖에서 보기, 층별로 안을 보기(인형의 집), 걸어 다니기(따라가요, 내 맘대로, 찾아가요 3단계)를 할 수 있는 특수교육용 3D 학교 투어 앱입니다. 정이와 무니가 안내합니다.">
+<title>정문 길안내</title>
+<meta name="claude:search" content="정문 길안내: 교사와 방문자를 위한 출발·도착 길찾기 및 입체 학교 안내 앱입니다. 밖에서 보기, 층별 입체 보기, 직접 걸어 보기를 지원합니다. 정이와 무니가 안내합니다.">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -46,48 +46,67 @@ body[data-mode=walk][data-level="1"] .o-l1{display:flex!important}
 body[data-mode=walk][data-level="2"] .o-l2,body[data-mode=walk][data-level="3"] .o-l2{display:flex!important}
 body[data-mode=walk][data-level="3"] .o-l3{display:flex!important}
 body[data-mode=start] #btnHome{display:none}
-#start{position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 30px 54px;
- background:linear-gradient(180deg,rgba(255,248,236,.92) 0%,rgba(255,248,236,.55) 30%,rgba(255,248,236,0) 52%,rgba(255,248,236,.0) 62%,rgba(255,248,236,.9) 100%)}
-#start h1{margin:0;font-size:56px;letter-spacing:1px;text-shadow:0 3px 0 #fff}
+#start{position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:14px 24px 28px;
+ background:linear-gradient(180deg,rgba(255,248,236,.95),rgba(255,248,236,.84) 70%,rgba(255,248,236,.92))}
+#start h1{margin:0;font-size:38px;letter-spacing:0.5px;text-shadow:0 3px 0 #fff}
 #startMid{display:flex;align-items:flex-end;gap:26px}
 #startMid img{height:230px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.25))}
 .bubble{background:#fff;border:4px solid var(--orange);border-radius:26px;padding:16px 26px;font-size:28px;font-weight:700;line-height:1.35;position:relative;max-width:620px;box-shadow:0 6px 14px rgba(0,0,0,.15)}
-#startBtns{display:flex;gap:26px;justify-content:center;width:100%}
-#startBtns .btn{flex:1;max-width:420px;flex-direction:column;gap:2px;padding:10px 20px}
-#startBtns small{font-size:22px;font-weight:600;opacity:.95}
+#startBtns{display:flex;gap:14px;justify-content:center;width:100%}
+#startBtns .btn{flex:1;max-width:none;min-height:58px;font-size:22px;flex-direction:row;gap:4px;padding:8px 14px}
+#startBtns small{font-size:20px;font-weight:600;opacity:.95}
 
-#start{justify-content:flex-start;gap:14px;background:linear-gradient(180deg,rgba(255,248,236,.95),rgba(255,248,236,.8) 70%,rgba(255,248,236,.9))}
-#stTop{display:flex;align-items:flex-end;justify-content:center;gap:22px}
-#stTop img{height:130px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))}
-#stTop h1{font-size:46px;line-height:1.15;text-align:center}
-#stMain{display:flex;flex-direction:column;gap:14px;align-items:stretch;width:100%;max-width:900px;overflow:auto}
-#stMain .btn.big{flex-direction:column;min-height:150px;font-size:44px;gap:6px;white-space:normal;text-align:center}
-#stMain .btn.big small{font-size:24px}
-#stMain h2{margin:6px 0 0;font-size:26px}
-#startBtns .btn{max-width:none;min-height:84px;font-size:28px;flex-direction:row}
-#playBox{background:rgba(255,255,255,.7);border:3px solid var(--line);border-radius:18px;padding:10px 16px;font-size:24px;font-weight:700}
-#playBox summary{min-height:56px;display:flex;align-items:center;cursor:pointer}
-#playBox .btn{margin-top:8px;width:100%}
-.rc{display:inline-flex;align-items:center;min-height:60px;padding:0 20px;margin:4px 6px 4px 0;border-radius:30px;background:#fff;border:3px solid var(--line);font-size:24px;font-weight:700}
-#find{position:absolute;inset:0;padding:84px 20px 40px;flex-direction:column;align-items:center;background:rgba(255,248,236,.97)}
-#fHead{width:100%;max-width:900px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
-#fHead h2{margin:0;font-size:36px}
-#q{width:100%;height:84px;font-size:32px;border-radius:22px;border:4px solid var(--orange);padding:0 22px;background:#fff;color:var(--brown);-webkit-user-select:text;user-select:text}
-.fRow{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700}
-.fRow select{flex:1;height:64px;font-size:26px;border-radius:16px;border:3px solid var(--line);background:#fff;color:var(--brown);padding:0 12px}
-#fBody{width:100%;max-width:900px;flex:1;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:10px;touch-action:pan-y}
-.res{display:flex;align-items:center;gap:16px;min-height:96px;width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-radius:20px;padding:10px 18px;box-shadow:0 4px 0 var(--line)}
-.res .fl{flex:none;min-width:84px;text-align:center;background:var(--orange);color:#fff;font-weight:800;font-size:28px;border-radius:14px;padding:10px 8px}
-.res .nm{font-size:30px;font-weight:800}.res .ds{font-size:22px;font-weight:500;color:#6a5238}
-.res .chk{color:#c96a0c;font-size:20px;font-weight:800}
-#fBody details{background:rgba(255,255,255,.75);border:3px solid var(--line);border-radius:18px;padding:6px 14px}
-#fBody summary{min-height:64px;display:flex;align-items:center;font-size:28px;font-weight:800;cursor:pointer}
-#fBody .tabs{display:flex;gap:10px}.qbtn{min-height:72px;flex:1}
+#stTop{display:flex;align-items:flex-end;justify-content:center;gap:16px}
+#stTop img{height:94px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.22))}
+#stTop h1{font-size:38px;line-height:1.15;text-align:center}
+.roleBadge{display:inline-block;margin-top:4px;padding:3px 13px;border-radius:999px;background:#2f7a41;color:#fff;font-size:16px;font-weight:800;letter-spacing:0;text-shadow:none}
+#stMain{display:flex;flex-direction:column;gap:10px;align-items:stretch;width:100%;max-width:860px;overflow:auto;padding-bottom:6px}
+#stMain h2{margin:2px 0 0;font-size:20px;color:#6a5238}
+#playBox{background:rgba(255,255,255,.72);border:3px solid var(--line);border-radius:16px;padding:4px 14px;font-size:18px;font-weight:700}
+#playBox summary{min-height:42px;display:flex;align-items:center;cursor:pointer}
+#playBox .btn{margin-top:6px;width:100%;min-height:52px;font-size:20px}
+/* 네이버 길찾기 스타일 출발·도착 카드 */
+.naverCard{background:#fff;border:4px solid var(--orange);border-radius:24px;padding:12px 14px;box-shadow:0 8px 20px rgba(74,47,20,.14);display:flex;flex-direction:column;gap:8px}
+.naverBox{display:flex;align-items:stretch;gap:8px}
+.nvFields{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.nvRow{display:flex;align-items:center;gap:8px;background:#fffaf0;border:3px solid var(--line);border-radius:14px;padding:4px 10px;transition:border-color .15s,background .15s}
+.nvRow.activeStart{border-color:#2f8f4a;background:#f2fbf4}
+.nvRow.activeDest{border-color:var(--orange);background:#fff5e6}
+.nvTag{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:34px;padding:0 8px;border-radius:10px;color:#fff;font-size:17px;font-weight:800}
+.nvTag.st{background:#2f8f4a}
+.nvTag.ed{background:#e5533c}
+.nvRow input{flex:1;min-width:0;height:46px;border:0;outline:0;background:transparent;font:inherit;font-size:23px;font-weight:700;color:var(--brown);-webkit-user-select:text;user-select:text}
+.nvRow input::placeholder{color:#a18a70;font-weight:600}
+.nvBtnField{flex:1;min-width:0;min-height:44px;border:0;background:transparent;text-align:left;font-size:22px;font-weight:700;color:var(--brown);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvBtnField.ph{color:#9a8267;font-weight:600}
+.nvClr{flex:none;height:34px;padding:0 10px;border-radius:10px;background:#f0e3cc;color:#6a5238;font-size:16px;font-weight:800}
+.nvSwap{flex:none;min-width:82px;border-radius:14px;background:#fff4df;border:3px solid var(--line);color:var(--brown);font-size:16px;font-weight:800;line-height:1.25;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.nvSwap:active{transform:translateY(2px);background:#fde7c2}
+.nvQuick{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.nvQuickLabel{font-size:16px;font-weight:800;color:#7a6044;margin-right:2px}
+.rc{display:inline-flex;align-items:center;min-height:38px;padding:0 13px;margin:1px 2px 1px 0;border-radius:20px;background:#fff;border:2px solid var(--line);font-size:17px;font-weight:700}
+.rc.stChip{border-color:#9ad0a8;background:#f3fbf5;color:#1f5e30}
+#find{position:absolute;inset:0;padding:78px 16px 24px;flex-direction:column;align-items:center;background:rgba(255,248,236,.98)}
+#fHead{width:100%;max-width:880px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#fTopRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#fHead h2{margin:0;font-size:30px}
+#fHint{font-size:19px;font-weight:700;color:#7a5a36}
+#fActionRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#btnFindGo{min-height:60px;font-size:24px;padding:0 24px}
+#fBody{width:100%;max-width:880px;flex:1;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:8px;touch-action:pan-y;padding-bottom:16px}
+.res{display:flex;align-items:center;gap:14px;min-height:84px;width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-radius:18px;padding:8px 16px;box-shadow:0 3px 0 var(--line)}
+.res .fl{flex:none;min-width:74px;text-align:center;background:var(--orange);color:#fff;font-weight:800;font-size:24px;border-radius:12px;padding:8px 6px}
+.res.forStart .fl{background:#2f8f4a}
+.res .nm{font-size:26px;font-weight:800}.res .ds{font-size:19px;font-weight:500;color:#6a5238}
+.res .chk{color:#c96a0c;font-size:18px;font-weight:800}
+#fBody details{background:rgba(255,255,255,.78);border:3px solid var(--line);border-radius:16px;padding:4px 12px}
+#fBody summary{min-height:56px;display:flex;align-items:center;font-size:24px;font-weight:800;cursor:pointer}
+#fBody .tabs{display:flex;gap:8px;flex-wrap:wrap}.qbtn{min-height:60px;flex:1;font-size:22px;padding:0 12px}
 #findBar{position:absolute;left:0;right:0;bottom:22px;display:none;flex-direction:column;align-items:center;gap:10px;padding:0 20px}
 body[data-mode=doll].finding #findBar{display:flex}
 #fbTxt{background:#fff;border:4px solid var(--orange);border-radius:22px;padding:6px 16px;font-size:22px;font-weight:800;max-width:900px;text-align:center}
 #fbBtns{display:flex;gap:14px}
-@media (max-width:700px){#fbBtns{flex-direction:row!important}.rm{grid-template-columns:1fr}#stTop h1{font-size:34px}#stTop img{height:90px}#stMain .btn.big{font-size:36px}#startBtns{flex-direction:column;gap:10px}#fbBtns{flex-direction:column}}
+@media (max-width:700px){#fbBtns{flex-direction:row!important}.rm{grid-template-columns:1fr}#stTop h1{font-size:30px}#stTop img{height:76px}#startBtns{flex-direction:column;gap:8px}.nvRow input,.nvBtnField{font-size:20px;height:46px}.nvSwap{min-width:70px;font-size:16px;padding:6px}}
 #say button{pointer-events:auto;min-height:72px;font-size:24px;align-self:center;white-space:normal}
 .note{font-size:22px;line-height:1.4;margin:0 0 10px}
 #rsText{width:100%;font-size:22px;border-radius:14px;border:3px solid var(--line);padding:10px;-webkit-user-select:text;user-select:text;font-family:inherit}
@@ -145,7 +164,7 @@ body[data-mode=doll] #say{top:auto;bottom:18px}
 .row>span{min-width:230px;font-weight:700}
 .row .btn{min-height:72px;font-size:24px;padding:0 20px}
 
-@media (max-aspect-ratio:1/1){#floorBtns{right:auto;left:50%;top:150px;transform:translateX(-50%);flex-direction:row-reverse;gap:8px}#floorBtns .btn{min-width:80px;font-size:26px;padding:0 14px}}
+@media (max-width:779px){#floorBtns{right:auto;left:50%;top:138px;transform:translateX(-50%);flex-direction:row-reverse;gap:8px}#floorBtns .btn{min-width:72px;min-height:52px;font-size:22px;padding:0 12px}}
 @media (max-width:700px){#l1Btns{gap:8px;padding:0 8px;bottom:14px}#l1Btns .btn{min-width:0;flex:1;font-size:22px;min-height:84px;padding:0 8px}
  #topInfo{position:absolute;top:84px;left:0;right:0;pointer-events:none}#whereChip{white-space:nowrap;font-size:22px;padding:6px 14px}body[data-mode=walk] #say{top:140px;max-width:94vw}#say img{height:90px}#say .bubble{font-size:22px}#say{gap:6px}body[data-level="3"] #say{top:200px}.btn{padding:0 16px;font-size:24px}#joy{width:150px;height:150px;left:14px;bottom:130px}#floorMove{bottom:130px;right:10px}#floorMove .btn{min-width:130px;font-size:22px}
  #mission{top:78px;flex-wrap:wrap;justify-content:center;width:96%}#mission .chip{font-size:22px}}
@@ -153,23 +172,44 @@ body[data-mode=doll] #say{top:auto;bottom:18px}
 body[data-mode=plan] .o-plan{display:flex!important}
 body[data-mode=plan] #plChip{display:inline-block!important}
 body[data-mode=plan] #dollChip,body[data-mode=plan] #foot{display:none!important}
-#planCv{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:auto!important;touch-action:none;background:#f7efdc}
+#planCv{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:auto!important;touch-action:none;background:#e8eaee}
 body[data-mode=plan] #planCv{display:block}
-#mini{position:absolute;right:10px;top:84px;width:170px;height:170px;border:4px solid var(--orange);border-radius:18px;background:#f7efdc;pointer-events:none}
+body[data-mode=plan] #floorBtns .btn{min-width:94px;min-height:52px;font-size:20px;padding:0 12px}
+#btnStackView{display:none}
+body[data-mode=plan] #btnStackView.avail{display:inline-flex}
+#mini{position:absolute;right:10px;top:84px;width:170px;height:170px;border:4px solid var(--orange);border-radius:18px;background:#e8eaee;pointer-events:none}
 #toPlan{position:absolute;left:14px;top:92px}
-#stepPanel{position:absolute;flex-direction:column;gap:8px;background:rgba(255,248,236,.97);border:4px solid var(--line);border-radius:22px;padding:10px 14px;overflow:auto;touch-action:pan-y}
-@media (min-aspect-ratio:6/5){#stepPanel{left:12px;top:84px;bottom:12px;width:420px}}
-@media (max-aspect-ratio:6/5){#stepPanel{left:8px;right:8px;bottom:8px;max-height:44vh}#plSum{order:0}#plStep{order:1;min-height:0}#plNav{order:2}#plWalk{order:3}#plTools{order:4}.fRow{order:5}#plRecent{order:5}.note.small{order:6}#plPref{order:7}}
-#plTools{display:flex;gap:8px}#plTools .btn{min-height:64px;font-size:24px;padding:0 14px}.btn.sq{min-width:64px;padding:0;font-size:34px}
-#plPref{display:flex;gap:6px}#plPref .btn{flex:1;min-height:64px;font-size:20px;padding:0 6px;white-space:normal;text-align:center}
-#plSum{font-size:24px;font-weight:800;color:#a24a10}
-#plStep{font-size:28px;font-weight:800;line-height:1.3;min-height:76px}
-#plNav{display:flex;gap:8px}#plNav .btn{flex:1;min-height:72px}
-.note.small{font-size:18px;margin:0;color:#6a5238}
-#fHead .fRow select,#stepPanel .fRow select{min-width:0;width:100%}
-.fRow label{flex:none}
-@media (max-width:700px){#mini{width:118px;height:118px;top:130px;right:6px}#plTools .btn{font-size:20px}#plStep{font-size:24px;min-height:64px}}
-#stepPanel #plStartQ{flex:1;min-width:0;height:60px;font-size:22px;border-radius:14px;border:3px solid var(--line);padding:0 12px;-webkit-user-select:text;user-select:text;color:var(--brown);background:#fff}#stepPanel #plStart{height:60px}#plRecent{display:flex;flex-wrap:wrap}#plRecent .rc{min-height:52px;font-size:20px}
+#stepPanel{position:absolute;flex-direction:column;gap:8px;background:rgba(255,250,242,.97);border:4px solid var(--line);border-radius:22px;padding:10px 10px;overflow:auto;touch-action:pan-y;z-index:4}
+@media (min-width:780px){#stepPanel{left:10px;top:76px;bottom:10px;width:312px}}
+@media (min-width:1120px){#stepPanel{width:368px}}
+@media (max-width:779px){#stepPanel{left:8px;right:8px;bottom:8px;max-height:46vh}}
+#plRouteCard{display:flex;align-items:stretch;gap:6px;background:#fff;border:3px solid var(--line);border-radius:16px;padding:6px}
+#plRouteCard .nvFields{gap:5px}
+.plPickBtn{display:flex;align-items:center;gap:6px;width:100%;min-height:42px;padding:4px 7px;border-radius:11px;background:#fffaf0;border:2px solid var(--line);text-align:left;font-size:17px;font-weight:800;color:var(--brown)}
+.plPickBtn:active{background:#fdeccd}
+.plPickBtn .nvTag{min-width:40px;height:26px;font-size:13px;border-radius:7px;padding:0 5px}
+.plPickBtn .plVal{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plPickBtn .plEdit{font-size:13px;font-weight:700;color:#8a6a44;flex:none;display:none}
+@media (min-width:1120px){.plPickBtn .plEdit{display:inline}}
+#plSwap{min-width:56px;font-size:14px;padding:4px 6px;border-radius:11px}
+#plTools{display:flex;gap:5px;flex-wrap:wrap}#plTools .btn{min-height:46px;font-size:17px;padding:0 8px;flex:1}
+#plPref{display:flex;gap:5px}#plPref .btn{flex:1;min-height:46px;font-size:16px;padding:0 4px;white-space:normal;text-align:center}
+#plSum{font-size:19px;font-weight:800;color:#a24a10;background:#fff3e0;border-radius:12px;padding:7px 10px}
+#plStep{font-size:20px;font-weight:800;line-height:1.35;background:#fff;border:3px solid var(--orange);border-radius:14px;padding:8px 10px}
+#plNav{display:flex;gap:6px}#plNav .btn{flex:1;min-height:48px;font-size:19px}
+#plStepList{display:flex;flex-direction:column;gap:5px}
+.stItem{display:flex;align-items:flex-start;gap:7px;width:100%;text-align:left;padding:7px 9px;border-radius:11px;background:#fff;border:2px solid var(--line);font-size:16px;font-weight:700;color:var(--brown);line-height:1.3}
+.stItem.cur{border-color:var(--orange);background:#fff3df}
+.stItem .stNum{flex:none;min-width:25px;height:25px;border-radius:50%;background:#e6cfa6;color:#4a2f14;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+.stItem.cur .stNum{background:var(--orange);color:#fff}
+#plBottomBtns{display:flex;gap:6px}#plBottomBtns .btn{flex:1;min-height:50px;font-size:17px;padding:0 8px}
+.note.small{font-size:15px;margin:0;color:#6a5238;line-height:1.35}
+#planPop{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:none;flex-direction:column;gap:8px;background:rgba(255,252,244,.98);border:4px solid var(--orange);border-radius:20px;padding:12px 16px;box-shadow:0 8px 22px rgba(0,0,0,.22);z-index:8;max-width:min(460px,92vw)}
+#planPop.show{display:flex}
+@media (min-width:780px){#planPop{left:calc(50% + 115px)}}
+#planPopTitle{font-size:22px;font-weight:800;color:var(--brown)}
+#planPopBtns{display:flex;gap:8px;flex-wrap:wrap}#planPopBtns .btn{min-height:52px;font-size:19px;padding:0 14px;flex:1}
+@media (max-width:700px){#mini{width:118px;height:118px;top:130px;right:6px}#plTools .btn{font-size:18px}#plStep{font-size:20px}}
 </style>
 </head>
 
@@ -184,41 +224,92 @@ body[data-mode=plan] #planCv{display:block}
   </div>
 
   <section id="start" class="only o-start">
-    <div id="stTop"><img src="img/jeongi.png" alt="정이"><h1>서울정문학교<br>방·담당 찾기</h1><img src="img/muni.png" alt="무니"></div>
+    <div id="stTop"><img src="img/jeongi.png" alt="정이"><div><h1>정문 길안내</h1><div style="text-align:center"><span class="roleBadge">교사 · 방문자 안내</span></div></div><img src="img/muni.png" alt="무니"></div>
     <div id="stMain" class="pa">
-      <button class="btn big" id="goFind">방·담당 찾기<small>방 이름, 초성, 직책으로 찾아요 (예: 보건실, ㅂㄱㅅ, 교감)</small></button>
-      <div id="recentStart"></div>
-      <h2>둘러보기</h2>
+      <div class="naverCard" id="homeNaver">
+        <div class="naverBox">
+          <div class="nvFields">
+            <div class="nvRow">
+              <span class="nvTag st">출발</span>
+              <button type="button" class="nvBtnField" id="homeStartBtn">중앙현관 (1층)</button>
+            </div>
+            <div class="nvRow">
+              <span class="nvTag ed">도착</span>
+              <button type="button" class="nvBtnField ph" id="homeDestBtn">도착할 방·담당자 검색 (예: 보건실, ㅂㄱㅅ, 교감)</button>
+            </div>
+          </div>
+          <button type="button" class="nvSwap" id="homeSwap" aria-label="출발과 도착 바꾸기">출발·도착<br>바꾸기</button>
+        </div>
+        <div class="nvQuick" id="homeQuick"></div>
+        <div id="recentStart"></div>
+        <button class="btn" id="goFind" style="min-height:56px;font-size:24px">길찾기 시작</button>
+      </div>
+      <h2>학교 둘러보기</h2>
       <div id="startBtns">
         <button class="btn light" id="goOutside">밖에서 보기</button>
-        <button class="btn light" id="goDoll">층별로 보기</button>
-        <button class="btn light" id="goWalk">걸어 다니기</button>
+        <button class="btn light" id="goDoll">층별 입체 보기</button>
+        <button class="btn light" id="goWalk">직접 걸어 보기</button>
       </div>
-      <details id="playBox"><summary>놀이로 배우기</summary><button class="btn light" id="goMission">3단계 찾아가요 (미션)</button></details>
+      <details id="playBox"><summary>학생 놀이로 배우기</summary><button class="btn light" id="goMission">3단계 찾아가요 (찾기 놀이)</button></details>
     </div>
   </section>
 
   <section id="find" class="only o-find">
-    <div id="fHead"><h2>방·담당 찾기</h2>
-      <input id="q" type="search" autocomplete="off" placeholder="방 이름 · 초성 · 직책 (예: 보건실, ㅂㄱㅅ, 교감)" aria-label="찾기">
-      <div class="fRow"><label for="startSel">출발</label><select id="startSel"></select></div>
-      <div id="recent"></div></div>
+    <div id="fHead">
+      <div id="fTopRow"><h2>출발 · 도착 길찾기</h2><span id="fHint">도착 장소를 검색하거나 아래에서 골라 주세요</span></div>
+      <div class="naverCard" style="padding:10px 12px">
+        <div class="naverBox">
+          <div class="nvFields">
+            <div class="nvRow" id="nvStartRow">
+              <span class="nvTag st">출발</span>
+              <input id="qStart" type="search" autocomplete="off" placeholder="출발 장소 (예: 중앙현관, 교무실, ㄱㅁㅅ)" aria-label="출발 장소">
+              <button type="button" class="nvClr" id="clrStart" aria-label="출발지 지우기">지움</button>
+            </div>
+            <div class="nvRow activeDest" id="nvDestRow">
+              <span class="nvTag ed">도착</span>
+              <input id="qDest" type="search" autocomplete="off" placeholder="도착 장소 · 담당자 (예: 보건실, ㅂㄱㅅ, 교감)" aria-label="도착 장소">
+              <button type="button" class="nvClr" id="clrDest" aria-label="도착지 지우기">지움</button>
+            </div>
+          </div>
+          <button type="button" class="nvSwap" id="btnSwap" aria-label="출발과 도착 바꾸기">출발·도착<br>바꾸기</button>
+        </div>
+        <div id="fActionRow">
+          <div id="recent" style="flex:1;min-width:0"></div>
+          <button class="btn" id="btnFindGo" disabled>길 안내 보기</button>
+        </div>
+      </div>
+    </div>
     <div id="fBody" class="pa"></div>
   </section>
-  <div id="findBar" class="pa"><div id="fbTxt"></div><div id="fbBtns"><button class="btn" id="fbWalk">걸어서 가 보기</button><button class="btn light" id="fbBack">다시 찾기</button></div></div>
+  <div id="findBar" class="pa"><div id="fbTxt"></div><div id="fbBtns"><button class="btn" id="fbWalk">걸어서 미리 가 보기</button><button class="btn light" id="fbBack">다시 찾기</button></div></div>
 
   <canvas id="planCv"></canvas>
   <canvas id="mini" width="240" height="240" class="only o-walk"></canvas>
   <button class="btn light only o-doll" id="toPlan">평면지도</button>
+  <div id="planPop" class="pa">
+    <div id="planPopTitle"></div>
+    <div id="planPopBtns">
+      <button type="button" class="btn on" id="popSetStart">출발지로 지정</button>
+      <button type="button" class="btn" id="popSetDest">도착지로 지정</button>
+      <button type="button" class="btn light" id="popClose" style="flex:none">닫기</button>
+    </div>
+  </div>
   <div id="stepPanel" class="pa only o-plan">
-    <div id="plTools"><button class="btn light" id="plTo3d">3D로 보기</button><button class="btn light sq" id="plZin" aria-label="크게">+</button><button class="btn light sq" id="plZout" aria-label="작게">&minus;</button><button class="btn light" id="plFit">전체</button></div>
-    <div class="fRow"><label for="plStartQ">내 위치</label><input id="plStartQ" type="search" placeholder="지금 있는 방 (초성도 돼요)" autocomplete="off"></div><div class="fRow"><select id="plStart" aria-label="지금 있는 방"></select></div><div id="plRecent"></div>
-    <div class="note small">실내에서는 GPS가 정확하지 않아 위치를 직접 골라야 해요. 기본은 중앙현관이에요.</div>
-    <div id="plPref"><button class="btn light" data-p="short">가장 짧게</button><button class="btn light" data-p="elev">엘리베이터로</button><button class="btn light" data-p="stairs">계단 우선</button></div>
+    <div id="plRouteCard">
+      <div class="nvFields">
+        <button type="button" class="plPickBtn" id="plBtnStart"><span class="nvTag st">출발</span><span class="plVal" id="plStartTxt">중앙현관</span><span class="plEdit">변경</span></button>
+        <button type="button" class="plPickBtn" id="plBtnDest"><span class="nvTag ed">도착</span><span class="plVal" id="plDestTxt">도착지 고르기</span><span class="plEdit">변경</span></button>
+      </div>
+      <button type="button" class="nvSwap" id="plSwap" aria-label="출발과 도착 바꾸기">바꾸기</button>
+    </div>
+    <div id="plPref"><button class="btn light" data-p="short">최단 경로</button><button class="btn light" data-p="elev">엘리베이터로</button><button class="btn light" data-p="stairs">계단 우선</button></div>
     <div id="plSum"></div>
     <div id="plStep"></div>
-    <div id="plNav"><button class="btn light" id="plPrev">&lt; 이전</button><button class="btn" id="plNext">다음 &gt;</button></div>
-    <button class="btn" id="plWalk">걸어서 가 보기</button>
+    <div id="plNav"><button class="btn light" id="plPrev">이전</button><button class="btn" id="plNext">다음</button></div>
+    <div id="plStepList"></div>
+    <div id="plTools"><button class="btn light" id="plTo3d">입체로 보기</button><button class="btn light" id="plZin" aria-label="크게">크게</button><button class="btn light" id="plZout" aria-label="작게">작게</button><button class="btn light" id="plFit">전체</button></div>
+    <div id="plBottomBtns"><button class="btn" id="plWalk">걸어서 미리 가 보기</button><button class="btn light" id="plRefind">새로 길찾기</button></div>
+    <div class="note small">실내에서는 위치 자동 찾기가 정확하지 않아 출발 위치를 직접 골라야 해요. 지도의 방을 눌러서도 출발·도착을 바로 바꿀 수 있어요.</div>
   </div>
 
   <section id="outside" class="only o-outside"><span class="chip">손가락으로 돌려 보세요</span></section>
@@ -244,7 +335,7 @@ body[data-mode=plan] #planCv{display:block}
   <div id="arrow"><svg viewBox="0 0 100 100"><path d="M50 6 L90 52 H64 V94 H36 V52 H10 Z" fill="#f08a24" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
   <div id="hintTxt" class="chip"></div>
   <div id="praise"><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
-  <div id="foot">평면도: 2026학년도 학교교육계획(교실 배치 평면도) · 평면도를 3D용으로 비율 보정 · 외부 지도·위치는 추정</div>
+  <div id="foot">평면도: 2026학년도 학교교육계획(교실 배치 평면도) · 평면도를 입체 화면용으로 비율 보정 · 외부 지도·위치는 추정</div>
 </div>
 
 <div id="select" class="scrim o-select">
@@ -277,7 +368,7 @@ body[data-mode=plan] #planCv{display:block}
   <h2>교직원 명단 가져오기</h2>
   <p class="note"><b>명단은 이 기기에만 저장되고 인터넷에 올라가지 않아요.</b> 열 순서: 이름, 소속(실·반), 직위. 첫 줄 제목은 있어도 없어도 돼요. (예: 홍길동, 보건실, 보건교사)</p>
   <textarea id="rsText" rows="7" placeholder="이름,소속,직위&#10;홍길동,보건실,보건교사"></textarea>
-  <div class="row"><input type="file" id="rsFile" accept=".csv,.txt,.tsv"><span id="rsInfo"></span></div>
+  <div class="row"><input type="file" id="rsFile" accept=".csv,.txt,.tsv" style="display:none"><button type="button" class="btn light" id="rsFileBtn">파일 고르기</button><span id="rsFileName" style="font-size:20px;color:#6a5238">고른 파일 없음</span><span id="rsInfo"></span></div>
   <div class="row"><button class="btn" id="rsSave">저장</button><button class="btn light" id="rsClear">명단 지우기</button><button class="btn light" id="rsClose">닫기</button></div>
 </div></div>
 <div id="rmModal" class="scrim"><div class="card">
@@ -885,9 +976,10 @@ function floorLabels(F) {
     const r1 = F.rooms.find(q => q.name === '도서관'), r2 = F.rooms.find(q => q.name === '통학버스운전원실'); if (r1 && r2) lab('통로', (r1.r.x1 + r2.r.x0) / 2, r1.r.z0 + 3, Math.max(2, r2.r.x0 - r1.r.x1), 1.4, '#555');
   }
   for (const r of [...F.stairs, ...F.elevs]) {
-    const w = Math.min(r.x1 - r.x0, r.z1 - r.z0) * 1.0, h = w * 0.5, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, y = 0.12;
-    items.push({ pw: 256, ph: 128, n: [0, 1, 0], corners: [[cx - w / 2, y, cz + h / 2], [cx + w / 2, y, cz + h / 2], [cx + w / 2, y, cz - h / 2], [cx - w / 2, y, cz - h / 2]],
-      draw: (g, pw, ph) => { const t = r.kind === '계단' ? '계단' : 'E'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${t === 'E' ? 90 : 62}px ${FONT}`; g.lineWidth = 10; g.strokeStyle = '#fff'; g.strokeText(t, pw / 2, ph / 2); g.fillStyle = r.kind === '계단' ? '#2f7a41' : '#2b5fa8'; g.fillText(t, pw / 2, ph / 2); } });
+    const isStair = r.kind === '계단';
+    const w = Math.max(isStair ? 2.0 : 3.2, Math.min(r.x1 - r.x0, r.z1 - r.z0) * 1.0), h = w * 0.45, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, y = 0.12;
+    items.push({ pw: 256, ph: 116, n: [0, 1, 0], corners: [[cx - w / 2, y, cz + h / 2], [cx + w / 2, y, cz + h / 2], [cx + w / 2, y, cz - h / 2], [cx - w / 2, y, cz - h / 2]],
+      draw: (g, pw, ph) => { const t = isStair ? '계단' : '엘리베이터'; const ft = fitText(g, t, pw - 16, ph - 12, '900', isStair ? 66 : 48); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${ft.px}px ${FONT}`; g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.strokeText(t, pw / 2, ph / 2); g.fillStyle = isStair ? '#2f7a41' : '#2b5fa8'; g.fillText(t, pw / 2, ph / 2); } });
   }
   atlasMesh(items, 512, 256, 4, 8, { transparent: true }).forEach(m => grp.add(m));
   return grp;
@@ -990,7 +1082,13 @@ function buildGrounds() {
       const [mx, mz] = polyCenter(p.polygon); labelSprite(p.name.replace(/\(.*\)/, ''), p.confidence, 12, mx, 4, mz);
       p._cars = true;
       for (const zr of [16, 24]) for (let xs = 86; xs < 124; xs += 3.1) { const a = [xs, zr], b = [xs + 1.6, zr + 4.6]; if (inPoly(p.polygon, a[0], a[1]) && inPoly(p.polygon, b[0], b[1])) { G.stripLine([a, b], 0.12, -0.02, C('#fff')); if (rndG() < 0.55) addCar(G, xs + 1.5, zr + 2.4, 0.33, ['#c9d1d8', '#2b3a55', '#a33a3a', '#f2f2f2', '#5a6a5a', '#e6c04a'][Math.floor(rndG() * 6)]); } }
-      { const px = 84.5, pz = 31; G.box(px - 0.06, 0, pz - 0.06, px + 0.06, 3.2, pz + 0.06, C('#777')); G.rbox(px, 2.2, pz, 1.2, 1.2, 0.08, 0, C('#1f5fbf')); G.rbox(px, 2.28, pz + 0.05, 0.3, 0.95, 0.04, 0, C('#fff')); G.rbox(px + 0.18, 2.78, pz + 0.05, 0.5, 0.25, 0.04, 0, C('#fff')); G.rbox(px + 0.3, 2.45, pz + 0.05, 0.25, 0.4, 0.04, 0, C('#fff')); G.rbox(px + 0.18, 2.2, pz + 0.05, 0.5, 0.2, 0.04, 0, C('#fff')); G.rbox(px - 0.18, 2.28, pz + 0.05, 0.2, 0.95, 0.04, 0, C('#fff')); }
+      { const px = 84.5, pz = 31; G.box(px - 0.06, 0, pz - 0.06, px + 0.06, 3.2, pz + 0.06, C('#777')); G.rbox(px, 2.2, pz, 1.2, 1.2, 0.08, 0, C('#1f5fbf'));
+        const pc = document.createElement('canvas'); pc.width = 128; pc.height = 128; const pg = pc.getContext('2d');
+        pg.fillStyle = '#1f5fbf'; pg.fillRect(0, 0, 128, 128); pg.strokeStyle = '#fff'; pg.lineWidth = 8; pg.strokeRect(8, 8, 112, 112);
+        pg.fillStyle = '#fff'; pg.textAlign = 'center'; pg.textBaseline = 'middle'; pg.font = `900 50px ${FONT}`; pg.fillText('주차', 64, 66);
+        const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace;
+        const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.16), new THREE.MeshBasicMaterial({ map: pt, side: THREE.DoubleSide }));
+        pm.position.set(px, 2.8, pz + 0.05); env.add(pm); }
     } else if (p.rect) {
       const [x, z, w, d] = p.rect; G.polyFlat([[x, z], [x + w, z], [x + w, z + d], [x, z + d]], -0.03, C('#7b7e86'));
       const n = p.slots || 6, rows = (Math.min(w, d) > 8) ? 2 : 1, long = Math.max(w, d), alongZ = d >= w, per = Math.ceil(n / rows), step = long / per;
@@ -1275,7 +1373,7 @@ const unsay = () => { clearTimeout(sayTimer); $('say').classList.remove('show');
 
 /* ================= 모드 전환 ================= */
 function setMode(m) {
-  mode.m = m; document.body.dataset.mode = m; document.body.classList.remove('finding'); unsay(); walk.on = false; $('arrow').classList.remove('show'); $('hintTxt').classList.remove('show');
+  mode.m = m; document.body.dataset.mode = m; document.body.classList.remove('finding'); unsay(); walk.on = false; $('arrow').classList.remove('show'); $('hintTxt').classList.remove('show'); if ($('planPop')) $('planPop').classList.remove('show');
   guides.forEach(s => s.visible = false); hl.visible = false;
   if (m === 'start' || m === 'outside' || m === 'select' || m === 'find') {
     applyVis(VIS_ALL); orbit.enabled = (m === 'outside'); orbit.autoRotate = !REDUCED; orbit.autoRotateSpeed = 0.8;
@@ -1284,7 +1382,7 @@ function setMode(m) {
   }
 }
 function showDoll(k) {
-  mode.m = 'doll'; document.body.dataset.mode = 'doll'; document.body.classList.remove('finding'); unsay(); walk.on = false; hl.visible = false; dollSel = null;
+  mode.m = 'doll'; document.body.dataset.mode = 'doll'; document.body.classList.remove('finding'); unsay(); walk.on = false; hl.visible = false; dollSel = null; if ($('planPop')) $('planPop').classList.remove('show');
   applyVis({ top: k, low: true, roof: false, labels: true, signs: false, env: false });
   orbit.enabled = true; orbit.autoRotate = false; orbit.minDistance = 30; orbit.maxDistance = 150; orbit.minPolarAngle = 0.15; orbit.maxPolarAngle = 1.15; orbit.minAzimuthAngle = -0.9; orbit.maxAzimuthAngle = 0.9;
   camera.near = 0.3; camera.updateProjectionMatrix(); const asp = innerWidth / innerHeight, dd = Math.min(240, 80 * Math.max(1, 1.1 / asp)); orbit.maxDistance = Math.max(150, dd * 1.25); setCam(CX, floors[k].y, CZ + 2, dd, 0.62, 0);
@@ -1307,7 +1405,7 @@ function pickAt(F, x, z, s) {
   const R = roomAt(F, x, z); const sel = R ? R.r : (s === 2 ? F.courtR : null);
   if (R) { const en = INDEX.find(x => x.R === R); }
   if (R && !R.name) { say(`여기는 ${F.label}에 있는 작은 칸이에요.`, 0); }
-  else if (R) { say(`여기는 ${iea(R.name)}. ${F.level < 1 ? '지하' : F.level + '층'}에 있어요.` + (R.area ? ` 넓이는 ${R.area}㎡예요.` : '') + (R.desc ? ' ' + R.desc : ''), 0); }
+  else if (R) { say(`여기는 ${iea(R.name)}. ${F.level < 1 ? '지하' : F.level + '층'}에 있어요.` + (R.area ? ` 넓이는 ${R.area}제곱미터예요.` : '') + (R.desc ? ' ' + R.desc : ''), 0); }
   else if (s === 2) say('여기는 중정이에요. 건물로 둘러싸인 마당이에요. 1층에 있어요.', 0);
   else say(`여기는 ${F.level}층 복도예요.`, 0);
   if (R) { const en = INDEX.find(x => x.R === R); if (en) { $('sayGo').style.display = ''; $('sayGo').onclick = () => { audio(); focusEntry(en); }; const m = MEMOS[R.id]; if (m) $('sayTxt').textContent += ' 담당: ' + m; } }
@@ -1392,15 +1490,42 @@ function tourBegin() {
 }
 let ROUTE_PREF = 'short';
 function planRoute(fi, x, z, tfi, tx, tz) {
-  const steps = []; let cf = fi, cx = x, cz = z;
   const pick = F => { const all = links(F), pr = ROUTE_PREF === 'elev' ? all.filter(L => L.kind === '엘리베이터') : ROUTE_PREF === 'stairs' ? all.filter(L => L.kind === '계단') : all; return pr.length ? pr : all; };
+  if (fi === tfi) {
+    const p = findPath(floors[fi], x, z, tx, tz);
+    return p ? [{ fi, pts: p }] : null;
+  }
+  // 출발층과 도착층을 직통으로 잇는 최적의 계단/엘리베이터 쌍 찾기 (총 이동 거리 최소)
+  const F1 = floors[fi], F2 = floors[tfi];
+  let best = null;
+  for (const L1 of pick(F1)) {
+    const c1 = rc(L1);
+    const same2 = links(F2).filter(L2 => L2.kind === L1.kind);
+    let L2 = null, bd = 1e9;
+    for (const cand of same2) { const c2 = rc(cand), d = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]); if (d < bd) { bd = d; L2 = cand; } }
+    if (!L2 || bd > 10) continue;
+    const p1 = findPath(F1, x, z, c1[0], c1[1]); if (!p1) continue;
+    const c2 = rc(L2), land = nearestWalk(F2, c2[0], c2[1]); if (!land) continue;
+    const p2 = findPath(F2, land[0], land[1], tx, tz); if (!p2) continue;
+    const tot = plen(p1) + plen(p2);
+    if (!best || tot < best.tot) best = { tot, p1, p2, L1, L2, c1, c2, land };
+  }
+  if (best) {
+    return [
+      { fi, pts: best.p1 },
+      { change: tfi, from: fi, kind: best.L1.kind, lx: best.c1[0], lz: best.c1[1], x: best.land[0], z: best.land[1], tx: best.c2[0], tz: best.c2[1], Lfrom: best.L1, Lto: best.L2 },
+      { fi: tfi, pts: best.p2 }
+    ];
+  }
+  // 폴백: 층별 순차 이동
+  const steps = []; let cf = fi, cx = x, cz = z;
   while (cf !== tfi) {
-    const dir = tfi > cf ? 1 : -1, F = floors[cf], T = floors[cf + dir]; let best = null;
-    for (const L of pick(F)) { const c = rc(L), p = findPath(F, cx, cz, c[0], c[1]); if (!p) continue; const len = plen(p); if (!best || len < best.len) best = { len, p, L }; }
-    if (!best) return null; steps.push({ fi: cf, pts: best.p });
-    const c0 = rc(best.L); let lb = null; const same = links(T).filter(L2 => L2.kind === best.L.kind); for (const L2 of (same.length ? same : links(T))) { const c = rc(L2), d = Math.hypot(c[0] - c0[0], c[1] - c0[1]); if (!lb || d < lb.d) lb = { d, c, L2 }; }
+    const dir = tfi > cf ? 1 : -1, F = floors[cf], T = floors[cf + dir]; let b2 = null;
+    for (const L of pick(F)) { const c = rc(L), p = findPath(F, cx, cz, c[0], c[1]); if (!p) continue; const len = plen(p); if (!b2 || len < b2.len) b2 = { len, p, L }; }
+    if (!b2) return null; steps.push({ fi: cf, pts: b2.p });
+    const c0 = rc(b2.L); let lb = null; const same = links(T).filter(L2 => L2.kind === b2.L.kind); for (const L2 of (same.length ? same : links(T))) { const c = rc(L2), d = Math.hypot(c[0] - c0[0], c[1] - c0[1]); if (!lb || d < lb.d) lb = { d, c, L2 }; }
     const land = nearestWalk(T, lb.c[0], lb.c[1]); if (!land) return null;
-    steps.push({ change: cf + dir, x: land[0], z: land[1], kind: best.L.kind, from: cf, lx: c0[0], lz: c0[1] }); cf += dir; cx = land[0]; cz = land[1];
+    steps.push({ change: cf + dir, x: land[0], z: land[1], tx: lb.c[0], tz: lb.c[1], kind: b2.L.kind, from: cf, lx: c0[0], lz: c0[1], Lfrom: b2.L, Lto: lb.L2 }); cf += dir; cx = land[0]; cz = land[1];
   }
   const p = findPath(floors[cf], cx, cz, tx, tz); if (!p) return null; steps.push({ fi: cf, pts: p }); return steps;
 }
@@ -1424,7 +1549,7 @@ function tourUpdate(dt) {
   if (!tour.playing) return;
   if (tour.phase === 'moving') {
     const st = tour.steps[tour.si];
-    if (st.change !== undefined) { if (changeFloor(st.change > walk.fi ? 1 : -1, true)) { tour.si++; tour.pi = 1; } return; }
+    if (st.change !== undefined) { if (changeFloor(st.change - walk.fi, true)) { tour.si++; tour.pi = 1; } return; }
     const done = followPath(st.pts, dt, 2.3 * S.speed);
     if (done) {
       tour.si++; tour.pi = 1;
@@ -1616,8 +1741,8 @@ const _rb = rebuildExtras; const rebuildExtras2 = () => { clearExtraLabels(); _r
       (GR.busBay || []).forEach(b => poly([[b.rect[0], b.rect[1]], [b.rect[0] + b.rect[2], b.rect[1]], [b.rect[0] + b.rect[2], b.rect[1] + b.rect[3]], [b.rect[0], b.rect[1] + b.rect[3]]], '#f3dc7a'));
       (GR.roadsAround || []).forEach(r => { g.beginPath(); r.points.forEach((p, i) => i ? g.lineTo(px(p[0]), pz(p[1])) : g.moveTo(px(p[0]), pz(p[1]))); g.lineWidth = r.width * sc; g.strokeStyle = '#8aa896'; g.stroke(); }); }
     poly([[BB.x0, BB.z0], [BB.x1, BB.z0], [BB.x1, BB.z1], [BB.x0, BB.z1]], '#f0cf9a'); const c = floors[0].court; if (c) poly([[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]], '#d6ede0');
-    g.fillStyle = '#5b4630'; g.font = '700 20px sans-serif'; g.textAlign = 'center'; g.fillText('학교 건물', px(CX), pz(CZ) + 6);
-    S.extras.forEach((e, i) => { const T = EXTRA_TYPES[e.type]; g.fillStyle = T.c; g.globalAlpha = 0.9; g.fillRect(px(e.x - T.w / 2), pz(e.z - T.d / 2), T.w * sc, T.d * sc); g.globalAlpha = 1; g.lineWidth = i === sel ? 5 : 2; g.strokeStyle = i === sel ? '#f08a24' : '#4a2f14'; g.strokeRect(px(e.x - T.w / 2), pz(e.z - T.d / 2), T.w * sc, T.d * sc); g.fillStyle = '#2b1a08'; g.font = '700 18px sans-serif'; g.fillText(e.type, px(e.x), pz(e.z) + 6); });
+    g.fillStyle = '#5b4630'; g.font = `700 20px ${FONT}`; g.textAlign = 'center'; g.fillText('학교 건물', px(CX), pz(CZ) + 6);
+    S.extras.forEach((e, i) => { const T = EXTRA_TYPES[e.type]; g.fillStyle = T.c; g.globalAlpha = 0.9; g.fillRect(px(e.x - T.w / 2), pz(e.z - T.d / 2), T.w * sc, T.d * sc); g.globalAlpha = 1; g.lineWidth = i === sel ? 5 : 2; g.strokeStyle = i === sel ? '#f08a24' : '#4a2f14'; g.strokeRect(px(e.x - T.w / 2), pz(e.z - T.d / 2), T.w * sc, T.d * sc); g.fillStyle = '#2b1a08'; g.font = `700 18px ${FONT}`; g.fillText(e.type, px(e.x), pz(e.z) + 6); });
   }
   const pos = ev => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * (X1 - X0) + X0, (ev.clientY - r.top) / r.height * (Z1 - Z0) + Z0]; };
   cv.addEventListener('pointerdown', ev => { const [x, z] = pos(ev); sel = -1; for (let i = S.extras.length - 1; i >= 0; i--) { const e = S.extras[i], T = EXTRA_TYPES[e.type]; if (Math.abs(x - e.x) <= T.w / 2 && Math.abs(z - e.z) <= T.d / 2) { sel = i; drag = [x - e.x, z - e.z]; cv.setPointerCapture(ev.pointerId); break; } } draw(); });
@@ -1634,7 +1759,17 @@ updSndIcon();
 /* ================= 시작 ================= */
 setMode('start');
 const clock = new THREE.Clock();
-function frame() { const dt = Math.min(0.05, clock.getDelta()); update(dt); scaleLabels(); renderer.render(scene, camera); if (!MANUAL) requestAnimationFrame(frame); }
+let lastPlanFrame = 0;
+function frame() {
+  const dt = Math.min(0.05, clock.getDelta());
+  if (mode.m === 'plan') {
+    const now = performance.now();
+    if (!REDUCED && now - lastPlanFrame > 45) { lastPlanFrame = now; drawPlan(now); }
+  } else {
+    update(dt); scaleLabels(); renderer.render(scene, camera);
+  }
+  if (!MANUAL) requestAnimationFrame(frame);
+}
 if (!MANUAL) requestAnimationFrame(frame);
 
 window.__school = {
@@ -1654,6 +1789,7 @@ const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const cho = s => [...s].map(c => { const k = c.charCodeAt(0) - 44032; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join('');
 const norm = s => (s || '').replace(/[\s·,()]/g, '').toLowerCase();
 const ALIAS = {
+  '중앙현관': ['현관', '입구', '정문', '로비', '출입구', '중앙'], '등교 현관 (앞마당)': ['등교현관', '앞마당', '정문', '통학버스', '버스', '입구', '출입구', '주차장'],
   '보건실': ['양호실', '양호', '보건', '보건교사', '보건선생님'], '안내실': ['수위실', '경비실', '수위', '경비', '안내', '민원실', '당직실'],
   '행정실': ['행정', '행정실장', '행정실무사', '행정직', '서무', '교무행정사', '교무행정'], '교장실': ['교장', '교장선생님'], '교무실': ['교감', '교감선생님', '교무', '교무부장'],
   '도서관': ['도서실', '사서', '사서선생님', '독서'], '식당(지하)': ['급식실', '식당', '영양사', '영양교사', '조리사', '조리실무사', '영양'], '통학버스운전원실': ['통학버스', '버스', '운전원', '통학버스실무사', '버스실무사'],
@@ -1690,7 +1826,8 @@ function buildIndex() {
   }
   const P = PILOTIS.map((p, k) => ({ id: 'pil' + k, R: null, fi: 0, name: p.name, raw: p.name, kind: '장소', group: '지원·시설', desc: k ? '중정 북서쪽 · 자전거 보관' : '중정 동쪽 · 앞마당으로 이어지는 통로', r: { x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1 }, place: true }));
   INDEX.push(...P);
-  const ce = ENTRANCES.find(e => e.name === '중앙현관'); if (ce) { const F = floors[0], c = F.court; INDEX.push({ id: 'ent', R: null, fi: 0, name: '현관', raw: '현관', kind: '장소', group: '지원·시설', desc: '소회의실과 행정실 사이 · 중정으로 바로 이어져요', r: { x0: ce.door[0] - 2, x1: ce.door[0] + 2, z0: c.z1, z1: c.z1 + 6 }, place: true, ent: true }); }
+  const ce = ENTRANCES.find(e => e.name === '중앙현관'); if (ce) { const F = floors[0], c = F.court; INDEX.push({ id: 'ent', R: null, fi: 0, name: '중앙현관', raw: '중앙현관', kind: '출입구', group: '지원·시설', desc: '소회의실과 행정실 사이 · 중정으로 바로 이어져요', r: { x0: ce.door[0] - 2, x1: ce.door[0] + 2, z0: c.z1, z1: c.z1 + 5 }, place: true, ent: true, pt: [ce.door[0], (c ? c.z1 : ce.door[1]) + 1.6] }); }
+  const fe = ENTRANCES.find(e => /등교 현관|정문 쪽 현관/.test(e.name)); if (fe) { INDEX.push({ id: 'ent_front', R: null, fi: 0, name: '등교 현관 (앞마당)', raw: '등교 현관 (앞마당)', kind: '출입구', group: '지원·시설', desc: '앞마당 주차장·통학버스 쪽 출입구 · 안내실 가까이', r: { x0: fe.door[0] - 3, x1: fe.door[0], z0: fe.door[1] - 2, z1: fe.door[1] + 2 }, place: true, ent: true, pt: [fe.spawn[0], fe.spawn[1]] }); }
 }
 buildIndex();
 const aliasOf = e => ALIAS[e.raw] || ALIAS[e.raw.replace(/\s/g, '')] || [];
@@ -1721,26 +1858,130 @@ function searchRooms(toks) {
 }
 const recent = () => (S.recent || []);
 function pushRecent(t) { t = t.trim(); if (!t) return; S.recent = [t, ...recent().filter(x => x !== t)].slice(0, 6); save(); }
-/* ---- 출발점 ---- */
-const FIND = { sel: null, startId: 'ent' };
+/* ---- 네이버 길찾기형 출발 · 도착 상태 ---- */
+const FIND = { sel: null, startId: 'ent', field: 'dest', returnToPlan: false, by: 'floor' };
+function startEntry() { return INDEX.find(x => x.id === FIND.startId) || INDEX.find(x => x.id === 'ent') || INDEX[0]; }
+function shortPlace(e) { return e ? `${e.name} (${fLabel(floors[e.fi])})` : ''; }
 function entryTarget(e) {
+  if (e.pt) { const p = nearestWalk(floors[e.fi], e.pt[0], e.pt[1]) || e.pt; return { fi: e.fi, x: p[0], z: p[1], look: e.pt }; }
   if (e.R && e.R.door) { const t = stopTarget({ type: 'room', room: e.R }); return t; }
   const c = [(e.r.x0 + e.r.x1) / 2, (e.r.z0 + e.r.z1) / 2], p = nearestWalk(floors[e.fi], c[0], c[1]) || c; return { fi: e.fi, x: p[0], z: p[1], look: c };
 }
 function startPos() {
-  if (FIND.startId !== 'ent') { const e = INDEX.find(x => x.id === FIND.startId); if (e) { const t = entryTarget(e); return { fi: t.fi, x: t.x, z: t.z, yaw: 0 }; } }
-  const ce = ENTRANCES.find(e => e.name === '중앙현관') || ENT, c = floors[0].court;
+  const e = startEntry();
+  if (e && e.id !== 'ent') { const t = entryTarget(e); return { fi: t.fi, x: t.x, z: t.z, yaw: 0 }; }
+  const ce = ENTRANCES.find(x => x.name === '중앙현관') || ENT, c = floors[0].court;
   const p = nearestWalk(floors[0], ce.door[0], (c ? c.z1 : ce.door[1]) + 1.6) || [ce.door[0], ce.door[1] + 1.6]; return { fi: 0, x: p[0], z: p[1], yaw: 0 };
 }
-function fillStartSel() {
-  const sel = $('startSel'); const keep = FIND.startId; sel.innerHTML = '<option value="ent">현관(중정 쪽 입구)</option>';
-  for (const F of floors) { const g = document.createElement('optgroup'); g.label = fLabel(F); INDEX.filter(e => e.fi === F.i && e.R && e.R.name && e.kind !== '화장실').forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.name; g.appendChild(o); }); sel.appendChild(g); }
-  sel.value = keep; sel.onchange = () => { FIND.startId = sel.value; if (FIND.sel) showRoute(); };
+function syncHomeCard() {
+  const st = startEntry(), de = FIND.sel;
+  if ($('homeStartBtn')) $('homeStartBtn').textContent = st ? shortPlace(st) : '출발 장소 고르기';
+  if ($('homeDestBtn')) {
+    $('homeDestBtn').textContent = de ? shortPlace(de) : '도착할 방·담당자 검색 (예: 보건실, ㅂㄱㅅ, 교감)';
+    $('homeDestBtn').classList.toggle('ph', !de);
+  }
+  const qbox = $('homeQuick');
+  if (qbox) {
+    qbox.innerHTML = '<span class="nvQuickLabel">자주 찾는 곳</span>';
+    ['교무실', '행정실', '보건실', '교장실', '도서관', '강당', '안내실'].forEach(nm => {
+      const en = INDEX.find(x => x.raw === nm || x.name === nm);
+      if (!en) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'rc'; b.textContent = nm;
+      b.onclick = () => { audio(); pushRecent(nm); focusEntry(en); };
+      qbox.appendChild(b);
+    });
+  }
+}
+function syncFindInputs() {
+  const st = startEntry(), de = FIND.sel;
+  $('nvStartRow').classList.toggle('activeStart', FIND.field === 'start');
+  $('nvDestRow').classList.toggle('activeDest', FIND.field === 'dest');
+  $('fHint').textContent = FIND.field === 'start'
+    ? '출발 장소를 검색하거나 아래에서 골라 주세요'
+    : '도착 장소·담당자를 검색하거나 아래에서 골라 주세요';
+  $('btnFindGo').disabled = !(st && de);
+  $('clrStart').style.display = $('qStart').value ? '' : 'none';
+  $('clrDest').style.display = $('qDest').value ? '' : 'none';
+}
+function swapStartDest() {
+  audio();
+  const st = startEntry(), de = FIND.sel;
+  if (!st || !de || de.noRoom) {
+    if (mode.m === 'find') {
+      const a = $('qStart').value, b = $('qDest').value;
+      $('qStart').value = b; $('qDest').value = a;
+      syncFindInputs(); renderBody();
+    }
+    return;
+  }
+  const newStartId = de.id;
+  const newDest = st;
+  FIND.startId = newStartId;
+  FIND.sel = newDest;
+  syncHomeCard();
+  if (mode.m === 'find') {
+    $('qStart').value = newStartId ? (INDEX.find(x => x.id === newStartId) || de).name : '';
+    $('qDest').value = newDest ? newDest.name : '';
+    syncFindInputs(); renderBody();
+  } else if (mode.m === 'plan') {
+    buildGuide(); PL.stack = canStack(); renderStep(); planFloor(PL.guide && PL.guide.instr.length ? PL.guide.instr[0].fi : startPos().fi);
+    setTimeout(() => { fitView(); drawPlan(); }, 0);
+  } else if (mode.m === 'doll') {
+    focus3D(FIND.sel, FIND.sel.fi);
+  }
+}
+function pickForField(e) {
+  audio();
+  if (e.noRoom) return;
+  if (FIND.field === 'start') {
+    FIND.startId = e.id;
+    if (e.id !== 'ent') { S.recentStart = [e.id, ...(S.recentStart || []).filter(x => x !== e.id)].slice(0, 5); save(); }
+    $('qStart').value = e.name;
+    syncHomeCard();
+    if (FIND.returnToPlan && FIND.sel) {
+      FIND.returnToPlan = false;
+      openPlan(FIND.sel);
+      return;
+    }
+    FIND.field = 'dest';
+    syncFindInputs();
+    renderBody();
+    $('qDest').focus();
+  } else {
+    pushRecent(e.raw || e.name);
+    FIND.sel = e;
+    FIND.returnToPlan = false;
+    $('qDest').value = e.name;
+    syncHomeCard();
+    focusEntry(e);
+  }
 }
 /* ---- 화면: 목록 ---- */
-const resBtn = e => { const b = document.createElement('button'); b.className = 'res'; if (e.noRoom) b.disabled = true; b.innerHTML = `<span class="fl">${fLabel(floors[e.fi])}</span><span><span class="nm">${e.name}</span>${e.check ? ' <span class="chk">확인 필요</span>' : ''}<br><span class="ds">${e.desc}${e.memo ? ' · 담당: ' + e.memo : ''}</span></span>`; b.onclick = () => { audio(); pushRecent(e.raw || e.name); focusEntry(e); }; return b; };
+const resBtn = (e, forStart) => {
+  const b = document.createElement('button'); b.type = 'button';
+  b.className = 'res' + (forStart ? ' forStart' : '');
+  if (e.noRoom) b.disabled = true;
+  b.innerHTML = `<span class="fl">${fLabel(floors[e.fi])}</span><span><span class="nm">${e.name}</span>${e.check ? ' <span class="chk">확인 필요</span>' : ''}<br><span class="ds">${e.desc}${e.memo ? ' · 담당: ' + e.memo : ''}</span></span>`;
+  b.onclick = () => pickForField(e);
+  return b;
+};
 function renderRecent() {
-  for (const id of ['recent', 'recentStart']) { const box = $(id); box.innerHTML = ''; recent().forEach(t => { const b = document.createElement('button'); b.className = 'rc'; b.textContent = t; b.onclick = () => { openFind(); $('q').value = t; renderBody(); }; box.appendChild(b); }); }
+  for (const id of ['recent', 'recentStart']) {
+    const box = $(id); if (!box) continue; box.innerHTML = '';
+    const list = recent();
+    if (id === 'recentStart' && list.length) {
+      const lb = document.createElement('span'); lb.className = 'nvQuickLabel'; lb.textContent = '최근 검색'; box.appendChild(lb);
+    }
+    list.forEach(t => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'rc'; b.textContent = t;
+      b.onclick = () => {
+        if (mode.m !== 'find') openFind('dest', false);
+        const inp = FIND.field === 'start' ? $('qStart') : $('qDest');
+        inp.value = t; syncFindInputs(); renderBody();
+      };
+      box.appendChild(b);
+    });
+  }
 }
 function nearestKind(kindRe) {
   const st = startPos(), cands = INDEX.filter(e => kindRe.test(e.kind)); let best = null;
@@ -1748,22 +1989,92 @@ function nearestKind(kindRe) {
   return best && best.e;
 }
 function renderBody() {
-  const body = $('fBody'), q = $('q').value; body.innerHTML = '';
-  if (q.trim()) { const r = search(q); if (!r.length) { const d = document.createElement('div'); d.className = 'chip'; d.textContent = '찾는 방이 없어요. 다른 말로 써 보세요 (예: 보건실, ㅂㄱㅅ, 교감).'; body.appendChild(d); } r.slice(0, 40).forEach(e => body.appendChild(resBtn(e))); return; }
-  const row = document.createElement('div'); row.className = 'tabs';
-  for (const [label, re] of [['가까운 화장실', /^화장실$/], ['엘리베이터', /^엘리베이터$/], ['계단', /^계단$/]]) { const b = document.createElement('button'); b.className = 'btn light qbtn'; b.textContent = label; b.onclick = () => { audio(); const e = nearestKind(re); if (e) focusEntry(e); }; row.appendChild(b); }
-  body.appendChild(row);
-  const mk = (title, items, open) => { const d = document.createElement('details'); if (open) d.open = true; const s = document.createElement('summary'); s.textContent = title; d.appendChild(s); items.forEach(e => d.appendChild(resBtn(e))); body.appendChild(d); };
+  const body = $('fBody'), isStart = FIND.field === 'start';
+  const rawVal = (isStart ? $('qStart').value : $('qDest').value).trim();
+  const curName = isStart ? (startEntry() ? startEntry().name : '') : (FIND.sel ? FIND.sel.name : '');
+  const isTyping = rawVal && rawVal !== curName;
+  body.innerHTML = '';
+  if (isTyping) {
+    const r = search(rawVal);
+    if (!r.length) {
+      const d = document.createElement('div'); d.className = 'chip';
+      d.textContent = '찾는 장소가 없어요. 다른 말로 써 보세요 (예: 중앙현관, 보건실, ㅂㄱㅅ, 교감).';
+      body.appendChild(d);
+    }
+    r.slice(0, 40).forEach(e => body.appendChild(resBtn(e, isStart)));
+    return;
+  }
+  if (isStart) {
+    const qwrap = document.createElement('div'); qwrap.className = 'nvQuick';
+    qwrap.innerHTML = '<span class="nvQuickLabel">주요 출발 장소</span>';
+    ['ent', 'ent_front', 'r1_14', 'court', 'r1_18', 'r1_23'].forEach(id => {
+      const en = INDEX.find(x => x.id === id); if (!en) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'rc stChip'; b.textContent = en.name;
+      b.onclick = () => pickForField(en);
+      qwrap.appendChild(b);
+    });
+    body.appendChild(qwrap);
+    if ((S.recentStart || []).length) {
+      const rwrap = document.createElement('div'); rwrap.className = 'nvQuick';
+      rwrap.innerHTML = '<span class="nvQuickLabel">최근 출발지</span>';
+      S.recentStart.forEach(id => {
+        const en = INDEX.find(x => x.id === id); if (!en) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'rc'; b.textContent = `${en.name} (${fLabel(floors[en.fi])})`;
+        b.onclick = () => pickForField(en);
+        rwrap.appendChild(b);
+      });
+      body.appendChild(rwrap);
+    }
+  } else {
+    const row = document.createElement('div'); row.className = 'tabs';
+    for (const [label, re] of [['가까운 화장실', /^화장실$/], ['가까운 엘리베이터', /^엘리베이터$/], ['가까운 계단', /^계단$/]]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn light qbtn'; b.textContent = label;
+      b.onclick = () => { audio(); const e = nearestKind(re); if (e) { FIND.sel = e; focusEntry(e); } };
+      row.appendChild(b);
+    }
+    body.appendChild(row);
+  }
+  const mk = (title, items, open) => {
+    const d = document.createElement('details'); if (open) d.open = true;
+    const s = document.createElement('summary'); s.textContent = title; d.appendChild(s);
+    items.forEach(e => d.appendChild(resBtn(e, isStart))); body.appendChild(d);
+  };
   const named = INDEX.filter(e => e.R || e.link || e.place || e.court);
   const tabs = document.createElement('div'); tabs.className = 'tabs'; const by = FIND.by || 'floor';
-  for (const [k, t] of [['floor', '층별'], ['kind', '종류별']]) { const b = document.createElement('button'); b.className = 'btn qbtn ' + (by === k ? '' : 'light'); b.textContent = t; b.onclick = () => { FIND.by = k; renderBody(); }; tabs.appendChild(b); }
+  for (const [k, t] of [['floor', '층별 보기'], ['kind', '종류별 보기']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn qbtn ' + (by === k ? '' : 'light'); b.textContent = t;
+    b.onclick = () => { FIND.by = k; renderBody(); }; tabs.appendChild(b);
+  }
   body.appendChild(tabs);
-  if (by === 'floor') for (const F of [...floors]) mk(`${fLabel(F)} (${named.filter(e => e.fi === F.i && e.R).length}칸)`, named.filter(e => e.fi === F.i && (e.R || e.place || e.court)).sort((a, b) => a.name.localeCompare(b.name, 'ko')), F.i === 0);
+  if (by === 'floor') for (const F of [...floors]) mk(`${fLabel(F)} (${named.filter(e => e.fi === F.i && e.R).length}칸)`, named.filter(e => e.fi === F.i && (e.R || e.place || e.court)).sort((a, b) => (b.ent ? 1 : 0) - (a.ent ? 1 : 0) || a.name.localeCompare(b.name, 'ko')), F.i === 0);
   else for (const g of ['행정·교무', '특별실', '학급·돌봄교실', '지원·시설', '화장실·계단·엘리베이터']) mk(g, named.filter(e => e.group === g).sort((a, b) => a.fi - b.fi || a.name.localeCompare(b.name, 'ko')), g === '행정·교무');
 }
-function openFind() { audio(); setMode('find'); fillStartSel(); renderRecent(); renderBody(); }
-$('goFind').onclick = openFind; $('q').oninput = renderBody;
-$('q').onkeydown = e => { if (e.key === 'Enter') { const r = search($('q').value); if (r.length) { pushRecent($('q').value); focusEntry(r[0]); } } };
+function openFind(field = 'dest', returnToPlan = false) {
+  audio(); FIND.field = field; FIND.returnToPlan = !!returnToPlan;
+  setMode('find');
+  const st = startEntry();
+  $('qStart').value = st ? st.name : '';
+  $('qDest').value = FIND.sel ? FIND.sel.name : '';
+  syncFindInputs(); renderRecent(); renderBody();
+  setTimeout(() => {
+    const el = field === 'start' ? $('qStart') : $('qDest');
+    el.focus(); if (el.value) el.select();
+  }, 40);
+}
+$('goFind').onclick = () => { if (FIND.sel) openPlan(FIND.sel); else openFind('dest', false); };
+$('homeStartBtn').onclick = () => openFind('start', false);
+$('homeDestBtn').onclick = () => openFind('dest', false);
+$('homeSwap').onclick = swapStartDest;
+$('btnSwap').onclick = swapStartDest;
+$('btnFindGo').onclick = () => { if (FIND.sel) { audio(); openPlan(FIND.sel); } };
+$('qStart').onfocus = () => { FIND.field = 'start'; syncFindInputs(); renderBody(); };
+$('qDest').onfocus = () => { FIND.field = 'dest'; syncFindInputs(); renderBody(); };
+$('qStart').oninput = () => { FIND.field = 'start'; syncFindInputs(); renderBody(); };
+$('qDest').oninput = () => { FIND.field = 'dest'; syncFindInputs(); renderBody(); };
+$('clrStart').onclick = () => { $('qStart').value = ''; FIND.field = 'start'; syncFindInputs(); renderBody(); $('qStart').focus(); };
+$('clrDest').onclick = () => { $('qDest').value = ''; FIND.sel = null; FIND.field = 'dest'; syncHomeCard(); syncFindInputs(); renderBody(); $('qDest').focus(); };
+$('qStart').onkeydown = e => { if (e.key === 'Enter') { const r = search($('qStart').value); if (r.length) pickForField(r[0]); } };
+$('qDest').onkeydown = e => { if (e.key === 'Enter') { const r = search($('qDest').value); if (r.length) pickForField(r[0]); } };
 $('goMission').onclick = () => { audio(); startWalk(3); };
 /* ---- 강조 · 경로선 ---- */
 const routeG = new THREE.Group(); scene.add(routeG);
@@ -1771,15 +2082,31 @@ const routeMat = new THREE.MeshBasicMaterial({ color: 0xff6a00, side: THREE.Doub
 function clearRoute() { while (routeG.children.length) { const m = routeG.children.pop(); m.geometry.dispose(); } }
 let routeSteps = null;
 function showRoute() {
-  clearRoute(); const e = FIND.sel; if (!e) return; const st = startPos(), t = entryTarget(e);
+  clearRoute(); const e = FIND.sel; if (!e) return; const st = startPos(), t = entryTarget(e), stEn = startEntry();
   routeSteps = planRoute(st.fi, st.x, st.z, t.fi, t.x, t.z); if (!routeSteps) { $('fbTxt').textContent = `${fLabel(floors[e.fi])} · ${e.name} — 길을 찾지 못했어요`; return; }
-  const G = new GB(); let floorsTouched = [];
-  for (const s of routeSteps) if (s.pts) { const F = floors[s.fi], pts = [[st.x, st.z], ...s.pts].filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.05); if (s.fi === routeSteps[0].fi) pts[0] = [st.x, st.z]; G.stripLine(s.pts.length > 1 ? s.pts : pts, 0.7, F.y + 0.4, [1, 0.42, 0]); floorsTouched.push(s.fi); }
-  const m = new THREE.Mesh(G.geo(), routeMat); m.renderOrder = 7; routeG.add(m);
-  const dot = (x, z, y, col) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 20), new THREE.MeshBasicMaterial({ color: col })); d.position.set(x, y + 0.5, z); d.renderOrder = 8; routeG.add(d); };
-  dot(st.x, st.z, floors[st.fi].y, 0x3d9b52); dot(t.x, t.z, floors[t.fi].y, 0xe5483c);
+  const G = new GB();
+  for (const s of routeSteps) {
+    if (s.pts) {
+      const F = floors[s.fi], pts = [[st.x, st.z], ...s.pts].filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.05);
+      if (s.fi === routeSteps[0].fi) pts[0] = [st.x, st.z];
+      G.stripLine(s.pts.length > 1 ? s.pts : pts, 0.8, F.y + 0.42, [1, 0.35, 0]);
+    } else if (s.change !== undefined) {
+      const y0 = floors[s.from].y + 0.45, y1 = floors[s.change].y + 0.45, lo = Math.min(y0, y1), hi = Math.max(y0, y1);
+      const sx = s.lx, sz = s.lz, tx = s.tx != null ? s.tx : s.x, tz = s.tz != null ? s.tz : s.z;
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, Math.max(0.5, hi - lo), 16), new THREE.MeshBasicMaterial({ color: 0xff5a00 }));
+      pil.position.set((sx + tx) / 2, (lo + hi) / 2, (sz + tz) / 2); pil.renderOrder = 8; routeG.add(pil);
+    }
+  }
+  if (!G.empty()) { const m = new THREE.Mesh(G.geo(), routeMat); m.renderOrder = 7; routeG.add(m); }
+  const dot = (x, z, y, col) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.35, 20), new THREE.MeshBasicMaterial({ color: col })); d.position.set(x, y + 0.55, z); d.renderOrder = 8; routeG.add(d); };
+  dot(st.x, st.z, floors[st.fi].y, 0x16a34a); dot(t.x, t.z, floors[t.fi].y, 0xdc2626);
+  if (stEn && stEn.r) {
+    const sr = stEn.r;
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(sr.x1 - sr.x0, sr.z1 - sr.z0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.55, depthWrite: false }));
+    sh.position.set((sr.x0 + sr.x1) / 2, floors[stEn.fi].y + 0.44, (sr.z0 + sr.z1) / 2); sh.renderOrder = 6; routeG.add(sh);
+  }
   const multi = routeSteps.some(s => s.change !== undefined);
-  $('fbTxt').textContent = `${fLabel(floors[e.fi])} · ${e.name} — ${e.desc}${multi ? ' · 중간에 층을 옮겨요' : ''}`;
+  $('fbTxt').textContent = `${fLabel(floors[st.fi])} ${stEn ? stEn.name : '출발'} → ${fLabel(floors[e.fi])} ${e.name}${multi ? ' · 층 간 연결 경로' : ''}`;
 }
 function focusEntry(e) {
   FIND.sel = e; showDoll(e.fi); document.body.classList.add('finding'); $('dollChip').textContent = `${fLabel(floors[e.fi])} · ${e.name}`;
@@ -1793,8 +2120,8 @@ $('fbWalk').onclick = () => {
   walk.pendingStart = st; startWalk(1);
   $('fbBack').blur();
 };
-const oldHome = goHome; $('btnHome').onclick = () => { FIND.sel = null; clearRoute(); hl.visible = false; document.body.classList.remove('finding'); oldHome(); };
-renderRecent();
+const oldHome = goHome; $('btnHome').onclick = () => { FIND.sel = null; clearRoute(); hl.visible = false; document.body.classList.remove('finding'); $('planPop').classList.remove('show'); syncHomeCard(); oldHome(); };
+renderRecent(); syncHomeCard();
 Object.assign(window.__school, { search: q => search(q).map(e => `${fLabel(floors[e.fi])} ${e.name}`), focus: (q, k = 0) => { const r = search(q); if (r[k]) focusEntry(r[k]); return !!r[k]; }, openFind, INDEX });
 
 /* ---- 교직원 명단 · 방 이름/메모 (이 기기의 localStorage에만 저장) ---- */
@@ -1808,9 +2135,10 @@ function parseRoster(text) {
 }
 const showM = (id, on) => $(id).classList.toggle('show', on);
 function rsInfo() { $('rsInfo').textContent = ROSTER.length ? `이 기기에 ${ROSTER.length}명 저장돼 있어요.` : '저장된 명단이 없어요.'; }
-$('setRoster').onclick = () => { showM('modal', false); showM('rsModal', true); $('rsText').value = ''; rsInfo(); };
+$('setRoster').onclick = () => { showM('modal', false); showM('rsModal', true); $('rsText').value = ''; $('rsFile').value = ''; $('rsFileName').textContent = '고른 파일 없음'; rsInfo(); };
 $('rsClose').onclick = () => showM('rsModal', false);
-$('rsFile').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $('rsText').value = r.result; }; r.readAsText(f); };
+$('rsFileBtn').onclick = () => $('rsFile').click();
+$('rsFile').onchange = e => { const f = e.target.files[0]; if (!f) { $('rsFileName').textContent = '고른 파일 없음'; return; } $('rsFileName').textContent = f.name; const r = new FileReader(); r.onload = () => { $('rsText').value = r.result; }; r.readAsText(f); };
 $('rsSave').onclick = () => { const list = parseRoster($('rsText').value); if (!list.length) { $('rsInfo').textContent = '읽을 수 있는 줄이 없어요.'; return; } ROSTER = list; try { localStorage.setItem('jm_roster_v1', JSON.stringify(list)); } catch (e) {} $('rsText').value = ''; rsInfo(); if (mode.m === 'find') renderBody(); };
 $('rsClear').onclick = () => { ROSTER = []; try { localStorage.removeItem('jm_roster_v1'); } catch (e) {} $('rsText').value = ''; rsInfo(); if (mode.m === 'find') renderBody(); };
 $('setRooms').onclick = () => {
@@ -1829,77 +2157,341 @@ $('rmSave').onclick = () => {
 $('rmReset').onclick = () => { try { localStorage.removeItem('jm_names_v1'); localStorage.removeItem('jm_memos_v1'); } catch (e) {} location.reload(); };
 
 
-/* ================= 평면지도 · 길 안내 · 미니맵 ================= */
-const PL = { fi: 0, scale: 6, cx: 0, cz: 0, si: 0, guide: null, user: false };
+/* ================= 평면지도 · 다층 연결 내비게이션 · 미니맵 ================= */
+const STACK_GAP = 14;
+const PL = { fi: 0, stack: false, scale: 6, cx: 0, cz: 0, si: 0, guide: null, user: false };
 const planCv = $('planCv'), pctx = planCv.getContext('2d'), miniCv = $('mini'), mctx = miniCv.getContext('2d');
 const cssRGB = c => `rgb(${Math.round(Math.min(1, c[0]) * 255)},${Math.round(Math.min(1, c[1]) * 255)},${Math.round(Math.min(1, c[2]) * 255)})`;
 const dirWord = (h, v) => { const hl_ = Math.hypot(h[0], h[1]) || 1, vl = Math.hypot(v[0], v[1]) || 1, cr = (h[0] * v[1] - h[1] * v[0]) / (hl_ * vl), dt = (h[0] * v[0] + h[1] * v[1]) / (hl_ * vl); return Math.abs(cr) < 0.35 ? (dt > 0 ? '앞쪽' : '뒤쪽') : cr > 0 ? '오른쪽' : '왼쪽'; };
+function canStack() { return !!(PL.guide && !PL.guide.same && PL.guide.st.fi !== PL.guide.t.fi); }
+function stackCards() {
+  if (!PL.stack || !canStack()) return null;
+  const stFi = PL.guide.st.fi, edFi = PL.guide.t.fi;
+  const topFi = Math.max(stFi, edFi), botFi = Math.min(stFi, edFi), H = BB.z1 - BB.z0;
+  return [
+    { fi: topFi, zOff: 0, role: topFi === edFi ? '도착 층' : '출발 층', col: topFi === edFi ? '#dc2626' : '#16a34a' },
+    { fi: botFi, zOff: H + STACK_GAP, role: botFi === edFi ? '도착 층' : '출발 층', col: botFi === edFi ? '#dc2626' : '#16a34a' }
+  ];
+}
 function buildGuide() {
   const e = FIND.sel; PL.guide = null; PL.si = 0; if (!e || !e.r) return;
-  const st = startPos(), t = entryTarget(e); const steps = planRoute(st.fi, st.x, st.z, t.fi, t.x, t.z); if (!steps) return;
-  const startName = FIND.startId === 'ent' ? '현관' : (INDEX.find(x => x.id === FIND.startId) || { name: '출발' }).name;
-  const segs = [], instr = []; let dist = 0, n = 0;
+  const stEn = startEntry(), st = startPos(), t = entryTarget(e);
+  if (stEn && stEn.id === e.id) { PL.guide = { same: true, steps: [], segs: [], instr: [], dist: 0, mins: 0, st, t, stEn, destEn: e }; return; }
+  const steps = planRoute(st.fi, st.x, st.z, t.fi, t.x, t.z); if (!steps) return;
+  const startName = stEn ? stEn.name : '출발 장소';
+  const segs = [], instr = []; let dist = 0;
   steps.forEach((s, i) => {
-    if (s.pts) { const d = plen(s.pts); dist += d; const seg = { fi: s.fi, pts: s.pts, d, idx: segs.length }; segs.push(seg); const nx = steps[i + 1];
-      if (nx && nx.change !== undefined) instr.push({ fi: s.fi, seg: seg.idx, txt: `${nx.kind} 앞까지 복도를 따라 걸어요 (${Math.round(d)}m)`, mark: 'walk' });
-      else { const L = s.pts.length, h = L > 1 ? [s.pts[L - 1][0] - s.pts[L - 2][0], s.pts[L - 1][1] - s.pts[L - 2][1]] : [0, 1], c = [e.r.x0 + e.r.x1, e.r.z0 + e.r.z1].map(v => v / 2), v = [c[0] - s.pts[L - 1][0], c[1] - s.pts[L - 1][1]];
-        if (instr.length === 0 || d > 1) instr.push({ fi: s.fi, seg: seg.idx, txt: `${i === 0 ? startName + '에서 ' : (steps[i - 1].kind || '') + '에서 내려서 '}복도를 따라 걸어요 (${Math.round(d)}m)`, mark: 'walk' });
-        instr.push({ fi: s.fi, seg: seg.idx, txt: `${e.person ? e.name.split(' ')[0] : e.name} ${v[0] || v[1] ? dirWord(h, v) : ''}에 있어요. 도착했어요!`.replace(/\s+/g, ' '), mark: 'end' }); } }
-    else { dist += 8; instr.push({ fi: s.from, seg: -1, txt: `여기서 ${ro(s.kind)} ${ro(fLabel(floors[s.change]))} 가요`, mark: s.kind, change: s }); }
+    if (s.pts) {
+      const d = plen(s.pts); dist += d;
+      const seg = { fi: s.fi, pts: s.pts, d, idx: segs.length }; segs.push(seg);
+      const nx = steps[i + 1], flTag = fLabel(floors[s.fi]);
+      if (nx && nx.change !== undefined) {
+        instr.push({ fi: s.fi, seg: seg.idx, txt: `${flTag} · ${nx.kind} 앞까지 복도를 따라 걸어요 (약 ${Math.round(d)}미터)`, mark: 'walk' });
+      } else {
+        const L = s.pts.length, h = L > 1 ? [s.pts[L - 1][0] - s.pts[L - 2][0], s.pts[L - 1][1] - s.pts[L - 2][1]] : [0, 1], c = [e.r.x0 + e.r.x1, e.r.z0 + e.r.z1].map(v => v / 2), v = [c[0] - s.pts[L - 1][0], c[1] - s.pts[L - 1][1]];
+        if (instr.length === 0 || d > 1) instr.push({ fi: s.fi, seg: seg.idx, txt: `${flTag} · ${i === 0 ? startName + '에서 ' : (steps[i - 1].kind || '') + '에서 내려서 '}복도를 따라 걸어요 (약 ${Math.round(d)}미터)`, mark: 'walk' });
+        instr.push({ fi: s.fi, seg: seg.idx, txt: `${flTag} · ${e.person ? e.name.split(' ')[0] : e.name}${v[0] || v[1] ? ' ' + dirWord(h, v) : ''}에 있어요. 도착했어요!`.replace(/\s+/g, ' '), mark: 'end' });
+      }
+    } else {
+      const diff = Math.abs(s.change - s.from);
+      dist += diff * 6;
+      const moveWord = s.change > s.from ? '올라가요' : '내려가요';
+      instr.push({ fi: s.from, seg: -1, txt: `${ro(s.kind)} ${fLabel(floors[s.from])} → ${fLabel(floors[s.change])}으로 ${moveWord}`, mark: s.kind, change: s });
+    }
   });
-  PL.guide = { steps, segs, instr, dist, mins: Math.max(1, Math.ceil(dist / 60)), st, t };
+  PL.guide = { steps, segs, instr, dist, mins: Math.max(1, Math.ceil(dist / 60)), st, t, stEn, destEn: e };
 }
-/* ---- 그리기 ---- */
-function drawFloorMap(g, W, H, v, fi, o) {
-  const F = floors[fi], S_ = v.scale, X = x => W / 2 + (x - v.cx) * S_, Z = z => H / 2 + (z - v.cz) * S_;
-  g.fillStyle = '#f7efdc'; g.fillRect(0, 0, W, H);
-  for (const r of F.slabs) { g.fillStyle = '#ece0c6'; g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_); }
+/* ---- 흑백 평면도 + 출발/도착 컬러 강조 + 층 간 연결선 그리기 ---- */
+function drawEmphasisRect(g, X, Z, r, colFill, colStroke, glowRgba, pulse) {
+  const x0 = X(r.x0), z0 = Z(r.z0), w = (r.x1 - r.x0) * ((X(1) - X(0))), h = (r.z1 - r.z0) * ((Z(1) - Z(0)));
+  g.save();
+  // 바깥쪽 맥동 강조 테두리
+  g.strokeStyle = glowRgba;
+  g.lineWidth = 7 + 6 * pulse;
+  g.lineJoin = 'round';
+  g.strokeRect(x0 - 2, z0 - 2, w + 4, h + 4);
+  // 컬러 채우기 + 선명한 테두리
+  g.fillStyle = colFill;
+  g.fillRect(x0, z0, w, h);
+  g.strokeStyle = colStroke;
+  g.lineWidth = 3.5;
+  g.strokeRect(x0, z0, w, h);
+  g.restore();
+}
+function drawFloorLayer(g, X, Z, S_, fi, o, now) {
+  const F = floors[fi];
+  const mono = !!o.mono;
+  const pulse = REDUCED ? 0.5 : (0.5 + 0.5 * Math.sin((now || 0) / 260));
+  const stEn = o.stEn && o.stEn.fi === fi ? o.stEn : null;
+  const destEn = o.destEn && o.destEn.fi === fi ? o.destEn : null;
+  const usedLinks = new Set();
+  if (o.guide) {
+    for (const s of o.guide.steps) {
+      if (s.change !== undefined) {
+        if (s.from === fi && s.Lfrom) usedLinks.add(s.Lfrom);
+        if (s.change === fi && s.Lto) usedLinks.add(s.Lto);
+      }
+    }
+  }
+  // 카드 테두리 (다층 연결 보기일 때 층 구분용)
+  if (o.card) {
+    const bx0 = X(BB.x0 - 1.4), bz0 = Z(BB.z0 - 1.4), bw = (BB.x1 - BB.x0 + 2.8) * S_, bh = (BB.z1 - BB.z0 + 2.8) * S_;
+    g.save();
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = o.card.col;
+    g.lineWidth = 3;
+    g.beginPath(); g.roundRect(bx0, bz0, bw, bh, 14); g.fill(); g.stroke();
+    // 층 배지 (카드 왼쪽 위)
+    const badge = `${fLabel(F)} · ${o.card.role}`;
+    g.font = `900 ${Math.max(14, Math.min(20, S_ * 2.8))}px ${FONT}`;
+    const tw = g.measureText(badge).width + 20, bh2 = Math.max(26, Math.min(34, S_ * 4.5));
+    g.fillStyle = o.card.col;
+    g.beginPath(); g.roundRect(bx0 + 10, bz0 - bh2 * 0.55, tw, bh2, bh2 * 0.45); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(badge, bx0 + 10 + tw / 2, bz0 - bh2 * 0.55 + bh2 / 2 + 1);
+    g.restore();
+  }
+  // 복도 바닥 (흑백)
+  for (const r of F.slabs) {
+    g.fillStyle = mono ? '#dfe3e8' : '#ece0c6';
+    g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
+  }
+  // 중정 (흑백, 출발/도착이면 컬러 강조)
   const court = F.ground ? F.court : F.void;
-  if (court) { g.fillStyle = F.ground ? '#c65a4c' : '#d6e2c4'; g.fillRect(X(court.x0), Z(court.z0), (court.x1 - court.x0) * S_, (court.z1 - court.z0) * S_); if (o.big) lbl(g, '중정', X(court.x0), Z(court.z0), (court.x1 - court.x0) * S_, (court.z1 - court.z0) * S_, F.ground ? '#fff' : '#58704a', 0.45); }
-  if (F.ground) for (const P of PILOTIS) { g.fillStyle = '#c4c3be'; g.fillRect(X(P.x0), Z(P.z0), (P.x1 - P.x0) * S_, (P.z1 - P.z0) * S_); if (o.big) lbl(g, P.name, X(P.x0), Z(P.z0), (P.x1 - P.x0) * S_, (P.z1 - P.z0) * S_, '#555', 0.4); }
-  const hlr = o.hlRoom;
-  for (const R of F.rooms) { const r = R.r; g.fillStyle = cssRGB(R.col || [0.97, 0.9, 0.8]); g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
-    g.lineWidth = hlr === R ? 5 : 1.5; g.strokeStyle = hlr === R ? '#e5483c' : '#8a6a44'; g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
-    if (o.big && R.name) lbl(g, R.name, X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_, '#2e1b08'); }
-  for (const L of links(F)) { const r = L, el = L.kind === '엘리베이터'; g.fillStyle = el ? '#8fb6e0' : '#b9d8a6'; g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_); g.strokeStyle = '#555'; g.lineWidth = 1.5; g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
-    if (!el) { g.strokeStyle = '#4a6a3a'; g.lineWidth = 1; for (let k = 1; k < 6; k++) { const zz = r.z0 + (r.z1 - r.z0) * k / 6; g.beginPath(); g.moveTo(X(r.x0), Z(zz)); g.lineTo(X(r.x1), Z(zz)); g.stroke(); } }
-    if (o.big) lbl(g, el ? '엘리베이터' : '계단', X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_, '#243', 0.6); }
-  // 경로
-  if (o.guide) { const gd = o.guide; for (const sg of gd.segs) if (sg.fi === fi) { const on = o.cur == null || o.cur === sg.idx; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = on ? '#ff6a00' : 'rgba(255,106,0,.45)'; g.lineWidth = Math.max(5, 0.9 * S_ * (on ? 1 : 0.7)); g.beginPath(); sg.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); g.stroke();
-      if (o.big) arrowsOn(g, sg.pts, X, Z, S_); }
-    const pin = (x, z, col, txt, rr_) => { g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(X(x), Z(z), Math.max(9, 1.1 * S_), 0, 6.283); g.fill(); g.stroke();
-      if (o.big) { const fs = Math.max(18, S_ * 1.5); g.font = `800 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 22, ly = (rr_ ? Z(rr_.z0) : Z(z)) - fs * 1.2 - (rr_ ? 6 : 14), lx = rr_ ? X((rr_.x0 + rr_.x1) / 2) : X(x);
-        g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.roundRect(lx - w / 2, ly - fs * 0.75, w, fs * 1.5, fs * 0.7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillText(txt, lx, ly + 1); } };
-    if (gd.st.fi === fi) pin(gd.st.x, gd.st.z, '#3d9b52', '출발'); if (gd.t.fi === fi) pin(gd.t.x, gd.t.z, '#e5483c', '도착', o.tRect);
-    for (const s of gd.steps) if (s.change !== undefined) { if (s.from === fi) tm(g, X(s.lx), Z(s.lz), s.kind, `${ro(s.kind)} ${ro(fLabel(floors[s.change]))}`, S_, o.big); if (s.change === fi) tm(g, X(s.x), Z(s.z), s.kind, `${s.kind}에서 내려요`, S_, o.big); } }
-  if (o.me && o.me.fi === fi) { const m = o.me, x = X(m.x), z = Z(m.z), r = Math.max(9, o.big ? 11 : 7); g.save(); g.translate(x, z); g.rotate(Math.PI - m.yaw); g.fillStyle = 'rgba(30,110,255,.25)'; g.beginPath(); g.arc(0, 0, r * 2, 0, 6.283); g.fill(); g.fillStyle = '#1e6eff'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -r * 1.7); g.lineTo(r * 1.1, r * 0.9); g.lineTo(0, r * 0.4); g.lineTo(-r * 1.1, r * 0.9); g.closePath(); g.fill(); g.stroke(); g.restore();
-    if (o.big) { g.font = '800 20px sans-serif'; g.textAlign = 'center'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.fillStyle = '#1e6eff'; g.strokeText('지금 여기', x, z + r * 3); g.fillText('지금 여기', x, z + r * 3); } }
+  if (court) {
+    const isStC = stEn && stEn.court, isEdC = destEn && destEn.court;
+    if (isStC) drawEmphasisRect(g, X, Z, court, '#86efac', '#15803d', `rgba(22,163,74,${0.25 + 0.28 * pulse})`, pulse);
+    else if (isEdC) drawEmphasisRect(g, X, Z, court, '#fdba74', '#dc2626', `rgba(239,68,68,${0.28 + 0.34 * pulse})`, pulse);
+    else { g.fillStyle = mono ? (F.ground ? '#bfc5ce' : '#cfd4dc') : (F.ground ? '#c65a4c' : '#d6e2c4'); g.fillRect(X(court.x0), Z(court.z0), (court.x1 - court.x0) * S_, (court.z1 - court.z0) * S_); }
+    if (o.big) lbl(g, '중정', X(court.x0), Z(court.z0), (court.x1 - court.x0) * S_, (court.z1 - court.z0) * S_, isStC ? '#052e16' : isEdC ? '#450a0a' : (mono ? '#374151' : (F.ground ? '#fff' : '#58704a')), 0.45);
+  }
+  // 필로티 (흑백)
+  if (F.ground) for (const P of PILOTIS) {
+    g.fillStyle = mono ? '#cfd4dc' : '#c4c3be';
+    g.fillRect(X(P.x0), Z(P.z0), (P.x1 - P.x0) * S_, (P.z1 - P.z0) * S_);
+    if (o.big) lbl(g, P.name, X(P.x0), Z(P.z0), (P.x1 - P.x0) * S_, (P.z1 - P.z0) * S_, '#374151', 0.42);
+  }
+  // 모든 방: 일반 방은 흑백 + 반/실 이름 선명 표시, 출발/도착만 컬러 강조!
+  for (const R of F.rooms) {
+    const r = R.r;
+    const isSt = stEn && stEn.R === R;
+    const isEd = destEn && destEn.R === R;
+    if (isSt || isEd) continue; // 출발·도착은 아래에서 컬러 강조로 맨 위에 그림
+    g.fillStyle = mono ? '#f8f9fa' : cssRGB(R.col || [0.97, 0.9, 0.8]);
+    g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
+    g.lineWidth = 1.3; g.strokeStyle = mono ? '#6b7280' : '#8a6a44';
+    g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
+    if (o.big && R.name) lbl(g, R.name, X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_, mono ? '#1f2937' : '#2e1b08');
+  }
+  // 계단 · 엘리베이터 (미사용은 흑백, 경유하는 곳은 은은한 강조)
+  for (const L of links(F)) {
+    const r = L, el = L.kind === '엘리베이터', used = usedLinks.has(L);
+    const isStL = stEn && stEn.link === L, isEdL = destEn && destEn.link === L;
+    if (isStL) drawEmphasisRect(g, X, Z, r, '#86efac', '#15803d', `rgba(22,163,74,${0.25 + 0.28 * pulse})`, pulse);
+    else if (isEdL) drawEmphasisRect(g, X, Z, r, '#fdba74', '#dc2626', `rgba(239,68,68,${0.28 + 0.34 * pulse})`, pulse);
+    else {
+      g.fillStyle = mono ? (used ? (el ? '#dbeafe' : '#ffedd5') : '#d5d9e0') : (el ? '#8fb6e0' : '#b9d8a6');
+      g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
+      g.strokeStyle = used ? (el ? '#2563eb' : '#ea580c') : '#6b7280'; g.lineWidth = used ? 2.5 : 1.3;
+      g.strokeRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_);
+    }
+    if (!el) {
+      g.strokeStyle = used ? '#c2410c' : '#6b7280'; g.lineWidth = 1;
+      for (let k = 1; k < 6; k++) { const zz = r.z0 + (r.z1 - r.z0) * k / 6; g.beginPath(); g.moveTo(X(r.x0), Z(zz)); g.lineTo(X(r.x1), Z(zz)); g.stroke(); }
+    }
+    if (o.big) lbl(g, el ? '엘리베이터' : '계단', X(r.x0), Z(r.z0), (r.x1 - r.x0) * S_, (r.z1 - r.z0) * S_, used ? '#111827' : '#374151', 0.58);
+  }
+  // 출발지 컬러 강조 (방 또는 현관/장소)
+  if (stEn && stEn.r && !stEn.court && !stEn.link) {
+    drawEmphasisRect(g, X, Z, stEn.r, '#86efac', '#15803d', `rgba(22,163,74,${0.28 + 0.3 * pulse})`, pulse);
+    if (o.big && stEn.name) lbl(g, stEn.name, X(stEn.r.x0), Z(stEn.r.z0), (stEn.r.x1 - stEn.r.x0) * S_, (stEn.r.z1 - stEn.r.z0) * S_, '#052e16', 1.05);
+  }
+  // 도착지 컬러 강조 (방 또는 현관/장소)
+  if (destEn && destEn.r && !destEn.court && !destEn.link) {
+    drawEmphasisRect(g, X, Z, destEn.r, '#fdba74', '#dc2626', `rgba(239,68,68,${0.32 + 0.35 * pulse})`, pulse);
+    if (o.big && destEn.name) lbl(g, destEn.name, X(destEn.r.x0), Z(destEn.r.z0), (destEn.r.x1 - destEn.r.x0) * S_, (destEn.r.z1 - destEn.r.z0) * S_, '#7f1d1d', 1.05);
+  }
+  // 이 층의 경로선 (굵은 주황 + 흰 테두리 + 흐르는 화살표)
+  if (o.guide) {
+    const gd = o.guide;
+    for (const sg of gd.segs) if (sg.fi === fi) {
+      const on = o.allBright || o.cur == null || o.cur === sg.idx;
+      const lw = Math.max(5.5, 0.95 * S_ * (on ? 1 : 0.78));
+      g.save(); g.lineCap = g.lineJoin = 'round';
+      // 흰 테두리 (흑백 배경에서 경로선이 또렷이 보이게)
+      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = lw + 4;
+      g.beginPath(); sg.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); g.stroke();
+      // 선명한 내비게이션 주황 선
+      g.strokeStyle = on ? '#ff5a00' : 'rgba(255,90,0,.55)'; g.lineWidth = lw;
+      g.beginPath(); sg.pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); g.stroke();
+      g.restore();
+      if (o.big) arrowsOn(g, sg.pts, X, Z, S_, now);
+    }
+  }
+  // 걷기 미니맵용 '내 위치'
+  if (o.me && o.me.fi === fi && !o.hideMe) {
+    const m = o.me, x = X(m.x), z = Z(m.z), r = Math.max(8, o.big ? 10 : 7);
+    g.save(); g.translate(x, z); g.rotate(Math.PI - m.yaw);
+    g.fillStyle = 'rgba(30,110,255,.25)'; g.beginPath(); g.arc(0, 0, r * 2, 0, 6.283); g.fill();
+    g.fillStyle = '#1e6eff'; g.strokeStyle = '#fff'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, -r * 1.7); g.lineTo(r * 1.1, r * 0.9); g.lineTo(0, r * 0.4); g.lineTo(-r * 1.1, r * 0.9); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    if (o.big && !o.guide) { g.font = `800 18px ${FONT}`; g.textAlign = 'center'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.fillStyle = '#1e6eff'; g.strokeText('지금 여기', x, z + r * 3); g.fillText('지금 여기', x, z + r * 3); }
+  }
+}
+function drawNavPin(g, x, z, col, txt, S_, big, pulse, roomRect, Xfn, Zfn) {
+  const rad = roomRect ? Math.max(4.5, 0.65 * S_) : Math.max(7, 1.0 * S_);
+  g.save();
+  // 맥동 원
+  g.fillStyle = col === '#16a34a' ? `rgba(22,163,74,${0.22 + 0.18 * pulse})` : `rgba(220,38,38,${0.25 + 0.2 * pulse})`;
+  g.beginPath(); g.arc(x, z, rad * (1.7 + 0.45 * pulse), 0, 6.283); g.fill();
+  g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2.5;
+  g.beginPath(); g.arc(x, z, rad, 0, 6.283); g.fill(); g.stroke();
+  if (big) {
+    const fs = Math.max(14, Math.min(19, S_ * 2.1));
+    g.font = `900 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const w = g.measureText(txt).width + 20;
+    const lx = (roomRect && Xfn) ? Xfn((roomRect.x0 + roomRect.x1) / 2) : x;
+    const ly = (roomRect && Zfn) ? (Zfn(roomRect.z0) - fs * 0.9) : (z - rad - fs * 0.95);
+    g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(lx - w / 2, ly - fs * 0.72, w, fs * 1.44, fs * 0.72); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.fillText(txt, lx, ly + 1);
+  }
+  g.restore();
+}
+function drawFloorMap(g, W, H, v, fi, o, now = 0) {
+  const S_ = v.scale, X = x => W / 2 + (x - v.cx) * S_, Z = z => H / 2 + (z - v.cz) * S_;
+  g.fillStyle = o.mono ? '#e8eaee' : '#f7efdc'; g.fillRect(0, 0, W, H);
+  drawFloorLayer(g, X, Z, S_, fi, o, now);
+  if (o.guide) {
+    const gd = o.guide, pulse = REDUCED ? 0.5 : (0.5 + 0.5 * Math.sin(now / 260));
+    for (const s of gd.steps) if (s.change !== undefined) {
+      if (s.from === fi) tm(g, X(s.lx), Z(s.lz), s.kind, `${ro(s.kind)} ${ro(fLabel(floors[s.change]))}`, S_, o.big);
+      if (s.change === fi) tm(g, X(s.x), Z(s.z), s.kind, `${s.kind}에서 내려요`, S_, o.big);
+    }
+    if (gd.st.fi === fi) drawNavPin(g, X(gd.st.x), Z(gd.st.z), '#16a34a', '출발', S_, o.big, pulse, gd.stEn && gd.stEn.r, X, Z);
+    if (gd.t.fi === fi) drawNavPin(g, X(gd.t.x), Z(gd.t.z), '#dc2626', '도착', S_, o.big, pulse, gd.destEn && gd.destEn.r, X, Z);
+  }
+}
+function drawStackedNavMap(g, W, H, v, cards, gd, now = 0) {
+  const S_ = v.scale, X = x => W / 2 + (x - v.cx) * S_;
+  const Zv = zv => H / 2 + (zv - v.cz) * S_;
+  const zOffOf = fi => { const c = cards.find(k => k.fi === fi); return c ? c.zOff : 0; };
+  const pulse = REDUCED ? 0.5 : (0.5 + 0.5 * Math.sin(now / 260));
+  g.fillStyle = '#e8eaee'; g.fillRect(0, 0, W, H);
+  // 1) 위층(높은 층)과 아래층(낮은 층) 흑백 평면도 + 출발·도착 컬러 강조 + 각 층 경로선 그리기
+  for (const card of cards) {
+    const Zc = z => Zv(z + card.zOff);
+    drawFloorLayer(g, X, Zc, S_, card.fi, {
+      big: true, mono: true, card, guide: gd, allBright: true,
+      stEn: gd.stEn, destEn: gd.destEn, hideMe: true
+    }, now);
+  }
+  // 2) 출발층 계단/엘리베이터 ↔ 도착층 계단/엘리베이터 직통 연결선 (한눈에 이어지는 선!)
+  for (const s of gd.steps) {
+    if (s.change === undefined) continue;
+    const fx = X(s.lx), fz = Zv(s.lz + zOffOf(s.from));
+    const tx = X(s.tx != null ? s.tx : s.x), tz = Zv((s.tz != null ? s.tz : s.z) + zOffOf(s.change));
+    const isElev = s.kind === '엘리베이터';
+    const col = isElev ? '#2563eb' : '#ff5a00';
+    g.save();
+    // 바깥 광채
+    g.lineCap = 'round';
+    g.strokeStyle = isElev ? 'rgba(37,99,235,.28)' : 'rgba(255,90,0,.28)';
+    g.lineWidth = Math.max(12, S_ * 2.2);
+    g.beginPath(); g.moveTo(fx, fz); g.lineTo(tx, tz); g.stroke();
+    // 흰 외곽선
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = Math.max(9, S_ * 1.55);
+    g.beginPath(); g.moveTo(fx, fz); g.lineTo(tx, tz); g.stroke();
+    // 중심 연결선
+    g.strokeStyle = col;
+    g.lineWidth = Math.max(5.5, S_ * 1.0);
+    g.beginPath(); g.moveTo(fx, fz); g.lineTo(tx, tz); g.stroke();
+    // 연결선 위 흐르는 화살표 (출발층 → 도착층 방향)
+    arrowsOn(g, [[0, 0], [1, 1]], p => p === 0 ? fx : tx, p => p === 0 ? fz : tz, S_, now);
+    g.restore();
+    // 양 끝 원형 표시
+    tm(g, fx, fz, s.kind, '', S_, false);
+    tm(g, tx, tz, s.kind, '', S_, false);
+    // 두 층 사이 빈 공간에 안내 배지
+    const gapZv = (BB.z1 - BB.z0) + STACK_GAP * 0.5;
+    const gapY = Zv(gapZv);
+    const tGap = Math.abs(tz - fz) > 1 ? Math.max(0.15, Math.min(0.85, (gapY - fz) / (tz - fz))) : 0.5;
+    const bx = fx + (tx - fx) * tGap, by = fz + (tz - fz) * tGap;
+    const dirTxt = s.change > s.from ? '올라가기 ▲' : '내려가기 ▼';
+    const pillTxt = `${s.kind} · ${fLabel(floors[s.from])} → ${fLabel(floors[s.change])} ${dirTxt}`;
+    g.save();
+    const fs = Math.max(13, Math.min(18, S_ * 2.4));
+    g.font = `900 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const pw = g.measureText(pillTxt).width + 24, ph = fs * 1.7;
+    const reg = planRegion();
+    const cbx = Math.max(reg.x + pw / 2 + 6, Math.min(reg.x + reg.w - pw / 2 - 6, bx));
+    g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(cbx - pw / 2, by - ph / 2, pw, ph, ph / 2); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.fillText(pillTxt, cbx, by + 1);
+    g.restore();
+  }
+  // 3) 출발 · 도착 핀을 맨 위에 선명하게 (교실 글자가 가리지 않게 상단 배치)
+  const Zst = z => Zv(z + zOffOf(gd.st.fi)), Zed = z => Zv(z + zOffOf(gd.t.fi));
+  drawNavPin(g, X(gd.st.x), Zst(gd.st.z), '#16a34a', '출발', S_, true, pulse, gd.stEn && gd.stEn.r, X, Zst);
+  drawNavPin(g, X(gd.t.x), Zed(gd.t.z), '#dc2626', '도착', S_, true, pulse, gd.destEn && gd.destEn.r, X, Zed);
 }
 function lbl(g, text, x, y, w, h, col, maxFrac = 1) {
-  if (w < 24 || h < 16) return; const ft = fitText(g, text, w * 0.92, h * 0.9, '900', 60 * maxFrac * (Math.min(w, 260) / 260 + 0.6)); if (ft.px < 9) return;
-  g.font = `900 ${ft.px}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const lh = ft.px * 1.12, y0 = y + h / 2 - (ft.lines.length - 1) * lh / 2;
-  ft.lines.forEach((l, i) => { g.lineWidth = Math.max(3, ft.px * 0.22); g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(l, x + w / 2, y0 + i * lh); g.fillStyle = col; g.fillText(l, x + w / 2, y0 + i * lh); });
+  if (w < 12 || h < 9) return;
+  const ft = fitText(g, text, w * 0.94, h * 0.9, '900', Math.min(54 * maxFrac, Math.max(10, Math.min(w, h) * 0.65)));
+  if (ft.px < 6.2) return;
+  g.font = `900 ${ft.px}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const lh = ft.px * 1.12, y0 = y + h / 2 - (ft.lines.length - 1) * lh / 2;
+  ft.lines.forEach((l, i) => {
+    g.lineWidth = Math.max(2.2, ft.px * 0.24); g.strokeStyle = 'rgba(255,255,255,.94)';
+    g.strokeText(l, x + w / 2, y0 + i * lh);
+    g.fillStyle = col; g.fillText(l, x + w / 2, y0 + i * lh);
+  });
 }
-function arrowsOn(g, pts, X, Z, S_) {
-  const step = Math.max(34, 4 * S_); let acc = step / 2; g.fillStyle = '#fff';
-  for (let i = 0; i < pts.length - 1; i++) { const x1 = X(pts[i][0]), z1 = Z(pts[i][1]), x2 = X(pts[i + 1][0]), z2 = Z(pts[i + 1][1]), L = Math.hypot(x2 - x1, z2 - z1); if (L < 1) continue; const ang = Math.atan2(z2 - z1, x2 - x1);
-    for (let d = acc; d < L; d += step) { const px = x1 + (x2 - x1) * d / L, pz = z1 + (z2 - z1) * d / L, s = Math.max(5, 0.45 * S_); g.save(); g.translate(px, pz); g.rotate(ang); g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.8, -s * 0.8); g.lineTo(-s * 0.8, s * 0.8); g.closePath(); g.fill(); g.restore(); acc = d + step - L; } acc = Math.max(0, acc); }
+function arrowsOn(g, pts, X, Z, S_, now = 0) {
+  const step = Math.max(28, 3.8 * S_);
+  const shift = REDUCED ? 0 : ((now / 45) % step);
+  let acc = step - shift; g.fillStyle = '#fff';
+  for (let i = 0; i < pts.length - 1; i++) {
+    const x1 = X(pts[i][0]), z1 = Z(pts[i][1]), x2 = X(pts[i + 1][0]), z2 = Z(pts[i + 1][1]), L = Math.hypot(x2 - x1, z2 - z1);
+    if (L < 1) continue; const ang = Math.atan2(z2 - z1, x2 - x1);
+    for (let d = acc; d < L; d += step) {
+      const px = x1 + (x2 - x1) * d / L, pz = z1 + (z2 - z1) * d / L, s = Math.max(4.5, 0.48 * S_);
+      g.save(); g.translate(px, pz); g.rotate(ang);
+      g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.85, -s * 0.8); g.lineTo(-s * 0.85, s * 0.8); g.closePath(); g.fill(); g.restore();
+      acc = d + step - L;
+    }
+    acc = Math.max(0, acc);
+  }
 }
 function tm(g, x, z, kind, txt, S_, big) {
-  const s = Math.max(14, 1.6 * S_); g.fillStyle = kind === '엘리베이터' ? '#2f6fd6' : '#3a8a3f'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x, z, s, 0, 6.283); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.font = `900 ${s * 1.1}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kind === '엘리베이터' ? '⇅' : '≡', x, z + 1);
-  if (big) { g.font = `800 ${Math.max(16, S_ * 1.5)}px ${FONT}`; g.lineWidth = 5; g.strokeStyle = '#fff'; g.fillStyle = '#12306a'; g.strokeText(txt, x, z - s - 6); g.fillText(txt, x, z - s - 6); }
+  const s = Math.max(12, Math.min(18, 1.7 * S_));
+  g.fillStyle = kind === '엘리베이터' ? '#2563eb' : '#ea580c'; g.strokeStyle = '#fff'; g.lineWidth = 2.8;
+  g.beginPath(); g.arc(x, z, s, 0, 6.283); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.font = `900 ${Math.round(s * 0.72)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(kind === '엘리베이터' ? '승강' : '계단', x, z + 1);
+  if (big && txt) { g.font = `800 ${Math.max(14, Math.min(18, S_ * 1.8))}px ${FONT}`; g.lineWidth = 4.5; g.strokeStyle = '#fff'; g.fillStyle = '#111827'; g.strokeText(txt, x, z - s - 6); g.fillText(txt, x, z - s - 6); }
 }
 /* ---- 평면지도 화면 ---- */
-const portrait = () => innerWidth / innerHeight < 1.2;
+const portrait = () => innerWidth < 780;
 function planRegion() {
   const W = innerWidth, H = innerHeight, pb = $('stepPanel').getBoundingClientRect();
-  if (portrait()) return { x: 0, y: 220, w: W, h: Math.max(120, pb.top - 226) };
-  return { x: 440, y: 84, w: W - 440 - 150, h: H - 96 };
+  if (portrait()) return { x: 0, y: 192, w: W, h: Math.max(120, pb.top - 198) };
+  const lx = Math.max(326, pb.right + 10);
+  return { x: lx, y: 74, w: Math.max(180, W - lx - 116), h: H - 86 };
 }
 function fitView(rect) {
-  const reg = planRegion(), r = rect || { x0: BB.x0 - 2, x1: BB.x1 + 2, z0: BB.z0 - 2, z1: BB.z1 + 2 };
-  PL.scale = Math.min(reg.w / (r.x1 - r.x0), reg.h / (r.z1 - r.z0), 11); PL.cx = (r.x0 + r.x1) / 2 - (reg.x + reg.w / 2 - innerWidth / 2) / PL.scale; PL.cz = (r.z0 + r.z1) / 2 - (reg.y + reg.h / 2 - innerHeight / 2) / PL.scale;
+  const reg = planRegion();
+  const cards = stackCards();
+  const H = BB.z1 - BB.z0;
+  const r = rect || (cards
+    ? { x0: BB.x0 - 3, x1: BB.x1 + 3, z0: BB.z0 - 7, z1: BB.z1 + H + STACK_GAP + 4 }
+    : { x0: BB.x0 - 2.5, x1: BB.x1 + 2.5, z0: BB.z0 - 3, z1: BB.z1 + 3 });
+  PL.scale = Math.min(reg.w / (r.x1 - r.x0), reg.h / (r.z1 - r.z0), 11);
+  PL.cx = (r.x0 + r.x1) / 2 - (reg.x + reg.w / 2 - innerWidth / 2) / PL.scale;
+  PL.cz = (r.z0 + r.z1) / 2 - (reg.y + reg.h / 2 - innerHeight / 2) / PL.scale;
 }
 function routeRect(fi) {
   const g = PL.guide; if (!g) return null; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const add = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
@@ -1907,65 +2499,185 @@ function routeRect(fi) {
   const pad = 12; return { x0: x0 - pad, x1: x1 + pad, z0: z0 - pad * 0.7, z1: z1 + pad * 0.7 };
 }
 function curMe() { if (mode.m === 'walk') return { fi: walk.fi, x: walk.x, z: walk.z, yaw: walk.yaw }; const st = startPos(); let yaw = 0; const sg = PL.guide && PL.guide.segs[0]; if (sg && sg.pts.length > 1) { const p = sg.pts[1]; yaw = Math.atan2(p[0] - st.x, p[1] - st.z); } return { ...st, yaw }; }
-function drawPlan() {
-  if (mode.m !== 'plan') return; const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+function drawPlan(now = performance.now()) {
+  if (mode.m !== 'plan') return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
   if (planCv.width !== W * dpr || planCv.height !== H * dpr) { planCv.width = W * dpr; planCv.height = H * dpr; }
-  pctx.setTransform(dpr, 0, 0, dpr, 0, 0); const ins = PL.guide && PL.guide.instr[PL.si];
-  drawFloorMap(pctx, W, H, PL, PL.fi, { big: true, guide: PL.guide, cur: ins && ins.seg >= 0 ? ins.seg : null, me: curMe(), hlRoom: FIND.sel && FIND.sel.R && FIND.sel.fi === PL.fi ? FIND.sel.R : null, tRect: FIND.sel && FIND.sel.r });
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cards = stackCards();
+  if (cards && PL.guide) {
+    drawStackedNavMap(pctx, W, H, PL, cards, PL.guide, now);
+    return;
+  }
+  const ins = PL.guide && PL.guide.instr[PL.si];
+  drawFloorMap(pctx, W, H, PL, PL.fi, {
+    big: true, mono: true, guide: PL.guide, cur: ins && ins.seg >= 0 ? ins.seg : null,
+    me: curMe(), hideMe: !!PL.guide,
+    stEn: PL.guide ? PL.guide.stEn : startEntry(),
+    destEn: PL.guide ? PL.guide.destEn : FIND.sel
+  }, now);
 }
 function drawMini() {
   if (mode.m !== 'walk') return; const F = floors[walk.fi]; if (!F) return;
-  const sc = 5.5; drawFloorMap(mctx, 240, 240, { scale: sc, cx: walk.x, cz: walk.z }, walk.fi, { big: false, guide: PL.guide && FIND.sel ? PL.guide : null, me: { fi: walk.fi, x: walk.x, z: walk.z, yaw: walk.yaw } });
+  const sc = 5.5; drawFloorMap(mctx, 240, 240, { scale: sc, cx: walk.x, cz: walk.z }, walk.fi, { big: false, mono: true, guide: PL.guide && FIND.sel ? PL.guide : null, stEn: PL.guide && PL.guide.stEn, destEn: PL.guide && PL.guide.destEn, me: { fi: walk.fi, x: walk.x, z: walk.z, yaw: walk.yaw } });
 }
-function planFloor(fi, keepView) { PL.fi = fi; [...$('floorBtns').children].forEach(b => b.classList.toggle('on', +b.dataset.k === fi)); $('plChip').textContent = FIND.sel ? `${fLabel(floors[fi])} · ${FIND.sel.name}` : `${fLabel(floors[fi])} 평면지도`; drawPlan(); }
+function syncFloorBtns() {
+  const stackBtn = $('btnStackView');
+  if (stackBtn) {
+    const avail = canStack();
+    stackBtn.classList.toggle('avail', avail);
+    stackBtn.classList.toggle('on', avail && PL.stack);
+    stackBtn.classList.toggle('light', !(avail && PL.stack));
+  }
+  [...$('floorBtns').children].forEach(b => {
+    if (b.id === 'btnStackView') return;
+    const on = !PL.stack && +b.dataset.k === PL.fi;
+    b.classList.toggle('on', on);
+    b.classList.toggle('light', !on);
+  });
+}
+function planFloor(fi, keepView) {
+  PL.fi = fi;
+  syncFloorBtns();
+  const st = startEntry();
+  if (PL.stack && canStack()) {
+    $('plChip').textContent = `${fLabel(floors[PL.guide.st.fi])} → ${fLabel(floors[PL.guide.t.fi])} 연결 안내 · ${st ? st.name : '출발'} → ${FIND.sel.name}`;
+  } else {
+    $('plChip').textContent = FIND.sel ? `${fLabel(floors[fi])} 평면지도 · ${st ? st.name : '출발'} → ${FIND.sel.name}` : `${fLabel(floors[fi])} 평면지도`;
+  }
+  if (!keepView) fitView();
+  drawPlan();
+}
+function syncPlanCard() {
+  const st = startEntry(), de = FIND.sel;
+  $('plStartTxt').textContent = st ? shortPlace(st) : '출발 장소 고르기';
+  $('plDestTxt').textContent = de ? shortPlace(de) : '도착 장소 고르기';
+  $('plSwap').disabled = !(st && de && !de.noRoom);
+  document.querySelectorAll('#plPref .btn').forEach(b => { b.classList.toggle('on', b.dataset.p === ROUTE_PREF); b.classList.toggle('light', b.dataset.p !== ROUTE_PREF); });
+}
 function renderStep() {
-  const g = PL.guide;
-  if (!g) { $('plSum').textContent = FIND.sel ? '길을 찾지 못했어요' : '찾기에서 방을 고르면 길이 나와요'; $('plStep').textContent = ''; $('plNav').style.display = 'none'; $('plWalk').style.display = 'none'; return; }
-  $('plNav').style.display = ''; $('plWalk').style.display = '';
+  syncPlanCard();
+  const g = PL.guide, list = $('plStepList'); list.innerHTML = '';
+  if (!g) {
+    $('plSum').textContent = FIND.sel ? '길을 찾지 못했어요' : '출발지와 도착지를 고르면 길이 나와요';
+    $('plStep').style.display = 'none'; $('plNav').style.display = 'none'; $('plWalk').style.display = 'none'; return;
+  }
+  if (g.same) {
+    $('plSum').textContent = '출발 장소와 도착 장소가 같아요';
+    $('plStep').style.display = ''; $('plStep').textContent = '다른 출발지나 도착지를 골라 주세요.';
+    $('plNav').style.display = 'none'; $('plWalk').style.display = 'none'; return;
+  }
+  $('plStep').style.display = ''; $('plNav').style.display = ''; $('plWalk').style.display = '';
   const i = g.instr[PL.si]; const done = i.mark === 'end';
-  $('plSum').textContent = `총 ${Math.round(g.dist)}m · 걸어서 약 ${g.mins}분`;
-  $('plStep').innerHTML = `<span style="color:#e5483c">${PL.si + 1}/${g.instr.length}</span> ${i.txt}${done ? '<br>' + (FIND.sel.name) : ''}`;
+  const flInfo = g.st.fi === g.t.fi ? `${fLabel(floors[g.st.fi])} 안 이동` : `${fLabel(floors[g.st.fi])} → ${fLabel(floors[g.t.fi])}`;
+  $('plSum').textContent = `걸어서 약 ${g.mins}분 · 총 ${Math.round(g.dist)}미터 · ${flInfo}`;
+  $('plStep').innerHTML = `<span style="color:#e5483c;font-size:17px">${PL.si + 1}단계 / 전체 ${g.instr.length}단계</span><br>${i.txt}${done ? '<br><span style="color:#15803d">' + FIND.sel.name + '</span>' : ''}`;
   $('plPrev').disabled = PL.si === 0; $('plNext').disabled = PL.si >= g.instr.length - 1;
-  document.querySelectorAll('#plPref .btn').forEach(b => b.classList.toggle('on', b.dataset.p === ROUTE_PREF)); document.querySelectorAll('#plPref .btn').forEach(b => b.classList.toggle('light', b.dataset.p !== ROUTE_PREF));
+  g.instr.forEach((item, idx) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'stItem' + (idx === PL.si ? ' cur' : '');
+    b.innerHTML = `<span class="stNum">${idx + 1}</span><span>${item.txt}</span>`;
+    b.onclick = () => { audio(); gotoStep(idx); };
+    list.appendChild(b);
+  });
 }
-function gotoStep(k) { const g = PL.guide; if (!g) return; PL.si = Math.max(0, Math.min(g.instr.length - 1, k)); const i = g.instr[PL.si]; PL.fi = i.change ? i.fi : i.fi; planFloor(PL.fi); renderStep(); }
+function gotoStep(k) {
+  const g = PL.guide; if (!g || !g.instr.length) return;
+  PL.si = Math.max(0, Math.min(g.instr.length - 1, k));
+  const i = g.instr[PL.si];
+  PL.fi = i.fi;
+  planFloor(PL.fi, true);
+  renderStep();
+}
 function openPlan(e) {
-  if (e) FIND.sel = e; clearRoute(); hl.visible = false; setMode("plan"); document.body.classList.remove("finding"); fillStartSel(); fillPlanStart(); buildGuide();
-  PL.si = 0; const st = startPos(); renderStep(); planFloor(PL.guide ? PL.guide.instr[0].fi : st.fi); setTimeout(() => { fitView(); drawPlan(); }, 0);
+  if (e) FIND.sel = e; clearRoute(); hl.visible = false; $('planPop').classList.remove('show');
+  setMode('plan'); document.body.classList.remove('finding'); syncHomeCard(); buildGuide();
+  PL.si = 0; PL.stack = canStack();
+  const st = startPos(); renderStep();
+  planFloor(PL.guide && PL.guide.instr.length ? PL.guide.instr[0].fi : st.fi);
+  setTimeout(() => { fitView(); drawPlan(); }, 0);
 }
-function fillPlanStart() {
-  const s = $('plStart'), q = ($('plStartQ').value || '').trim(); const ok = q ? new Set(search(q).filter(e => e.R).map(e => e.id)) : null;
-  s.innerHTML = '<option value="ent">현관(중정 쪽 입구)</option>';
-  for (const F of floors) { const g = document.createElement('optgroup'); g.label = fLabel(F); INDEX.filter(e => e.fi === F.i && e.R && e.R.name && e.kind !== '화장실' && (!ok || ok.has(e.id))).forEach(e => { const o = document.createElement('option'); o.value = e.id; o.textContent = e.name; g.appendChild(o); }); if (g.children.length) s.appendChild(g); }
-  s.value = FIND.startId; if (s.value !== FIND.startId) s.value = s.options.length > 1 && q ? s.options[1].value : 'ent';
-  s.onchange = () => setStart(s.value);
-  const rc_ = $('plRecent'); rc_.innerHTML = ''; (S.recentStart || []).forEach(id => { const e = INDEX.find(x => x.id === id); if (!e) return; const b = document.createElement('button'); b.className = 'rc'; b.textContent = e.name; b.onclick = () => setStart(id); rc_.appendChild(b); });
+function setStart(id) {
+  FIND.startId = id;
+  if (id !== 'ent') { S.recentStart = [id, ...(S.recentStart || []).filter(x => x !== id)].slice(0, 5); save(); }
+  syncHomeCard(); buildGuide(); PL.stack = canStack(); renderStep();
+  planFloor(PL.guide && PL.guide.instr.length ? PL.guide.instr[0].fi : startPos().fi);
 }
-function setStart(id) { FIND.startId = id; if (id !== 'ent') { S.recentStart = [id, ...(S.recentStart || []).filter(x => x !== id)].slice(0, 4); save(); } $('startSel').value = id; buildGuide(); renderStep(); planFloor(PL.guide ? PL.guide.instr[0].fi : startPos().fi); fillPlanStart(); }
-$('plStartQ').oninput = () => { fillPlanStart(); const s = $('plStart'); if (($('plStartQ').value || '').trim() && s.options.length > 1) setStart(s.options[1].value); };
+$('plBtnStart').onclick = () => openFind('start', true);
+$('plBtnDest').onclick = () => openFind('dest', true);
+$('plSwap').onclick = swapStartDest;
+$('plRefind').onclick = () => openFind('dest', false);
 $('plPrev').onclick = () => { audio(); gotoStep(PL.si - 1); }; $('plNext').onclick = () => { audio(); gotoStep(PL.si + 1); };
-document.querySelectorAll('#plPref .btn').forEach(b => b.onclick = () => { audio(); ROUTE_PREF = b.dataset.p; buildGuide(); renderStep(); planFloor(PL.guide ? PL.guide.instr[0].fi : startPos().fi); });
-$('plTo3d').onclick = () => { audio(); if (FIND.sel && FIND.sel.r) focus3D(FIND.sel, PL.fi); else { showDoll(PL.fi); } };
-$('toPlan').onclick = () => { audio(); openPlan(FIND.sel); planFloor(dollTop); };
-$('plWalk').onclick = () => { audio(); $('fbWalk').click(); };
+document.querySelectorAll('#plPref .btn').forEach(b => b.onclick = () => { audio(); ROUTE_PREF = b.dataset.p; buildGuide(); PL.stack = canStack(); renderStep(); planFloor(PL.guide && PL.guide.instr.length ? PL.guide.instr[0].fi : startPos().fi); });
+$('plTo3d').onclick = () => { audio(); $('planPop').classList.remove('show'); if (FIND.sel && FIND.sel.r) focus3D(FIND.sel, Math.max(startPos().fi, FIND.sel.fi)); else { showDoll(PL.fi); } };
+$('toPlan').onclick = () => { audio(); openPlan(FIND.sel); if (!canStack()) planFloor(dollTop); };
+$('plWalk').onclick = () => { audio(); $('planPop').classList.remove('show'); $('fbWalk').click(); };
 const zoomAt = (f) => { const reg = planRegion(), mx = reg.x + reg.w / 2, my = reg.y + reg.h / 2, wx = PL.cx + (mx - innerWidth / 2) / PL.scale, wz = PL.cz + (my - innerHeight / 2) / PL.scale; PL.scale = Math.max(2, Math.min(40, PL.scale * f)); PL.cx = wx - (mx - innerWidth / 2) / PL.scale; PL.cz = wz - (my - innerHeight / 2) / PL.scale; drawPlan(); };
 $('plZin').onclick = () => zoomAt(1.4); $('plZout').onclick = () => zoomAt(1 / 1.4); $('plFit').onclick = () => { fitView(); drawPlan(); };
 planCv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
-{ const pts = new Map(); let last = 0;
-  planCv.addEventListener('pointerdown', e => { planCv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = 0; });
-  planCv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId); if (pts.size === 1) { PL.cx -= (e.clientX - p[0]) / PL.scale; PL.cz -= (e.clientY - p[1]) / PL.scale; pts.set(e.pointerId, [e.clientX, e.clientY]); }
+let planPopEntry = null;
+function showPlanPop(e) {
+  if (!e) { $('planPop').classList.remove('show'); planPopEntry = null; return; }
+  planPopEntry = e;
+  $('planPopTitle').textContent = `${fLabel(floors[e.fi])} · ${e.name}${e.memo ? ' (' + e.memo + ')' : ''}`;
+  $('planPop').classList.add('show');
+}
+$('popSetStart').onclick = () => { if (!planPopEntry) return; audio(); const en = planPopEntry; showPlanPop(null); setStart(en.id); };
+$('popSetDest').onclick = () => { if (!planPopEntry) return; audio(); const en = planPopEntry; showPlanPop(null); FIND.sel = en; pushRecent(en.raw || en.name); openPlan(en); };
+$('popClose').onclick = () => showPlanPop(null);
+function pickOnFloor(fi, wx, wz) {
+  const F = floors[fi];
+  const R = roomAt(F, wx, wz);
+  if (R) return INDEX.find(x => x.R === R) || null;
+  for (const L of links(F)) if (inR(L, wx, wz, 0.4)) return INDEX.find(x => x.link === L) || null;
+  if (F.ground && F.court && inR(F.court, wx, wz)) return INDEX.find(x => x.id === 'court') || null;
+  if (F.ground) { for (let k = 0; k < PILOTIS.length; k++) if (inR(PILOTIS[k], wx, wz)) return INDEX.find(x => x.id === 'pil' + k) || null; }
+  return null;
+}
+function pickPlanEntry(clientX, clientY) {
+  const wx = PL.cx + (clientX - innerWidth / 2) / PL.scale, wzv = PL.cz + (clientY - innerHeight / 2) / PL.scale;
+  const cards = stackCards();
+  if (cards) {
+    for (const c of cards) {
+      const wz = wzv - c.zOff;
+      if (wz >= BB.z0 - 1 && wz <= BB.z1 + 1 && wx >= BB.x0 - 1 && wx <= BB.x1 + 1) return pickOnFloor(c.fi, wx, wz);
+    }
+    return null;
+  }
+  return pickOnFloor(PL.fi, wx, wzv);
+}
+{ const pts = new Map(); let tapStart = null, moved = false;
+  planCv.addEventListener('pointerdown', e => { planCv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { tapStart = [e.clientX, e.clientY]; moved = false; } else moved = true; });
+  planCv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId);
+    if (tapStart && Math.hypot(e.clientX - tapStart[0], e.clientY - tapStart[1]) > 8) moved = true;
+    if (pts.size === 1) { PL.cx -= (e.clientX - p[0]) / PL.scale; PL.cz -= (e.clientY - p[1]) / PL.scale; pts.set(e.pointerId, [e.clientX, e.clientY]); }
     else { const o = [...pts.entries()].find(([k]) => k !== e.pointerId)[1], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]); pts.set(e.pointerId, [e.clientX, e.clientY]); const d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); if (d0 > 5) zoomAt(d1 / d0); } drawPlan(); });
-  const up = e => pts.delete(e.pointerId); planCv.addEventListener('pointerup', up); planCv.addEventListener('pointercancel', up); }
+  const up = e => {
+    const wasSingle = pts.size === 1 && !moved && tapStart;
+    pts.delete(e.pointerId);
+    if (wasSingle) { const hit = pickPlanEntry(e.clientX, e.clientY); showPlanPop(hit); }
+    if (!pts.size) tapStart = null;
+  };
+  planCv.addEventListener('pointerup', up); planCv.addEventListener('pointercancel', up); }
 addEventListener('resize', () => { if (mode.m === 'plan') { fitView(); drawPlan(); } });
-/* ---- 3D 쪽과 이어 붙이기 ---- */
+/* ---- 입체 보기와 이어 붙이기 ---- */
 function focus3D(e, fi) {
   FIND.sel = e; const k = fi != null ? fi : e.fi; showDoll(k); document.body.classList.add('finding'); $('dollChip').textContent = `${fLabel(floors[k])} · ${e.name}`;
-  if (e.fi === k && e.r) { const r = e.r; hl.visible = true; hl.scale.set(r.x1 - r.x0, 1, r.z1 - r.z0); hl.position.set((r.x0 + r.x1) / 2, floors[k].y + 0.45, (r.z0 + r.z1) / 2); } showRoute();
+  if (e.r) { const r = e.r; hl.visible = true; hl.scale.set(r.x1 - r.x0, 1, r.z1 - r.z0); hl.position.set((r.x0 + r.x1) / 2, floors[e.fi].y + 0.45, (r.z0 + r.z1) / 2); } showRoute();
 }
 focusEntry = function (e) { openPlan(e); };
 $('floorBtns').classList.add('o-plan'); $('doll').classList.add('o-plan');
-[...$('floorBtns').children].forEach(b => { const old = b.onclick; b.onclick = () => { if (mode.m === 'plan') { audio(); PL.fi = +b.dataset.k; planFloor(PL.fi); } else old(); }; });
-$('fbBack').onclick = () => { audio(); FIND.sel = null; PL.guide = null; clearRoute(); hl.visible = false; openFind(); };
+(() => {
+  const sb = document.createElement('button'); sb.type = 'button'; sb.id = 'btnStackView'; sb.className = 'btn light'; sb.textContent = '연결 보기';
+  sb.onclick = () => { if (mode.m !== 'plan' || !canStack()) return; audio(); showPlanPop(null); PL.stack = true; planFloor(PL.fi); };
+  $('floorBtns').prepend(sb);
+})();
+[...$('floorBtns').children].forEach(b => {
+  if (b.id === 'btnStackView') return;
+  const old = b.onclick;
+  b.onclick = () => { if (mode.m === 'plan') { audio(); showPlanPop(null); PL.stack = false; PL.fi = +b.dataset.k; planFloor(PL.fi); } else old(); };
+});
+$('fbBack').onclick = () => { audio(); FIND.sel = null; PL.guide = null; PL.stack = false; clearRoute(); hl.visible = false; openFind('dest', false); };
 
 </script>
 </body>
