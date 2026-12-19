@@ -227,9 +227,28 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
 
 #stepPanel{position:absolute;flex-direction:column;gap:10px;background:var(--surface);backdrop-filter:blur(20px);
  border:1px solid var(--border);border-radius:22px;padding:12px;overflow:auto;touch-action:pan-y;z-index:4;box-shadow:var(--shadow-lg)}
+#plSheetBar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 6px;border-bottom:1px solid var(--border);flex:none}
+#plSheetDrag{width:38px;height:4px;border-radius:999px;background:#cbd5e1;margin:0 auto 4px;display:none}
+#plSheetMiniTxt{font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+#plSheetBtn{flex:none;min-height:30px;padding:0 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:800;border:1px solid #bfdbfe}
 @media (min-width:780px){#stepPanel{left:12px;top:68px;bottom:12px;width:308px}}
 @media (min-width:1120px){#stepPanel{width:356px}}
-@media (max-width:779px){#stepPanel{left:8px;right:8px;bottom:8px;max-height:46vh;border-radius:20px}}
+@media (max-width:779px){
+  #stepPanel{left:8px;right:8px;bottom:8px;max-height:38vh;border-radius:20px;padding:8px 10px 10px;gap:7px}
+  #plSheetDrag{display:block}
+  #plSheetBar{display:flex}
+  #stepPanel.sheet-min{max-height:142px;overflow:hidden;padding-bottom:8px}
+  #stepPanel.sheet-min > *:not(#plSheetDrag):not(#plSheetBar):not(#plViewSw){display:none!important}
+  body[data-mode=plan] #plChip{display:none!important}
+  body[data-mode=plan] #topInfo{display:none!important}
+  body[data-mode=doll] #dollChip{top:106px;font-size:13px;padding:6px 12px}
+  body[data-mode=doll] #toPlan{top:auto;bottom:14px;left:12px;min-height:40px;font-size:14px;padding:0 14px}
+  #plRouteCard{padding:6px}
+  .plPickBtn{min-height:34px;font-size:14px}
+  #plSum{font-size:14px;padding:8px 10px}
+  #plStep{font-size:14px;padding:8px 10px}
+  #pl3dHint{font-size:11px;padding:5px 8px}
+}
 #plRouteCard{display:flex;align-items:stretch;gap:8px;background:var(--surface-sub);border:1px solid var(--border);border-radius:16px;padding:8px}
 #plRouteCard .nvFields{gap:6px}
 .plPickBtn{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 8px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;text-align:left;font-size:15px;font-weight:700;color:var(--ink)}
@@ -342,8 +361,8 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
 #planPopBtns{display:flex;gap:8px;flex-wrap:wrap}#planPopBtns .btn{min-height:42px;font-size:14px;padding:0 12px;border-radius:11px;flex:1}
 
 @media (max-width:779px){
-  #floorBtns{right:auto;left:50%;top:64px;transform:translateX(-50%);flex-direction:row-reverse;gap:4px;padding:4px}
-  #floorBtns .btn{min-width:56px;min-height:36px;font-size:14px;padding:0 10px}
+  #floorBtns{right:auto;left:50%;top:58px;transform:translateX(-50%);flex-direction:row-reverse;gap:3px;padding:4px;max-width:calc(100vw - 16px);overflow-x:auto}
+  #floorBtns .btn{min-width:46px;min-height:34px;font-size:13px;padding:0 9px;white-space:nowrap}
 }
 @media (max-width:700px){
   #fbBtns{flex-direction:row!important}.rm{grid-template-columns:1fr}
@@ -390,12 +409,12 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
         <div id="recentStart"></div>
         <button class="btn" id="goFind" style="min-height:50px;font-size:17px">길찾기 시작</button>
       </div>
-      <h2>학교 둘러보기 · QR 안내</h2>
+      <h2>학교 둘러보기 · 안내 공유</h2>
       <div id="startBtns">
         <button class="btn light" id="goOutside">밖에서 보기</button>
         <button class="btn light" id="goDoll">층별 입체 보기</button>
         <button class="btn light" id="goWalk">직접 걸어 보기</button>
-        <button class="btn light" id="goQrHome">QR 코드 만들기</button>
+        <button class="btn light" id="goQrHome">길안내 QR 공유</button>
       </div>
       <details id="playBox"><summary>학생 놀이로 배우기</summary><button class="btn light" id="goMission">3단계 찾아가요 (찾기 놀이)</button></details>
     </div>
@@ -467,11 +486,16 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
     <div id="planPopBtns">
       <button type="button" class="btn on" id="popSetStart">출발지로 지정</button>
       <button type="button" class="btn" id="popSetDest">도착지로 지정</button>
-      <button type="button" class="btn light" id="popMakeQr">QR 만들기</button>
+      <button type="button" class="btn light" id="popMakeQr">이 장소 QR 공유</button>
       <button type="button" class="btn light" id="popClose" style="flex:none">닫기</button>
     </div>
   </div>
   <div id="stepPanel" class="pa only o-plan">
+    <div id="plSheetDrag"></div>
+    <div id="plSheetBar">
+      <span id="plSheetMiniTxt">길안내</span>
+      <button type="button" id="plSheetBtn">지도 크게 보기 ▾</button>
+    </div>
     <div id="plRouteCard">
       <div class="nvFields">
         <button type="button" class="plPickBtn" id="plBtnStart"><span class="nvTag st">출발</span><span class="plVal" id="plStartTxt">중앙현관</span><span class="plEdit">변경</span></button>
@@ -484,7 +508,7 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
     <div id="plEventBanner"></div>
     <div id="plSum"></div>
     <div id="plQuickAct">
-      <button type="button" class="btn light" id="plQr">QR 만들기</button>
+      <button type="button" class="btn light" id="plQr">QR로 안내 공유</button>
       <button type="button" class="btn light" id="plExport">저장 (PNG·PDF·PPT)</button>
     </div>
     <div id="pl3dHint">화면 끌기: 입체 회전 · 휠/두 손가락: 확대·축소 · 방 누르기: 출발·도착 변경</div>
@@ -567,7 +591,7 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
   <div class="row"><button class="btn light" id="exDel">고른 것 지우기</button><button class="btn light" id="exClear">모두 지우기</button><button class="btn" id="exClose">닫기</button></div>
 </div></div>
 <div id="qrModal" class="scrim"><div class="card">
-  <h2>안내 QR 코드 만들기</h2>
+  <h2>방문자 길안내 QR 공유</h2>
   <div class="qrLayout">
     <div class="qrCtrl">
       <div id="qrKindTabs">
@@ -618,7 +642,7 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
     </div>
   </div>
   <div class="expOptRow">
-    <label class="expChk"><input type="checkbox" id="expWithQr" checked> 안내 QR 코드 함께 넣기</label>
+    <label class="expChk"><input type="checkbox" id="expWithQr" checked> 방문자 길안내 QR 함께 넣기</label>
     <input class="expNoteIn" id="expNoteIn" type="text" maxlength="40" placeholder="행사명 · 제목 메모 (예: 2026 학부모 연수)">
   </div>
   <div class="expPreviewBox">
@@ -1643,6 +1667,7 @@ function setFloorMono(on) {
 function reset3DNav() {
   setFloorMono(false);
   floors.forEach(F => { F.group.position.y = F.y; });
+  if (typeof camera !== 'undefined' && camera.clearViewOffset) camera.clearViewOffset();
   try { if (typeof clearRoute === 'function') clearRoute(); } catch (_) {}
 }
 function setMode(m) {
@@ -2407,7 +2432,18 @@ function add3DRoomHighlight(r, y, fillHex, borderHex, pulseTarget) {
   const fm = new THREE.Mesh(G.geo(), bm); fm.renderOrder = 6; routeG.add(fm);
   if (pulseTarget) pulseTarget.push(padMat);
 }
-const EXPLODE_H = 27;
+function explodeHeight() { return (typeof portrait === 'function' && portrait()) ? 42 : 32; }
+function apply3DViewOffset() {
+  const W = Math.max(1, innerWidth), H = Math.max(1, innerHeight);
+  if (mode.m !== 'plan' || PL.view !== '3d' || typeof planRegion !== 'function') {
+    camera.clearViewOffset();
+    return;
+  }
+  const reg = planRegion();
+  const regCx = reg.x + reg.w / 2;
+  const regCy = reg.y + reg.h / 2;
+  camera.setViewOffset(W, H, W / 2 - regCx, H / 2 - regCy, W, H);
+}
 function render3DNav(resetCam = false) {
   clearRoute();
   setFloorMono(true);
@@ -2415,12 +2451,15 @@ function render3DNav(resetCam = false) {
   scene.background = new THREE.Color('#eef2f6');
   const gd = PL.guide;
   const stacked = PL.stack && canStack();
+  const EH = explodeHeight();
+  const isMob = typeof portrait === 'function' && portrait();
+  const badgeScale = isMob ? 1.25 : 1;
   const visSet = new Set();
   const yMap = new Map();
   if (stacked && gd) {
     const botFi = Math.min(gd.st.fi, gd.t.fi), topFi = Math.max(gd.st.fi, gd.t.fi);
     visSet.add(botFi); visSet.add(topFi);
-    yMap.set(botFi, 0); yMap.set(topFi, EXPLODE_H);
+    yMap.set(botFi, 0); yMap.set(topFi, EH);
   } else {
     visSet.add(PL.fi);
     yMap.set(PL.fi, 0);
@@ -2442,8 +2481,8 @@ function render3DNav(resetCam = false) {
   if (stacked && gd) {
     const botFi = Math.min(gd.st.fi, gd.t.fi), topFi = Math.max(gd.st.fi, gd.t.fi);
     const topIsDest = topFi === gd.t.fi;
-    pillSprite3D(`${fLabel(floors[topFi])} · ${topIsDest ? '도착 층' : '출발 층'}`, topIsDest ? '#e11d48' : '#059669', 20, BB.x0 + 16, EXPLODE_H + 3.5, BB.z0 - 2.5);
-    pillSprite3D(`${fLabel(floors[botFi])} · ${topIsDest ? '출발 층' : '도착 층'}`, topIsDest ? '#059669' : '#e11d48', 20, BB.x0 + 16, 3.2, BB.z1 + 3.5);
+    pillSprite3D(`${fLabel(floors[topFi])} · ${topIsDest ? '도착 층' : '출발 층'}`, topIsDest ? '#e11d48' : '#059669', 20 * badgeScale, BB.x0 + 16, EH + 3.8, BB.z0 - 2.5);
+    pillSprite3D(`${fLabel(floors[botFi])} · ${topIsDest ? '출발 층' : '도착 층'}`, topIsDest ? '#059669' : '#e11d48', 20 * badgeScale, BB.x0 + 16, 3.2, BB.z1 + 4.2);
   }
   const pulseMats = [];
   const full3dPts = [];
@@ -2452,12 +2491,12 @@ function render3DNav(resetCam = false) {
     if (gd.stEn && gd.stEn.r && visSet.has(gd.stEn.fi)) {
       const y = yMap.get(gd.stEn.fi);
       add3DRoomHighlight(gd.stEn.r, y, 0x34d399, 0x059669, null);
-      pillSprite3D(`출발 · ${gd.stEn.name}`, '#059669', 15, (gd.stEn.r.x0 + gd.stEn.r.x1) / 2, y + 3.6, (gd.stEn.r.z0 + gd.stEn.r.z1) / 2);
+      pillSprite3D(`출발 · ${gd.stEn.name}`, '#059669', 15.5 * badgeScale, (gd.stEn.r.x0 + gd.stEn.r.x1) / 2, y + 3.8, (gd.stEn.r.z0 + gd.stEn.r.z1) / 2);
     }
     if (gd.destEn && gd.destEn.r && visSet.has(gd.destEn.fi)) {
       const y = yMap.get(gd.destEn.fi);
       add3DRoomHighlight(gd.destEn.r, y, 0xfb7185, 0xe11d48, pulseMats);
-      pillSprite3D(`도착 · ${gd.destEn.name}`, '#e11d48', 15, (gd.destEn.r.x0 + gd.destEn.r.x1) / 2, y + 4.2, (gd.destEn.r.z0 + gd.destEn.r.z1) / 2);
+      pillSprite3D(`도착 · ${gd.destEn.name}`, '#e11d48', 15.5 * badgeScale, (gd.destEn.r.x0 + gd.destEn.r.x1) / 2, y + 4.4, (gd.destEn.r.z0 + gd.destEn.r.z1) / 2);
     }
     // 수평 경로 리본 + 수직 계단/엘리베이터 연결 빔
     const Gw = new GB(), Gc = new GB();
@@ -2488,7 +2527,7 @@ function render3DNav(resetCam = false) {
         }
         // 수직 연결 안내 배지
         const dirTxt = s.change > s.from ? '올라가기 ▲' : '내려가기 ▼';
-        pillSprite3D(`${s.kind} · ${fLabel(floors[s.from])} → ${fLabel(floors[s.change])} ${dirTxt}`, isElev ? '#7c3aed' : '#2563eb', 24, mid.x, mid.y + 2.0, mid.z);
+        pillSprite3D(`${s.kind} · ${fLabel(floors[s.from])} → ${fLabel(floors[s.change])} ${dirTxt}`, isElev ? '#7c3aed' : '#2563eb', 24 * badgeScale, mid.x, mid.y + 1.5, mid.z);
         full3dPts.push([sx, y0 + 0.2, sz], [tx, y1 + 0.2, tz]);
       }
     }
@@ -2520,10 +2559,23 @@ function render3DNav(resetCam = false) {
 }
 function reset3DNavCam() {
   const stacked = PL.stack && canStack();
-  const shiftX = portrait() ? 0 : (innerWidth < 1100 ? -17 : -12);
-  camera.near = 0.3; camera.updateProjectionMatrix();
-  if (stacked) setCam(CX + shiftX, EXPLODE_H * 0.5, CZ + 2, portrait() ? 162 : (innerWidth < 1100 ? 136 : 120), 0.96, 0.22);
-  else setCam(CX + shiftX, 0, CZ + 2, portrait() ? 118 : 94, 0.68, 0.14);
+  const isMob = portrait();
+  const EH = explodeHeight();
+  const polar = stacked ? (isMob ? 0.99 : 0.96) : (isMob ? 0.62 : 0.68);
+  const azim = isMob ? 0.14 : 0.22;
+  const reg = planRegion();
+  const H = Math.max(1, innerHeight);
+  const BW = BB.x1 - BB.x0, BD = BB.z1 - BB.z0;
+  const spanW = BW * Math.cos(azim) + BD * Math.sin(azim) + 10;
+  const spanH = BD * Math.cos(polar) + (stacked ? EH * Math.sin(polar) + 16 : 8);
+  const tanHalfV = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const rW = (spanW * 0.5) / (tanHalfV * Math.max(0.18, reg.w / H)) * 1.08;
+  const rH = (spanH * 0.5) / (tanHalfV * Math.max(0.18, reg.h / H)) * 1.12;
+  const radius = Math.max(76, rW, rH);
+  orbit.maxDistance = Math.max(260, radius * 1.55);
+  camera.near = 0.3;
+  apply3DViewOffset();
+  setCam(CX, stacked ? EH * 0.5 : 0, CZ + 1, radius, polar, azim);
 }
 function animate3DNav(now) {
   if (!route3DAnim) return;
@@ -2934,9 +2986,28 @@ function tm(g, x, z, kind, txt, S_, big) {
 const portrait = () => innerWidth < 780;
 function planRegion() {
   const W = innerWidth, H = innerHeight, pb = $('stepPanel').getBoundingClientRect();
-  if (portrait()) return { x: 0, y: 122, w: W, h: Math.max(120, pb.top - 128) };
+  if (portrait()) {
+    const fb = $('floorBtns');
+    const fbRect = fb ? fb.getBoundingClientRect() : null;
+    const topY = (fbRect && fbRect.height > 0) ? Math.max(98, fbRect.bottom + 6) : 102;
+    const botY = (pb && pb.height > 0) ? (pb.top - 6) : (H - 12);
+    return { x: 8, y: topY, w: Math.max(160, W - 16), h: Math.max(150, botY - topY) };
+  }
   const lx = Math.max(324, pb.right + 12);
   return { x: lx, y: 66, w: Math.max(180, W - lx - 104), h: H - 78 };
+}
+function setMobileSheetMin(min) {
+  const sp = $('stepPanel');
+  if (!sp) return;
+  const on = !!min && portrait();
+  sp.classList.toggle('sheet-min', on);
+  if ($('plSheetBtn')) $('plSheetBtn').textContent = on ? '안내 펼치기 ▴' : '지도 크게 보기 ▾';
+  if (mode.m === 'plan') {
+    requestAnimationFrame(() => {
+      if (PL.view === '3d') reset3DNavCam();
+      else { fitView(); drawPlan(); }
+    });
+  }
 }
 function fitView(rect) {
   const reg = planRegion();
@@ -3000,9 +3071,22 @@ function setNavView(v, resetCam = true) {
     b.classList.toggle('on', on); b.classList.toggle('light', !on);
   });
   $('plTo3d').textContent = PL.view === '3d' ? '평면지도' : '입체로 보기';
+  if (portrait()) {
+    const sp = $('stepPanel');
+    if (sp) {
+      const autoMin = PL.view === '3d';
+      sp.classList.toggle('sheet-min', autoMin);
+      if ($('plSheetBtn')) $('plSheetBtn').textContent = autoMin ? '안내 펼치기 ▴' : '지도 크게 보기 ▾';
+    }
+  }
   if (mode.m === 'plan') {
-    if (PL.view === '3d') render3DNav(resetCam);
-    else { reset3DNav(); fitView(); drawPlan(); }
+    if (PL.view === '3d') {
+      render3DNav(false);
+      requestAnimationFrame(() => { if (resetCam) reset3DNavCam(); else apply3DViewOffset(); });
+    } else {
+      reset3DNav();
+      requestAnimationFrame(() => { fitView(); drawPlan(); });
+    }
   }
 }
 function planFloor(fi, keepView) {
@@ -3022,6 +3106,11 @@ function syncPlanCard() {
   const st = startEntry(), de = FIND.sel;
   $('plStartTxt').textContent = st ? shortPlace(st) : '출발 장소 고르기';
   $('plDestTxt').textContent = de ? shortPlace(de) : '도착 장소 고르기';
+  if ($('plSheetMiniTxt')) {
+    const g = PL.guide;
+    const minStr = g && !g.same ? ` · 약 ${g.mins}분` : '';
+    $('plSheetMiniTxt').textContent = (st && de) ? `${st.name} → ${de.name}${minStr}` : '정문 길안내';
+  }
   $('plSwap').disabled = !(st && de && !de.noRoom);
   document.querySelectorAll('#plPref .btn').forEach(b => { b.classList.toggle('on', b.dataset.p === ROUTE_PREF); b.classList.toggle('light', b.dataset.p !== ROUTE_PREF); });
   document.querySelectorAll('#plViewSw .btn').forEach(b => { b.classList.toggle('on', b.dataset.v === PL.view); b.classList.toggle('light', b.dataset.v !== PL.view); });
@@ -3069,12 +3158,17 @@ function openPlan(e) {
   setMode('plan'); document.body.classList.remove('finding'); syncHomeCard(); buildGuide();
   PL.si = 0; PL.stack = canStack();
   document.body.dataset.navview = PL.view;
+  if ($('stepPanel')) {
+    const autoMin = portrait() && PL.view === '3d';
+    $('stepPanel').classList.toggle('sheet-min', autoMin);
+    if ($('plSheetBtn')) $('plSheetBtn').textContent = autoMin ? '안내 펼치기 ▴' : '지도 크게 보기 ▾';
+  }
   const st = startPos(); renderStep();
   planFloor(PL.guide && PL.guide.instr.length ? PL.guide.instr[0].fi : st.fi);
   setTimeout(() => {
     if (PL.view === '3d') render3DNav(true);
     else { fitView(); drawPlan(); }
-  }, 0);
+  }, 40);
 }
 function setStart(id) {
   FIND.startId = id;
@@ -3140,7 +3234,34 @@ function pickPlanEntry(clientX, clientY) {
     if (!pts.size) tapStart = null;
   };
   planCv.addEventListener('pointerup', up); planCv.addEventListener('pointercancel', up); }
-addEventListener('resize', () => { if (mode.m === 'plan') { fitView(); drawPlan(); } });
+if ($('plSheetBtn')) $('plSheetBtn').onclick = () => { audio(); setMobileSheetMin(!$('stepPanel').classList.contains('sheet-min')); };
+if ($('plSheetDrag')) $('plSheetDrag').onclick = () => { audio(); setMobileSheetMin(!$('stepPanel').classList.contains('sheet-min')); };
+let lastPortrait = portrait();
+function handleResponsiveLayout() {
+  const nowMob = portrait();
+  if (!nowMob && $('stepPanel')) {
+    $('stepPanel').classList.remove('sheet-min');
+  } else if (nowMob && !lastPortrait && mode.m === 'plan' && PL.view === '3d' && $('stepPanel')) {
+    $('stepPanel').classList.add('sheet-min');
+    if ($('plSheetBtn')) $('plSheetBtn').textContent = '안내 펼치기 ▴';
+  }
+  if (mode.m === 'plan') {
+    if (PL.view === '3d') {
+      if (nowMob !== lastPortrait) render3DNav(true);
+      else reset3DNavCam();
+    } else {
+      fitView(); drawPlan();
+    }
+  } else if (mode.m === 'doll') {
+    const asp = innerWidth / Math.max(1, innerHeight);
+    const dd = Math.min(240, 80 * Math.max(1, 1.1 / asp));
+    orbit.maxDistance = Math.max(150, dd * 1.25);
+    setCam(CX, floors[dollTop].y, CZ + 2, dd, 0.62, 0);
+  }
+  lastPortrait = nowMob;
+}
+addEventListener('resize', () => requestAnimationFrame(handleResponsiveLayout));
+addEventListener('orientationchange', () => setTimeout(handleResponsiveLayout, 180));
 /* ---- 입체 보기와 이어 붙이기 ---- */
 function focus3D(e, fi) {
   FIND.sel = e; PL.view = '3d'; openPlan(e);
@@ -3618,28 +3739,27 @@ function renderMapCanvas(w, h, mapType) {
     const prevTarget = orbit.target.clone();
     let cropX = 0, cropY = 0, cropW = canvas.width, cropH = canvas.height;
     try {
+      camera.clearViewOffset();
       if (wasView !== '3d') {
         PL.stack = canStack();
         render3DNav(false);
-        const stacked = PL.stack && canStack();
-        camera.near = 0.3; camera.updateProjectionMatrix();
-        setCam(CX, stacked ? EXPLODE_H * 0.5 : 0, CZ + 2, stacked ? 116 : 86, stacked ? 0.94 : 0.66, 0.22);
-        routeG.visible = true;
-        animate3DNav(0);
-        renderer.render(scene, camera);
-      } else {
-        routeG.visible = true;
-        renderer.render(scene, camera);
-        if (!portrait()) {
-          const dpr = canvas.width / Math.max(1, innerWidth);
-          const pb = $('stepPanel').getBoundingClientRect();
-          const lx = Math.max(0, Math.round(pb.right * dpr));
-          if (canvas.width - lx > canvas.width * 0.42) {
-            cropX = lx;
-            cropW = canvas.width - lx;
-          }
-        }
       }
+      const stacked = PL.stack && canStack();
+      const EH = explodeHeight();
+      const asp = Math.max(0.4, canvas.width / Math.max(1, canvas.height));
+      const tanHalfV = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+      const BW = BB.x1 - BB.x0, BD = BB.z1 - BB.z0;
+      const polar = stacked ? 0.96 : 0.66, azim = 0.22;
+      const spanW = BW * Math.cos(azim) + BD * Math.sin(azim) + 10;
+      const spanH = BD * Math.cos(polar) + (stacked ? EH * Math.sin(polar) + 16 : 8);
+      const rW = (spanW * 0.5) / (tanHalfV * asp) * 1.08;
+      const rH = (spanH * 0.5) / tanHalfV * 1.12;
+      const expRadius = Math.max(82, rW, rH);
+      camera.near = 0.3; camera.updateProjectionMatrix();
+      setCam(CX, stacked ? EH * 0.5 : 0, CZ + 1, expRadius, polar, azim);
+      routeG.visible = true;
+      animate3DNav(0);
+      renderer.render(scene, camera);
       // Aspect-fit drawing of WebGL canvas
       const srcRatio = cropW / Math.max(1, cropH), dstRatio = w / h;
       let dw = w, dh = h, dx = 0, dy = 0;
@@ -3652,6 +3772,13 @@ function renderMapCanvas(w, h, mapType) {
         reset3DNav();
         camera.position.copy(prevCamPos);
         orbit.target.copy(prevTarget);
+        orbit.update();
+        routeG.visible = prevRouteVis;
+        renderer.render(scene, camera);
+      } else {
+        camera.position.copy(prevCamPos);
+        orbit.target.copy(prevTarget);
+        apply3DViewOffset();
         orbit.update();
         routeG.visible = prevRouteVis;
         renderer.render(scene, camera);
