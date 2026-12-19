@@ -204,12 +204,19 @@ body[data-mode=plan] #btnStackView.on{background:var(--brand);color:#fff;box-sha
 .row>span{min-width:170px;font-weight:700;font-size:15px}
 .row .btn{min-height:44px;font-size:14px;padding:0 14px}
 
-/* 평면지도 · 다층 연결 내비게이션 드로어 */
+/* 평면지도 · 입체 보기 · 다층 연결 내비게이션 드로어 */
 body[data-mode=plan] .o-plan{display:flex!important}
 body[data-mode=plan] #plChip{display:inline-block!important}
 body[data-mode=plan] #dollChip,body[data-mode=plan] #foot{display:none!important}
 #planCv{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:auto!important;touch-action:none;background:#eef2f6}
 body[data-mode=plan] #planCv{display:block}
+body[data-mode=plan][data-navview="3d"] #planCv{display:none}
+#plViewSw{display:flex;gap:4px;background:#e2e8f0;padding:4px;border-radius:13px}
+#plViewSw .btn{flex:1;min-height:36px;font-size:14px;font-weight:800;padding:0 8px;border-radius:10px;box-shadow:none;border:0;background:transparent;color:var(--ink-sub)}
+#plViewSw .btn:hover{color:var(--ink)}
+#plViewSw .btn.on{background:var(--ink);color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.18)}
+#pl3dHint{display:none;font-size:12px;color:var(--brand);font-weight:700;background:var(--brand-soft);border-radius:10px;padding:6px 10px;text-align:center}
+body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
 #mini{position:absolute;right:12px;top:68px;width:160px;height:160px;border:2px solid rgba(37,99,235,.5);border-radius:16px;background:#eef2f6;box-shadow:var(--shadow-md);pointer-events:none}
 #toPlan{position:absolute;left:14px;top:68px;min-height:44px;font-size:15px;padding:0 16px}
 
@@ -361,8 +368,10 @@ body[data-mode=plan] #planCv{display:block}
       </div>
       <button type="button" class="nvSwap" id="plSwap" aria-label="출발과 도착 바꾸기">바꾸기</button>
     </div>
+    <div id="plViewSw"><button type="button" class="btn light" data-v="2d">평면지도</button><button type="button" class="btn light" data-v="3d">층별 입체 보기</button></div>
     <div id="plPref"><button class="btn light" data-p="short">최단 경로</button><button class="btn light" data-p="elev">엘리베이터로</button><button class="btn light" data-p="stairs">계단 우선</button></div>
     <div id="plSum"></div>
+    <div id="pl3dHint">화면 끌기: 입체 회전 · 휠/두 손가락: 확대·축소 · 방 누르기: 출발·도착 변경</div>
     <div id="plStep"></div>
     <div id="plNav"><button class="btn light" id="plPrev">이전</button><button class="btn" id="plNext">다음</button></div>
     <div id="plStepList"></div>
@@ -641,6 +650,14 @@ GB.prototype.stripLine = function (pts, w, y, col) {
 };
 
 const mV = new THREE.MeshLambertMaterial({ vertexColors: true });
+const mV_mono = new THREE.MeshLambertMaterial({ vertexColors: true });
+mV_mono.onBeforeCompile = s => {
+  s.fragmentShader = s.fragmentShader.replace(
+    '#include <color_fragment>',
+    '#include <color_fragment>\nfloat _g = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = vec3(mix(0.83, 0.97, _g)) * vec3(0.96, 0.97, 1.0);'
+  );
+};
+const mX_mono = new THREE.MeshLambertMaterial({ color: '#cbd5e1' });
 const mB = new THREE.MeshBasicMaterial({ vertexColors: true });
 function wingTexture(band) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
@@ -905,7 +922,7 @@ function buildFloor(F) {
     }
   }
   const mk = (gb, mat) => { if (gb.empty()) return null; const m = new THREE.Mesh(gb.geo(), mat); g.add(m); return m; };
-  F.mSlab = mk(S, mV); F.mWall = mk(W, mV); F.mExts = Object.keys(XW).map(k => mk(XW[k], mXs[k])).filter(Boolean); F.mLight = mk(L, mB);
+  F.mSlab = mk(S, mV); F.mWall = mk(W, mV); F.mExts = Object.keys(XW).map(k => { const m = mk(XW[k], mXs[k]); if (m) m.userData.origMat = mXs[k]; return m; }).filter(Boolean); F.mLight = mk(L, mB);
   F.mPanA = mk(PA, mV); F.mPanC = mk(PC, mV);
   F.mRoof = mk(RF, mV); if (F.mRoof) F.mRoof.userData.roof = true;
   F.scal = [F.mWall, ...F.mExts, F.mPanA, F.mPanC].filter(Boolean);
@@ -1431,8 +1448,25 @@ function say(text, ms = 0, who) {
 const unsay = () => { clearTimeout(sayTimer); $('say').classList.remove('show'); };
 
 /* ================= 모드 전환 ================= */
+function setFloorMono(on) {
+  floors.forEach(F => {
+    const mv = on ? mV_mono : mV;
+    if (F.mSlab) F.mSlab.material = mv;
+    if (F.mWall) F.mWall.material = mv;
+    if (F.mPanA) F.mPanA.material = mv;
+    if (F.mPanC) F.mPanC.material = mv;
+    F.mExts.forEach(m => { m.material = on ? mX_mono : (m.userData.origMat || mX); });
+  });
+}
+function reset3DNav() {
+  setFloorMono(false);
+  floors.forEach(F => { F.group.position.y = F.y; });
+  try { if (typeof clearRoute === 'function') clearRoute(); } catch (_) {}
+}
 function setMode(m) {
+  reset3DNav();
   mode.m = m; document.body.dataset.mode = m; document.body.classList.remove('finding'); unsay(); walk.on = false; $('arrow').classList.remove('show'); $('hintTxt').classList.remove('show'); if ($('planPop')) $('planPop').classList.remove('show');
+  if (m !== 'plan') delete document.body.dataset.navview;
   guides.forEach(s => s.visible = false); hl.visible = false;
   if (m === 'start' || m === 'outside' || m === 'select' || m === 'find') {
     applyVis(VIS_ALL); orbit.enabled = (m === 'outside'); orbit.autoRotate = !REDUCED; orbit.autoRotateSpeed = 0.8;
@@ -1441,11 +1475,12 @@ function setMode(m) {
   }
 }
 function showDoll(k) {
-  mode.m = 'doll'; document.body.dataset.mode = 'doll'; document.body.classList.remove('finding'); unsay(); walk.on = false; hl.visible = false; dollSel = null; if ($('planPop')) $('planPop').classList.remove('show');
+  reset3DNav();
+  mode.m = 'doll'; document.body.dataset.mode = 'doll'; delete document.body.dataset.navview; document.body.classList.remove('finding'); unsay(); walk.on = false; hl.visible = false; dollSel = null; if ($('planPop')) $('planPop').classList.remove('show');
   applyVis({ top: k, low: true, roof: false, labels: true, signs: false, env: false });
   orbit.enabled = true; orbit.autoRotate = false; orbit.minDistance = 30; orbit.maxDistance = 150; orbit.minPolarAngle = 0.15; orbit.maxPolarAngle = 1.15; orbit.minAzimuthAngle = -0.9; orbit.maxAzimuthAngle = 0.9;
   camera.near = 0.3; camera.updateProjectionMatrix(); const asp = innerWidth / innerHeight, dd = Math.min(240, 80 * Math.max(1, 1.1 / asp)); orbit.maxDistance = Math.max(150, dd * 1.25); setCam(CX, floors[k].y, CZ + 2, dd, 0.62, 0);
-  dollTop = k; [...$('floorBtns').children].forEach(b => b.classList.toggle('on', +b.dataset.k === k));
+  dollTop = k; [...$('floorBtns').children].forEach(b => { if (b.id !== 'btnStackView') b.classList.toggle('on', +b.dataset.k === k); });
   $('dollChip').textContent = `${floors[k].label}까지 보여요. 방을 눌러 보세요`;
 }
 let dollTop = 0, dollSel = null;
@@ -1467,12 +1502,18 @@ function pickAt(F, x, z, s) {
   else if (R) { say(`여기는 ${iea(R.name)}. ${F.level < 1 ? '지하' : F.level + '층'}에 있어요.` + (R.area ? ` 넓이는 ${R.area}제곱미터예요.` : '') + (R.desc ? ' ' + R.desc : ''), 0); }
   else if (s === 2) say('여기는 중정이에요. 건물로 둘러싸인 마당이에요. 1층에 있어요.', 0);
   else say(`여기는 ${F.level}층 복도예요.`, 0);
-  if (R) { const en = INDEX.find(x => x.R === R); if (en) { $('sayGo').style.display = ''; $('sayGo').onclick = () => { audio(); focusEntry(en); }; const m = MEMOS[R.id]; if (m) $('sayTxt').textContent += ' 담당: ' + m; } }
+  if (R) { const en = INDEX.find(x => x.R === R); if (en) { $('sayGo').style.display = ''; $('sayGo').onclick = () => { audio(); PL.view = '3d'; openPlan(en); }; const m = MEMOS[R.id]; if (m) $('sayTxt').textContent += ' 담당: ' + m; } }
   if (sel) { hl.visible = true; hl.scale.set(sel.x1 - sel.x0, 1, sel.z1 - sel.z0); hl.position.set((sel.x0 + sel.x1) / 2, F.y + 0.16, (sel.z0 + sel.z1) / 2); } else hl.visible = false;
 }
 let down = null;
 canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-canvas.addEventListener('pointerup', e => { if (mode.m === 'doll' && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && performance.now() - down.t < 600) dollPick(e); down = null; });
+canvas.addEventListener('pointerup', e => {
+  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && performance.now() - down.t < 600) {
+    if (mode.m === 'doll') dollPick(e);
+    else if (mode.m === 'plan' && PL.view === '3d') pick3dNav(e);
+  }
+  down = null;
+});
 
 
 /* ================= 걷기 ================= */
@@ -1484,7 +1525,8 @@ const guides = ['img/jeongi.png', 'img/muni.png'].map(src => {
 });
 const DEFAULT_STARTS = () => ({ fi: 0, x: ENT.spawn[0], z: ENT.spawn[1], yaw: ENT.yaw });
 function startWalk(level) {
-  mode.m = 'walk'; document.body.dataset.mode = 'walk'; document.body.dataset.level = level; unsay();
+  reset3DNav();
+  mode.m = 'walk'; document.body.dataset.mode = 'walk'; delete document.body.dataset.navview; document.body.dataset.level = level; unsay();
   S.lastLevel = level; save(); walk.on = true; walk.level = level; walk.trans = null;
   const st = walk.pendingStart || DEFAULT_STARTS(); walk.pendingStart = null; tour.stops = tour.custom || tour.def; tour.once = !!tour.custom; tour.custom = null; Object.assign(walk, st, { pitch: 0, camY: floors[0].y + EYE, lookOff: 0 });
   orbit.enabled = false; orbit.autoRotate = false; hl.visible = false;
@@ -1678,7 +1720,7 @@ function annexHint() { const a = ENTRANCES.find(e => e.annex); if (!a || walk.fi
 function update(dt) {
   annexHint(); pulseHL(); drawMini();
   scaleLabels();
-  if (mode.m === 'start' || mode.m === 'outside' || mode.m === 'select' || mode.m === 'doll') { orbit.update(); return; }
+  if (mode.m === 'start' || mode.m === 'outside' || mode.m === 'select' || mode.m === 'doll' || (mode.m === 'plan' && PL.view === '3d')) { orbit.update(); return; }
   if (!walk.on) return;
   const F = floors[walk.fi];
   if (walk.trans) {
@@ -1821,11 +1863,14 @@ const clock = new THREE.Clock();
 let lastPlanFrame = 0;
 function frame() {
   const dt = Math.min(0.05, clock.getDelta());
-  if (mode.m === 'plan') {
-    const now = performance.now();
+  const now = performance.now();
+  if (mode.m === 'plan' && PL.view === '2d') {
     if (!REDUCED && now - lastPlanFrame > 45) { lastPlanFrame = now; drawPlan(now); }
   } else {
-    update(dt); scaleLabels(); renderer.render(scene, camera);
+    update(dt);
+    if (mode.m === 'plan' && PL.view === '3d') animate3DNav(now);
+    scaleLabels();
+    renderer.render(scene, camera);
   }
   if (!MANUAL) requestAnimationFrame(frame);
 }
@@ -1984,7 +2029,7 @@ function swapStartDest() {
     syncFindInputs(); renderBody();
   } else if (mode.m === 'plan') {
     buildGuide(); PL.stack = canStack(); renderStep(); planFloor(PL.guide && PL.guide.instr.length ? PL.guide.instr[0].fi : startPos().fi);
-    setTimeout(() => { fitView(); drawPlan(); }, 0);
+    setTimeout(() => { if (PL.view === '3d') render3DNav(true); else { fitView(); drawPlan(); } }, 0);
   } else if (mode.m === 'doll') {
     focus3D(FIND.sel, FIND.sel.fi);
   }
@@ -2135,43 +2180,210 @@ $('clrDest').onclick = () => { $('qDest').value = ''; FIND.sel = null; FIND.fiel
 $('qStart').onkeydown = e => { if (e.key === 'Enter') { const r = search($('qStart').value); if (r.length) pickForField(r[0]); } };
 $('qDest').onkeydown = e => { if (e.key === 'Enter') { const r = search($('qDest').value); if (r.length) pickForField(r[0]); } };
 $('goMission').onclick = () => { audio(); startWalk(3); };
-/* ---- 강조 · 경로선 ---- */
+/* ---- 강조 · 경로선 (3D 다층 입체 길안내 포함) ---- */
 const routeG = new THREE.Group(); scene.add(routeG);
 const routeMat = new THREE.MeshBasicMaterial({ color: 0x2563eb, side: THREE.DoubleSide, depthWrite: false });
-function clearRoute() { while (routeG.children.length) { const m = routeG.children.pop(); m.geometry.dispose(); } }
-let routeSteps = null;
-function showRoute() {
-  clearRoute(); const e = FIND.sel; if (!e) return; const st = startPos(), t = entryTarget(e), stEn = startEntry();
-  routeSteps = planRoute(st.fi, st.x, st.z, t.fi, t.x, t.z); if (!routeSteps) { $('fbTxt').textContent = `${fLabel(floors[e.fi])} · ${e.name} — 길을 찾지 못했어요`; return; }
-  const G = new GB();
-  for (const s of routeSteps) {
-    if (s.pts) {
-      const F = floors[s.fi], pts = [[st.x, st.z], ...s.pts].filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.05);
-      if (s.fi === routeSteps[0].fi) pts[0] = [st.x, st.z];
-      G.stripLine(s.pts.length > 1 ? s.pts : pts, 0.8, F.y + 0.42, [0.15, 0.39, 0.92]);
-    } else if (s.change !== undefined) {
-      const y0 = floors[s.from].y + 0.45, y1 = floors[s.change].y + 0.45, lo = Math.min(y0, y1), hi = Math.max(y0, y1);
-      const sx = s.lx, sz = s.lz, tx = s.tx != null ? s.tx : s.x, tz = s.tz != null ? s.tz : s.z;
-      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, Math.max(0.5, hi - lo), 16), new THREE.MeshBasicMaterial({ color: s.kind === '엘리베이터' ? 0x7c3aed : 0x2563eb }));
-      pil.position.set((sx + tx) / 2, (lo + hi) / 2, (sz + tz) / 2); pil.renderOrder = 8; routeG.add(pil);
+let route3DAnim = null;
+function clearRoute() {
+  route3DAnim = null;
+  while (routeG.children.length) {
+    const m = routeG.children.pop();
+    if (m.geometry) m.geometry.dispose();
+    if (m.material && m.material !== routeMat) {
+      if (m.material.map) m.material.map.dispose();
+      m.material.dispose();
     }
   }
-  if (!G.empty()) { const m = new THREE.Mesh(G.geo(), routeMat); m.renderOrder = 7; routeG.add(m); }
-  const dot = (x, z, y, col) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.35, 20), new THREE.MeshBasicMaterial({ color: col })); d.position.set(x, y + 0.55, z); d.renderOrder = 8; routeG.add(d); };
-  dot(st.x, st.z, floors[st.fi].y, 0x059669); dot(t.x, t.z, floors[t.fi].y, 0xe11d48);
-  if (stEn && stEn.r) {
-    const sr = stEn.r;
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(sr.x1 - sr.x0, sr.z1 - sr.z0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.55, depthWrite: false }));
-    sh.position.set((sr.x0 + sr.x1) / 2, floors[stEn.fi].y + 0.44, (sr.z0 + sr.z1) / 2); sh.renderOrder = 6; routeG.add(sh);
+}
+function pillSprite3D(text, bgCol, wM, x, y, z) {
+  const c = document.createElement('canvas'); c.width = 768; c.height = 144; const g = c.getContext('2d');
+  const ft = fitText(g, text, 680, 96, '800', 64);
+  g.font = `800 ${ft.px}px ${FONT}`;
+  const tw = Math.min(736, Math.max(220, g.measureText(text).width + 92));
+  const rx = (768 - tw) / 2;
+  g.fillStyle = bgCol; rr(g, rx, 14, tw, 116, 58); g.fill();
+  g.lineWidth = 10; g.strokeStyle = '#ffffff'; rr(g, rx, 14, tw, 116, 58); g.stroke();
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 384, 74);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sp.scale.set(wM, wM * 144 / 768, 1); sp.position.set(x, y, z); sp.renderOrder = 15;
+  routeG.add(sp); return sp;
+}
+function add3DRoomHighlight(r, y, fillHex, borderHex, pulseTarget) {
+  const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+  const padMat = new THREE.MeshBasicMaterial({ color: fillHex, transparent: true, opacity: 0.62, depthWrite: false });
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), padMat);
+  pad.position.set(cx, y + 0.055, cz); pad.renderOrder = 2; routeG.add(pad);
+  // 3D 테두리 프레임 (방 바닥 위, 이름표와 안 겹치게 바깥 둘레를 또렷하게)
+  const bt = 0.28, bh = 0.45, bm = new THREE.MeshBasicMaterial({ color: borderHex });
+  const G = new GB();
+  G.box(r.x0, y, r.z0, r.x1, y + bh, r.z0 + bt, C('#ffffff'));
+  G.box(r.x0, y, r.z1 - bt, r.x1, y + bh, r.z1, C('#ffffff'));
+  G.box(r.x0, y, r.z0, r.x0 + bt, y + bh, r.z1, C('#ffffff'));
+  G.box(r.x1 - bt, y, r.z0, r.x1, y + bh, r.z1, C('#ffffff'));
+  const fm = new THREE.Mesh(G.geo(), bm); fm.renderOrder = 6; routeG.add(fm);
+  if (pulseTarget) pulseTarget.push(padMat);
+}
+const EXPLODE_H = 22;
+function render3DNav(resetCam = false) {
+  clearRoute();
+  setFloorMono(true);
+  env.visible = false; base.visible = false; hl.visible = false;
+  scene.background = new THREE.Color('#eef2f6');
+  const gd = PL.guide;
+  const stacked = PL.stack && canStack();
+  const visSet = new Set();
+  const yMap = new Map();
+  if (stacked && gd) {
+    const botFi = Math.min(gd.st.fi, gd.t.fi), topFi = Math.max(gd.st.fi, gd.t.fi);
+    visSet.add(botFi); visSet.add(topFi);
+    yMap.set(botFi, 0); yMap.set(topFi, EXPLODE_H);
+  } else {
+    visSet.add(PL.fi);
+    yMap.set(PL.fi, 0);
   }
-  const multi = routeSteps.some(s => s.change !== undefined);
-  $('fbTxt').textContent = `${fLabel(floors[st.fi])} ${stEn ? stEn.name : '출발'} → ${fLabel(floors[e.fi])} ${e.name}${multi ? ' · 층 간 연결 경로' : ''}`;
+  floors.forEach((F, i) => {
+    const on = visSet.has(i);
+    F.group.visible = on;
+    if (on) {
+      F.group.position.y = yMap.get(i);
+      F.scal.forEach(m => m.scale.y = 0.28);
+      if (F.mRoof) F.mRoof.visible = false;
+      if (F.mPanC) F.mPanC.visible = S.closeDoors;
+      if (F.signsGroup) F.signsGroup.visible = false;
+      floorLabels(F);
+      if (F.labelsGroup) F.labelsGroup.visible = true;
+    }
+  });
+  routeG.visible = true;
+  if (stacked && gd) {
+    const botFi = Math.min(gd.st.fi, gd.t.fi), topFi = Math.max(gd.st.fi, gd.t.fi);
+    const topIsDest = topFi === gd.t.fi;
+    pillSprite3D(`${fLabel(floors[topFi])} · ${topIsDest ? '도착 층' : '출발 층'}`, topIsDest ? '#e11d48' : '#059669', 20, BB.x0 + 12, EXPLODE_H + 3.8, BB.z0 - 2.5);
+    pillSprite3D(`${fLabel(floors[botFi])} · ${topIsDest ? '출발 층' : '도착 층'}`, topIsDest ? '#059669' : '#e11d48', 20, BB.x0 + 12, 3.8, BB.z0 - 2.5);
+  }
+  const pulseMats = [];
+  const full3dPts = [];
+  if (gd && !gd.same) {
+    // 출발·도착 방 컬러 강조
+    if (gd.stEn && gd.stEn.r && visSet.has(gd.stEn.fi)) {
+      const y = yMap.get(gd.stEn.fi);
+      add3DRoomHighlight(gd.stEn.r, y, 0x34d399, 0x059669, null);
+      pillSprite3D(`출발 · ${gd.stEn.name}`, '#059669', 15, (gd.stEn.r.x0 + gd.stEn.r.x1) / 2, y + 3.6, (gd.stEn.r.z0 + gd.stEn.r.z1) / 2);
+    }
+    if (gd.destEn && gd.destEn.r && visSet.has(gd.destEn.fi)) {
+      const y = yMap.get(gd.destEn.fi);
+      add3DRoomHighlight(gd.destEn.r, y, 0xfb7185, 0xe11d48, pulseMats);
+      pillSprite3D(`도착 · ${gd.destEn.name}`, '#e11d48', 15, (gd.destEn.r.x0 + gd.destEn.r.x1) / 2, y + 4.2, (gd.destEn.r.z0 + gd.destEn.r.z1) / 2);
+    }
+    // 수평 경로 리본 + 수직 계단/엘리베이터 연결 빔
+    const Gw = new GB(), Gc = new GB();
+    for (const s of gd.steps) {
+      if (s.pts && visSet.has(s.fi)) {
+        const y = yMap.get(s.fi);
+        Gw.stripLine(s.pts, 1.35, y + 0.34, [1, 1, 1]);
+        Gc.stripLine(s.pts, 0.85, y + 0.42, [0.15, 0.39, 0.92]);
+        s.pts.forEach(p => full3dPts.push([p[0], y + 0.65, p[1]]));
+      } else if (s.change !== undefined && visSet.has(s.from) && visSet.has(s.change)) {
+        const y0 = yMap.get(s.from) + 0.42, y1 = yMap.get(s.change) + 0.42;
+        const sx = s.lx, sz = s.lz, tx = s.tx != null ? s.tx : s.x, tz = s.tz != null ? s.tz : s.z;
+        const a = new THREE.Vector3(sx, y0, sz), b = new THREE.Vector3(tx, y1, tz);
+        const dir = new THREE.Vector3().subVectors(b, a), len = dir.length();
+        const isElev = s.kind === '엘리베이터', colHex = isElev ? 0x7c3aed : 0x2563eb;
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+        const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+        // 바깥 반투명 광채 기둥
+        const halo = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, len, 16), new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.22, depthWrite: false }));
+        halo.position.copy(mid); halo.quaternion.copy(q); halo.renderOrder = 7; routeG.add(halo);
+        // 선명한 중심 연결 빔
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, len, 16), new THREE.MeshBasicMaterial({ color: colHex }));
+        beam.position.copy(mid); beam.quaternion.copy(q); beam.renderOrder = 8; routeG.add(beam);
+        // 양 끝 원형 노드
+        for (const pt of [a, b]) {
+          const nd = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.35, 20), new THREE.MeshBasicMaterial({ color: colHex }));
+          nd.position.set(pt.x, pt.y + 0.1, pt.z); nd.renderOrder = 9; routeG.add(nd);
+        }
+        // 수직 연결 안내 배지
+        const dirTxt = s.change > s.from ? '올라가기 ▲' : '내려가기 ▼';
+        pillSprite3D(`${s.kind} · ${fLabel(floors[s.from])} → ${fLabel(floors[s.change])} ${dirTxt}`, isElev ? '#7c3aed' : '#2563eb', 24, mid.x, mid.y + 2.0, mid.z);
+        full3dPts.push([sx, y0 + 0.2, sz], [tx, y1 + 0.2, tz]);
+      }
+    }
+    if (!Gw.empty()) { const mw = new THREE.Mesh(Gw.geo(), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthWrite: false })); mw.renderOrder = 6; routeG.add(mw); }
+    if (!Gc.empty()) { const mc = new THREE.Mesh(Gc.geo(), routeMat); mc.renderOrder = 7; routeG.add(mc); }
+    // 경로를 따라 흐르는 3D 안내 구슬(애니메이션)
+    if (full3dPts.length >= 2) {
+      const cum = [0]; let tot = 0;
+      for (let i = 1; i < full3dPts.length; i++) {
+        const p0 = full3dPts[i - 1], p1 = full3dPts[i];
+        tot += Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); cum.push(tot);
+      }
+      if (tot > 0.5) {
+        const nBeads = Math.min(18, Math.max(6, Math.round(tot / 7)));
+        const beads = [];
+        for (let k = 0; k < nBeads; k++) {
+          const bm = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          bm.renderOrder = 11; routeG.add(bm); beads.push(bm);
+        }
+        route3DAnim = { pts: full3dPts, cum, tot, beads, pulseMats };
+      } else route3DAnim = { pts: [], cum: [], tot: 0, beads: [], pulseMats };
+    } else route3DAnim = { pts: [], cum: [], tot: 0, beads: [], pulseMats };
+  }
+  orbit.enabled = true; orbit.autoRotate = false;
+  orbit.minDistance = 28; orbit.maxDistance = 240;
+  orbit.minPolarAngle = 0.2; orbit.maxPolarAngle = 1.38;
+  orbit.minAzimuthAngle = -Infinity; orbit.maxAzimuthAngle = Infinity;
+  if (resetCam) reset3DNavCam();
 }
-function focusEntry(e) {
-  FIND.sel = e; showDoll(e.fi); document.body.classList.add('finding'); $('dollChip').textContent = `${fLabel(floors[e.fi])} · ${e.name}`;
-  const r = e.r; hl.visible = true; hl.scale.set(r.x1 - r.x0, 1, r.z1 - r.z0); hl.position.set((r.x0 + r.x1) / 2, floors[e.fi].y + 0.45, (r.z0 + r.z1) / 2); showRoute();
+function reset3DNavCam() {
+  const stacked = PL.stack && canStack();
+  const shiftX = portrait() ? 0 : (innerWidth < 1100 ? -17 : -12);
+  camera.near = 0.3; camera.updateProjectionMatrix();
+  if (stacked) setCam(CX + shiftX, EXPLODE_H * 0.5, CZ + 2, portrait() ? 162 : (innerWidth < 1100 ? 136 : 120), 0.96, 0.22);
+  else setCam(CX + shiftX, 0, CZ + 2, portrait() ? 118 : 94, 0.68, 0.14);
 }
-function pulseHL() { if (hl.visible && mode.m === 'doll' && FIND.sel) { hl.material.opacity = 0.35 + 0.35 * Math.sin(performance.now() / 160); } else hl.material.opacity = 0.5; routeG.visible = mode.m === 'doll' && !!FIND.sel; }
+function animate3DNav(now) {
+  if (!route3DAnim) return;
+  const p = REDUCED ? 0.5 : (0.5 + 0.5 * Math.sin(now / 260));
+  for (const m of route3DAnim.pulseMats) m.opacity = 0.44 + 0.32 * p;
+  if (!route3DAnim.beads.length || route3DAnim.tot <= 0) return;
+  const { pts, cum, tot, beads } = route3DAnim;
+  const speed = REDUCED ? 0 : (now * 0.0085);
+  for (let k = 0; k < beads.length; k++) {
+    const d = ((k / beads.length) * tot + speed) % tot;
+    let i = 0; while (i < cum.length - 2 && cum[i + 1] < d) i++;
+    const segLen = Math.max(1e-4, cum[i + 1] - cum[i]), t = (d - cum[i]) / segLen;
+    const a = pts[i], b = pts[i + 1];
+    beads[k].position.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+  }
+}
+function pick3dNav(ev) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const vis = floors.filter(F => F.group.visible).sort((a, b) => b.group.position.y - a.group.position.y);
+  for (const F of vis) {
+    const fy = F.group.position.y, t = (fy - ray.ray.origin.y) / ray.ray.direction.y;
+    if (!(t > 0)) continue;
+    const x = ray.ray.origin.x + ray.ray.direction.x * t, z = ray.ray.origin.z + ray.ray.direction.z * t;
+    const s = stateAt(F, x, z);
+    if (s === 1 || (s === 2 && F.ground)) {
+      const hit = pickOnFloor(F.i, x, z);
+      showPlanPop(hit);
+      return;
+    }
+  }
+  showPlanPop(null);
+}
+let routeSteps = null;
+function showRoute() { render3DNav(false); }
+function focusEntry(e) { openPlan(e); }
+function pulseHL() {
+  if (hl.visible && mode.m === 'doll' && FIND.sel) { hl.material.opacity = 0.35 + 0.35 * Math.sin(performance.now() / 160); }
+  else hl.material.opacity = 0.5;
+  routeG.visible = (mode.m === 'plan' && PL.view === '3d') || (mode.m === 'doll' && !!FIND.sel);
+}
 $('fbBack').onclick = () => { audio(); FIND.sel = null; clearRoute(); hl.visible = false; openFind(); };
 $('fbWalk').onclick = () => {
   audio(); const e = FIND.sel; if (!e) return; const t = entryTarget(e), st = startPos();
@@ -2218,7 +2430,7 @@ $('rmReset').onclick = () => { try { localStorage.removeItem('jm_names_v1'); loc
 
 /* ================= 평면지도 · 다층 연결 내비게이션 · 미니맵 ================= */
 const STACK_GAP = 14;
-const PL = { fi: 0, stack: false, scale: 6, cx: 0, cz: 0, si: 0, guide: null, user: false };
+const PL = { fi: 0, stack: false, view: '2d', scale: 6, cx: 0, cz: 0, si: 0, guide: null, user: false };
 const planCv = $('planCv'), pctx = planCv.getContext('2d'), miniCv = $('mini'), mctx = miniCv.getContext('2d');
 const cssRGB = c => `rgb(${Math.round(Math.min(1, c[0]) * 255)},${Math.round(Math.min(1, c[1]) * 255)},${Math.round(Math.min(1, c[2]) * 255)})`;
 const dirWord = (h, v) => { const hl_ = Math.hypot(h[0], h[1]) || 1, vl = Math.hypot(v[0], v[1]) || 1, cr = (h[0] * v[1] - h[1] * v[0]) / (hl_ * vl), dt = (h[0] * v[0] + h[1] * v[1]) / (hl_ * vl); return Math.abs(cr) < 0.35 ? (dt > 0 ? '앞쪽' : '뒤쪽') : cr > 0 ? '오른쪽' : '왼쪽'; };
@@ -2598,15 +2810,29 @@ function syncFloorBtns() {
     b.classList.toggle('light', !on);
   });
 }
+function setNavView(v, resetCam = true) {
+  PL.view = v === '3d' ? '3d' : '2d';
+  document.body.dataset.navview = PL.view;
+  document.querySelectorAll('#plViewSw .btn').forEach(b => {
+    const on = b.dataset.v === PL.view;
+    b.classList.toggle('on', on); b.classList.toggle('light', !on);
+  });
+  $('plTo3d').textContent = PL.view === '3d' ? '평면지도' : '입체로 보기';
+  if (mode.m === 'plan') {
+    if (PL.view === '3d') render3DNav(resetCam);
+    else { reset3DNav(); fitView(); drawPlan(); }
+  }
+}
 function planFloor(fi, keepView) {
   PL.fi = fi;
   syncFloorBtns();
-  const st = startEntry();
+  const st = startEntry(), modeLbl = PL.view === '3d' ? '입체 안내' : '평면지도';
   if (PL.stack && canStack()) {
-    $('plChip').textContent = `${fLabel(floors[PL.guide.st.fi])} → ${fLabel(floors[PL.guide.t.fi])} 연결 안내 · ${st ? st.name : '출발'} → ${FIND.sel.name}`;
+    $('plChip').textContent = `${fLabel(floors[PL.guide.st.fi])} → ${fLabel(floors[PL.guide.t.fi])} ${PL.view === '3d' ? '입체 연결' : '연결 안내'} · ${st ? st.name : '출발'} → ${FIND.sel.name}`;
   } else {
-    $('plChip').textContent = FIND.sel ? `${fLabel(floors[fi])} 평면지도 · ${st ? st.name : '출발'} → ${FIND.sel.name}` : `${fLabel(floors[fi])} 평면지도`;
+    $('plChip').textContent = FIND.sel ? `${fLabel(floors[fi])} ${modeLbl} · ${st ? st.name : '출발'} → ${FIND.sel.name}` : `${fLabel(floors[fi])} ${modeLbl}`;
   }
+  if (PL.view === '3d') { render3DNav(!keepView); return; }
   if (!keepView) fitView();
   drawPlan();
 }
@@ -2616,6 +2842,8 @@ function syncPlanCard() {
   $('plDestTxt').textContent = de ? shortPlace(de) : '도착 장소 고르기';
   $('plSwap').disabled = !(st && de && !de.noRoom);
   document.querySelectorAll('#plPref .btn').forEach(b => { b.classList.toggle('on', b.dataset.p === ROUTE_PREF); b.classList.toggle('light', b.dataset.p !== ROUTE_PREF); });
+  document.querySelectorAll('#plViewSw .btn').forEach(b => { b.classList.toggle('on', b.dataset.v === PL.view); b.classList.toggle('light', b.dataset.v !== PL.view); });
+  $('plTo3d').textContent = PL.view === '3d' ? '평면지도' : '입체로 보기';
 }
 function renderStep() {
   syncPlanCard();
@@ -2655,9 +2883,13 @@ function openPlan(e) {
   if (e) FIND.sel = e; clearRoute(); hl.visible = false; $('planPop').classList.remove('show');
   setMode('plan'); document.body.classList.remove('finding'); syncHomeCard(); buildGuide();
   PL.si = 0; PL.stack = canStack();
+  document.body.dataset.navview = PL.view;
   const st = startPos(); renderStep();
   planFloor(PL.guide && PL.guide.instr.length ? PL.guide.instr[0].fi : st.fi);
-  setTimeout(() => { fitView(); drawPlan(); }, 0);
+  setTimeout(() => {
+    if (PL.view === '3d') render3DNav(true);
+    else { fitView(); drawPlan(); }
+  }, 0);
 }
 function setStart(id) {
   FIND.startId = id;
@@ -2671,11 +2903,13 @@ $('plSwap').onclick = swapStartDest;
 $('plRefind').onclick = () => openFind('dest', false);
 $('plPrev').onclick = () => { audio(); gotoStep(PL.si - 1); }; $('plNext').onclick = () => { audio(); gotoStep(PL.si + 1); };
 document.querySelectorAll('#plPref .btn').forEach(b => b.onclick = () => { audio(); ROUTE_PREF = b.dataset.p; buildGuide(); PL.stack = canStack(); renderStep(); planFloor(PL.guide && PL.guide.instr.length ? PL.guide.instr[0].fi : startPos().fi); });
-$('plTo3d').onclick = () => { audio(); $('planPop').classList.remove('show'); if (FIND.sel && FIND.sel.r) focus3D(FIND.sel, Math.max(startPos().fi, FIND.sel.fi)); else { showDoll(PL.fi); } };
-$('toPlan').onclick = () => { audio(); openPlan(FIND.sel); if (!canStack()) planFloor(dollTop); };
+document.querySelectorAll('#plViewSw .btn').forEach(b => b.onclick = () => { audio(); showPlanPop(null); setNavView(b.dataset.v, true); planFloor(PL.fi, true); });
+$('plTo3d').onclick = () => { audio(); showPlanPop(null); setNavView(PL.view === '3d' ? '2d' : '3d', true); planFloor(PL.fi, true); };
+$('toPlan').onclick = () => { audio(); PL.view = '2d'; openPlan(FIND.sel); if (!canStack()) planFloor(dollTop); };
 $('plWalk').onclick = () => { audio(); $('planPop').classList.remove('show'); $('fbWalk').click(); };
-const zoomAt = (f) => { const reg = planRegion(), mx = reg.x + reg.w / 2, my = reg.y + reg.h / 2, wx = PL.cx + (mx - innerWidth / 2) / PL.scale, wz = PL.cz + (my - innerHeight / 2) / PL.scale; PL.scale = Math.max(2, Math.min(40, PL.scale * f)); PL.cx = wx - (mx - innerWidth / 2) / PL.scale; PL.cz = wz - (my - innerHeight / 2) / PL.scale; drawPlan(); };
-$('plZin').onclick = () => zoomAt(1.4); $('plZout').onclick = () => zoomAt(1 / 1.4); $('plFit').onclick = () => { fitView(); drawPlan(); };
+const zoom3D = f => { const v = new THREE.Vector3().subVectors(camera.position, orbit.target); v.multiplyScalar(1 / f); const len = Math.max(orbit.minDistance, Math.min(orbit.maxDistance, v.length())); v.setLength(len); camera.position.copy(orbit.target).add(v); orbit.update(); };
+const zoomAt = (f) => { if (PL.view === '3d') { zoom3D(f); return; } const reg = planRegion(), mx = reg.x + reg.w / 2, my = reg.y + reg.h / 2, wx = PL.cx + (mx - innerWidth / 2) / PL.scale, wz = PL.cz + (my - innerHeight / 2) / PL.scale; PL.scale = Math.max(2, Math.min(40, PL.scale * f)); PL.cx = wx - (mx - innerWidth / 2) / PL.scale; PL.cz = wz - (my - innerHeight / 2) / PL.scale; drawPlan(); };
+$('plZin').onclick = () => zoomAt(1.35); $('plZout').onclick = () => zoomAt(1 / 1.35); $('plFit').onclick = () => { if (PL.view === '3d') reset3DNavCam(); else { fitView(); drawPlan(); } };
 planCv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
 let planPopEntry = null;
 function showPlanPop(e) {
@@ -2724,8 +2958,7 @@ function pickPlanEntry(clientX, clientY) {
 addEventListener('resize', () => { if (mode.m === 'plan') { fitView(); drawPlan(); } });
 /* ---- 입체 보기와 이어 붙이기 ---- */
 function focus3D(e, fi) {
-  FIND.sel = e; const k = fi != null ? fi : e.fi; showDoll(k); document.body.classList.add('finding'); $('dollChip').textContent = `${fLabel(floors[k])} · ${e.name}`;
-  if (e.r) { const r = e.r; hl.visible = true; hl.scale.set(r.x1 - r.x0, 1, r.z1 - r.z0); hl.position.set((r.x0 + r.x1) / 2, floors[e.fi].y + 0.45, (r.z0 + r.z1) / 2); } showRoute();
+  FIND.sel = e; PL.view = '3d'; openPlan(e);
 }
 focusEntry = function (e) { openPlan(e); };
 $('floorBtns').classList.add('o-plan'); $('doll').classList.add('o-plan');
