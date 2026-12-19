@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>정문 길안내</title>
-<meta name="claude:search" content="정문 길안내: 교사와 방문자를 위한 출발·도착 길찾기 및 입체 학교 안내 앱입니다. 밖에서 보기, 층별 입체 보기, 직접 걸어 보기를 지원합니다. 정이와 무니가 안내합니다.">
+<meta name="author" content="지구별">
+<meta name="claude:search" content="정문 길안내: 교사와 방문자를 위한 출발·도착 길찾기 및 입체 학교 안내 앱입니다. 밖에서 보기, 층별 입체 보기, 직접 걸어 보기를 지원합니다. 만든 이: 지구별.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -67,7 +69,8 @@ body[data-mode=walk] .o-walk{display:flex!important}
 body[data-mode=walk][data-level="1"] .o-l1{display:flex!important}
 body[data-mode=walk][data-level="2"] .o-l2,body[data-mode=walk][data-level="3"] .o-l2{display:flex!important}
 body[data-mode=walk][data-level="3"] .o-l3{display:flex!important}
-body[data-mode=start] #btnHome{display:none}
+body[data-mode=qr] .o-qr{display:flex!important}
+body[data-mode=start] #btnHome,body[data-mode=qr] #btnHome{display:none}
 
 /* 첫 화면 (모던 플로팅 길안내 카드) */
 #start{position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:64px 20px 36px;
@@ -251,8 +254,67 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
 .stItem .stNum{flex:none;min-width:22px;height:22px;border-radius:50%;background:#e2e8f0;color:var(--ink-sub);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;margin-top:1px}
 .stItem.cur .stNum{background:var(--brand);color:#fff}
 #plTools{display:flex;gap:6px;flex-wrap:wrap}#plTools .btn{min-height:38px;font-size:13px;font-weight:700;padding:0 8px;border-radius:10px;flex:1}
-#plBottomBtns{display:flex;gap:8px}#plBottomBtns .btn{flex:1;min-height:44px;font-size:14px;padding:0 10px;border-radius:12px}
+#plBottomBtns{display:flex;gap:6px;flex-wrap:wrap}#plBottomBtns .btn{flex:1;min-width:110px;min-height:42px;font-size:13px;padding:0 8px;border-radius:11px}
+#plEventBanner{display:none;background:#fef3c7;color:#92400e;border:1px solid #fde68a;border-radius:11px;padding:7px 10px;font-size:13px;font-weight:800;text-align:center}
+#plEventBanner.show{display:block}
 .note.small{font-size:12px;margin:0;color:var(--ink-muted);line-height:1.45}
+
+/* 방문자 QR 안내 첫 화면 */
+#qrLand{position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;padding:64px 16px 28px;
+ background:radial-gradient(circle at 50% 25%,rgba(248,250,252,.78) 0%,rgba(241,245,249,.93) 72%,rgba(226,232,240,.96) 100%);
+ backdrop-filter:blur(5px);overflow:auto}
+.qrlCard{width:100%;max-width:560px;background:var(--surface);backdrop-filter:blur(20px);border:1px solid var(--border);
+ border-radius:24px;padding:20px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:14px;pointer-events:auto}
+.qrlHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.qrlBrand{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;color:var(--ink)}
+.qrlBrand img{height:34px}
+.qrlEvent{display:none;padding:4px 12px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:13px;font-weight:800}
+.qrlEvent.show{display:inline-flex;align-items:center}
+.qrlTarget{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-radius:16px;border:1.5px solid #fecdd3;background:#fff1f2}
+.qrlTarget.isFrom{border-color:#a7f3d0;background:#ecfdf5}
+.qrlTargetMain{min-width:0}
+.qrlTargetLabel{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#fff;background:var(--dest);padding:3px 9px;border-radius:7px;margin-bottom:5px}
+.qrlTarget.isFrom .qrlTargetLabel{background:var(--start)}
+.qrlTargetName{font-size:23px;font-weight:800;color:var(--ink);letter-spacing:-0.02em;line-height:1.2}
+.qrlTargetDesc{font-size:13px;font-weight:600;color:var(--ink-sub);margin-top:3px}
+.qrlChgBtn{flex:none;min-height:36px;padding:0 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:13px;font-weight:700;color:var(--ink-sub)}
+.qrlChgBtn:hover{background:#f8fafc;color:var(--ink)}
+.qrlAsk{font-size:17px;font-weight:800;color:var(--ink);margin:2px 0 0}
+.qrlSub{font-size:13px;font-weight:600;color:var(--ink-sub);margin-top:-8px}
+.qrlGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.qrlGrid{grid-template-columns:1fr}}
+.qrlStartBtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:68px;padding:12px 14px;
+ border-radius:16px;background:#fff;border:1.5px solid #e2e8f0;text-align:left;box-shadow:var(--shadow-sm)}
+.qrlStartBtn:hover{border-color:var(--brand);background:var(--brand-soft);transform:translateY(-1px)}
+.qrlStartBtn b{font-size:16px;font-weight:800;color:var(--ink)}
+.qrlStartBtn span{font-size:12px;font-weight:600;color:var(--ink-sub)}
+.qrlStartBtn.primary{border-color:#a7f3d0;background:#f0fdf4}
+.qrlStartBtn.primary:hover{border-color:var(--start);background:#dcfce7}
+#qrlSearchInput{width:100%;height:46px;border-radius:13px;border:1.5px solid #cbd5e1;padding:0 14px;font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
+#qrlSearchInput:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+#qrlResults{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.qrlFoot{display:flex;justify-content:center;padding-top:4px;border-top:1px solid var(--border)}
+#qrlExit{background:transparent;color:var(--ink-sub);font-size:14px;font-weight:700;padding:8px 14px;border-radius:10px}
+#qrlExit:hover{background:#f1f5f9;color:var(--ink)}
+
+/* QR 생성 모달 */
+#qrModal .card{width:min(760px,94vw);padding:22px 24px}
+.qrLayout{display:grid;grid-template-columns:1fr 270px;gap:18px;align-items:start}
+@media (max-width:720px){.qrLayout{grid-template-columns:1fr}}
+.qrCtrl{display:flex;flex-direction:column;gap:10px}
+#qrKindTabs{display:flex;gap:4px;background:#f1f5f9;padding:4px;border-radius:13px}
+#qrKindTabs .btn{flex:1;min-height:36px;font-size:13px;font-weight:700;padding:0 6px;border-radius:10px;box-shadow:none;border:0;background:transparent;color:var(--ink-sub)}
+#qrKindTabs .btn.on{background:#fff;color:var(--brand);box-shadow:0 2px 6px rgba(15,23,42,.09)}
+.qrField{display:flex;flex-direction:column;gap:4px}
+.qrField label{font-size:13px;font-weight:700;color:var(--ink-sub)}
+.qrField select,.qrField input{height:42px;border-radius:11px;border:1.5px solid #cbd5e1;padding:0 12px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
+.qrField select:focus,.qrField input:focus{outline:none;border-color:var(--brand)}
+.qrPreviewWrap{display:flex;flex-direction:column;align-items:center;gap:8px;background:#f8fafc;border:1px solid var(--border);border-radius:18px;padding:12px}
+#qrCardCv{width:100%;max-width:246px;height:auto;border-radius:12px;box-shadow:var(--shadow-sm);background:#fff}
+.qrUrlBox{width:100%;font-size:11px;color:var(--ink-muted);word-break:break-all;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;user-select:text;-webkit-user-select:text}
+.qrBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.qrBtns .btn{flex:1;min-width:120px;min-height:42px;font-size:14px;padding:0 12px}
+#qrToast{font-size:13px;font-weight:700;color:var(--start);min-height:18px}
 
 #planPop{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:none;flex-direction:column;gap:10px;
  background:var(--surface);backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow-lg);z-index:8;max-width:min(400px,92vw)}
@@ -310,11 +372,12 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
         <div id="recentStart"></div>
         <button class="btn" id="goFind" style="min-height:50px;font-size:17px">길찾기 시작</button>
       </div>
-      <h2>학교 둘러보기</h2>
+      <h2>학교 둘러보기 · QR 안내</h2>
       <div id="startBtns">
         <button class="btn light" id="goOutside">밖에서 보기</button>
         <button class="btn light" id="goDoll">층별 입체 보기</button>
         <button class="btn light" id="goWalk">직접 걸어 보기</button>
+        <button class="btn light" id="goQrHome">QR 코드 만들기</button>
       </div>
       <details id="playBox"><summary>학생 놀이로 배우기</summary><button class="btn light" id="goMission">3단계 찾아가요 (찾기 놀이)</button></details>
     </div>
@@ -352,11 +415,41 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
   <canvas id="planCv"></canvas>
   <canvas id="mini" width="240" height="240" class="only o-walk"></canvas>
   <button class="btn light only o-doll" id="toPlan">평면지도</button>
+  <section id="qrLand" class="only o-qr">
+    <div class="qrlCard">
+      <div class="qrlHead">
+        <div class="qrlBrand"><img src="img/jeongi.png" alt="정이"><span>정문 길안내</span></div>
+        <span class="qrlEvent" id="qrlNote"></span>
+      </div>
+      <div class="qrlTarget" id="qrlTargetBox">
+        <div class="qrlTargetMain">
+          <div class="qrlTargetLabel" id="qrlTargetBadge">도착지</div>
+          <div class="qrlTargetName" id="qrlTargetName">4층 강당</div>
+          <div class="qrlTargetDesc" id="qrlTargetDesc"></div>
+        </div>
+        <button type="button" class="qrlChgBtn" id="qrlChangeTarget">도착지 바꾸기</button>
+      </div>
+      <div class="qrlAsk" id="qrlAsk">지금 어디에 계신가요?</div>
+      <div class="qrlSub" id="qrlSub">현재 위치를 누르면 평면지도로 바로 길을 안내합니다.</div>
+      <div id="qrlStartArea">
+        <div class="qrlGrid" id="qrlStartGrid"></div>
+      </div>
+      <div id="qrlDestArea" style="display:none;flex-direction:column;gap:10px">
+        <input id="qrlSearchInput" type="search" autocomplete="off" placeholder="도착할 방·담당자 검색 (예: 보건실, ㅂㄱㅅ, 교감)">
+        <div class="nvQuick" id="qrlDestQuick"></div>
+        <div id="qrlResults"></div>
+      </div>
+      <div class="qrlFoot"><button type="button" id="qrlExit">정식 정문 길안내 처음으로 가기</button></div>
+      <div style="text-align:center;font-size:12px;color:var(--ink-muted)">만든 이: 지구별</div>
+    </div>
+  </section>
+
   <div id="planPop" class="pa">
     <div id="planPopTitle"></div>
     <div id="planPopBtns">
       <button type="button" class="btn on" id="popSetStart">출발지로 지정</button>
       <button type="button" class="btn" id="popSetDest">도착지로 지정</button>
+      <button type="button" class="btn light" id="popMakeQr">QR 만들기</button>
       <button type="button" class="btn light" id="popClose" style="flex:none">닫기</button>
     </div>
   </div>
@@ -370,14 +463,15 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
     </div>
     <div id="plViewSw"><button type="button" class="btn light" data-v="2d">평면지도</button><button type="button" class="btn light" data-v="3d">층별 입체 보기</button></div>
     <div id="plPref"><button class="btn light" data-p="short">최단 경로</button><button class="btn light" data-p="elev">엘리베이터로</button><button class="btn light" data-p="stairs">계단 우선</button></div>
+    <div id="plEventBanner"></div>
     <div id="plSum"></div>
     <div id="pl3dHint">화면 끌기: 입체 회전 · 휠/두 손가락: 확대·축소 · 방 누르기: 출발·도착 변경</div>
     <div id="plStep"></div>
     <div id="plNav"><button class="btn light" id="plPrev">이전</button><button class="btn" id="plNext">다음</button></div>
     <div id="plStepList"></div>
     <div id="plTools"><button class="btn light" id="plTo3d">입체로 보기</button><button class="btn light" id="plZin" aria-label="크게">크게</button><button class="btn light" id="plZout" aria-label="작게">작게</button><button class="btn light" id="plFit">전체</button></div>
-    <div id="plBottomBtns"><button class="btn" id="plWalk">걸어서 미리 가 보기</button><button class="btn light" id="plRefind">새로 길찾기</button></div>
-    <div class="note small">실내에서는 위치 자동 찾기가 정확하지 않아 출발 위치를 직접 골라야 해요. 지도의 방을 눌러서도 출발·도착을 바로 바꿀 수 있어요.</div>
+    <div id="plBottomBtns"><button class="btn" id="plWalk">걸어서 미리 가 보기</button><button class="btn light" id="plQr">QR 만들기</button><button class="btn light" id="plRefind">새로 길찾기</button></div>
+    <div class="note small">실내에서는 위치 자동 찾기가 정확하지 않아 출발 위치를 직접 골라야 해요. 지도의 방을 눌러서도 출발·도착을 바로 바꿀 수 있어요. · 만든 이: 지구별</div>
   </div>
 
   <section id="outside" class="only o-outside"><span class="chip">손가락으로 돌려 보세요</span></section>
@@ -403,7 +497,7 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
   <div id="arrow"><svg viewBox="0 0 100 100"><path d="M50 6 L90 52 H64 V94 H36 V52 H10 Z" fill="#f08a24" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
   <div id="hintTxt" class="chip"></div>
   <div id="praise"><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
-  <div id="foot">평면도: 2026학년도 학교교육계획(교실 배치 평면도) · 평면도를 입체 화면용으로 비율 보정 · 외부 지도·위치는 추정</div>
+  <div id="foot">만든 이: 지구별 · 평면도: 2026학년도 학교교육계획(교실 배치 평면도) · 평면도를 입체 화면용으로 비율 보정 · 외부 지도·위치는 추정</div>
 </div>
 
 <div id="select" class="scrim o-select">
@@ -449,6 +543,45 @@ body[data-mode=plan][data-navview="3d"] #pl3dHint{display:block}
   <canvas id="exCv" width="780" height="400" style="background:#e8f0d6;border-radius:16px;border:3px solid var(--line);touch-action:none;max-width:100%"></canvas>
   <div class="row" id="exPal"></div>
   <div class="row"><button class="btn light" id="exDel">고른 것 지우기</button><button class="btn light" id="exClear">모두 지우기</button><button class="btn" id="exClose">닫기</button></div>
+</div></div>
+<div id="qrModal" class="scrim"><div class="card">
+  <h2>안내 QR 코드 만들기</h2>
+  <div class="qrLayout">
+    <div class="qrCtrl">
+      <div id="qrKindTabs">
+        <button type="button" class="btn light" data-k="to">도착지 안내 QR</button>
+        <button type="button" class="btn light" data-k="from">현재 위치 QR</button>
+        <button type="button" class="btn light" data-k="both">출발→도착 고정</button>
+      </div>
+      <div class="note" id="qrKindDesc" style="margin:0;font-size:13px">방문자가 QR을 찍으면 도착지가 고정되고, 현재 위치만 누르면 바로 길안내가 시작됩니다.</div>
+      <div class="qrField" id="qrFromField" style="display:none">
+        <label for="qrFromSel" id="qrFromLabel">현재 위치 (출발지)</label>
+        <select id="qrFromSel"></select>
+      </div>
+      <div class="qrField" id="qrToField">
+        <label for="qrToSel">도착 장소</label>
+        <select id="qrToSel"></select>
+      </div>
+      <div class="qrField">
+        <label for="qrNoteInput">행사명 · 안내 문구 (선택)</label>
+        <input id="qrNoteInput" type="text" maxlength="40" placeholder="예: 2026 학부모 연수, 학부모 상담">
+      </div>
+      <div class="qrBtns">
+        <button type="button" class="btn" id="qrSavePng">QR 이미지 저장</button>
+        <button type="button" class="btn light" id="qrCopyUrl">링크 복사</button>
+      </div>
+      <div class="qrBtns">
+        <button type="button" class="btn light" id="qrPrint">인쇄하기</button>
+        <button type="button" class="btn light" id="qrPreviewVisitor">방문자 화면 미리 보기</button>
+      </div>
+      <div id="qrToast"></div>
+      <div class="row" style="margin-top:4px"><button type="button" class="btn light" id="qrClose">닫기</button></div>
+    </div>
+    <div class="qrPreviewWrap">
+      <canvas id="qrCardCv" width="720" height="900"></canvas>
+      <div class="qrUrlBox" id="qrUrlTxt"></div>
+    </div>
+  </div>
 </div></div>
 <div id="fade"></div>
 <script type="application/json" id="grounds">{"meta":{"orientation":"평면도를 반사 없이 약 150도(=180도-30도) 돌려 놓은 배치. 평면도 위쪽(-z)=지도 남남동(숲 쪽), 평면도 아래쪽(+z)=북북서(난향3길 도로 쪽), 평면도 오른쪽(+x)=서남서(앞마당 주차장·통학버스·정문 쪽), 평면도 왼쪽(x=0)=동북동 끝(난향초 방향). 즉 안내실·학부모대기실·통학버스운전원실이 있는 평면도 오른쪽 날개 = 위성의 검은 큰 지붕 동(강당·현관 동) = 정문 앞마당 쪽.","mapping":{"scale_px_per_m":4.8,"rotationDegCCWFromEast":30,"rotation180":true,"planX_scale":0.85,"planZ_scale":1,"note":"위성 건물 외곽(약 72x50m)에 평면도 외곽(84.9x48.5m)을 맞춰 x축만 0.85배 압축. 평면도는 도식도라 x가 늘어나 있음. 앱에서 건물을 평면도 그대로(84.9m) 그린다면 부지 요소의 x는 아래 값을 그대로 쓰되 건물 폭 차이(약 15%)로 오른쪽 끝 요소는 x가 약간 어긋날 수 있음.","origin":"평면도 1층 왼쪽 위 모서리(x=0,z=0) = 위성에서 건물 동남쪽 끝 모서리(숲 쪽)","forward":"u=(cos30*px - sin30*py)/4.8, w=(sin30*px+cos30*py)/4.8 (px,py=카카오 스카이뷰 스크린샷 픽셀, 북이 위); x=(98.2-u)/0.85, z=139.0-w"},"confidence":"중간 이상(높음에 가까움)","evidence":["중정 중심: 위성에서 계산한 평면도 좌표 (40.6, 21.0) vs 평면도 실제 중정 중심 (41.8, 20.8)로 거의 일치(180도 회전 가정). 반대 방향 가정은 z가 8m 어긋남","두꺼운 날개: 평면도 아래(19m)=위성 북쪽 날개(약 19.5m), 얇은 날개: 평면도 위(12m)=위성 남쪽 날개(약 11.5m) 일치","중정 크기: 평면도 42x18m(x0.85=36x18) vs 위성 약 35x20m","건물 외곽 위성 약 72x50m vs 평면도 85x48.5m (x만 15% 압축)","검은 큰 지붕 동=평면도 오른쪽 날개(4층 강당 19.7x17.9m, 도서관·안내실·학부모대기실·통학버스운전원실): 건물 앞마당·통학버스·정문과 같은 쪽이라 현관 위치 설명이 맞음","평면도 왼쪽 위 직업실습실(꿈터)은 위성 동쪽 끝(난향초 방향 진입로 쪽)"],"alternative":"대안(낮은 확률): 반사 없는 30도 회전(x+=동북동, z+=남남동)이면 중정 z가 약 8m 어긋나므로 기각. 앱에서 현관이 평면도 오른쪽(x=85 부근) 쪽인지 선생님 확인 권장.","source":["카카오맵 스카이뷰(2026-12-19 열람, 국토지리정보원 항공사진)","카카오맵 로드뷰(2026-08 촬영, 정문 부근)","floors.json(교육계획 229-230쪽 평면도)","학교교육계획 209쪽 교육시설 현황: 교지 4,764㎡, 체육장 1,581㎡, 건축면적 1,887㎡, 연면적 7,898㎡","학교교육계획 텃밭·스마트팜·통학버스 하차장·쓰레기 분리수거장·중정뜰~화단 언급(111, 125, 20x쪽)"]},"site":{"boundary":[[131.3,23.3],[94.1,31],[50.4,34.9],[36.6,59.4],[3.5,53.9],[-9.9,48.6],[-3.4,3.7],[9.9,-5.5],[86.1,3.1],[119,8.9]],"boundaryConfidence":"추정","note":"공식 지적 경계는 못 봄. 대지 4,764㎡(+체육장 1,581㎡)이므로 뒤쪽 숲 경사지 일부가 학교 부지에 포함될 가능성. 보이는 시설 범위만 근사.","gates":[{"name":"정문(차량·보행 겸용, 화강석 문기둥+벽돌담)","pos":[109,35.3],"confidence":"확인","note":"로드뷰로 확인: 난향3길 코너, 화강석 문기둥, 안쪽 주차 차량"},{"name":"후문(동쪽 진입로 북단)","pos":[-6.3,45.5],"confidence":"추정","note":"위성상 동쪽 날개 바깥 포장 진입로 북쪽 끝, 난향초 방향. 로드뷰 미확인"}]},"parking":[{"name":"앞마당 주차장(아스팔트)","polygon":[[94.7,30.1],[81,18.1],[86.4,6.8],[118.6,9.4],[130,18.6],[131.3,23.3]],"slots":null,"confidence":"확인","note":"난향3길에 접한 포장 마당. 입구에서 건물 방향으로 사선 횡단보도형 도색. 승용차 다수 주차(로드뷰)"},{"name":"남서쪽 가장자리 주차열(숲 경계)","rect":[134.3,1,10.6,17.7],"slots":9,"confidence":"확인","note":"숲 경계를 따라 승용차 8~10대 직각 주차. 면 구획은 위성에서 보임"},{"name":"동쪽 진입로 주차면","rect":[-7.6,12.8,0.8,20],"slots":4,"confidence":"추정","note":"동쪽 날개 바깥 진입로의 흰 주차선 약 4면"}],"busBay":[{"name":"통학버스 주차·승하차(앞마당 남쪽)","rect":[101,0,14.7,20],"buses":2,"color":"노랑","confidence":"확인","note":"위성에서 노란 버스 2대 확인(사선 주차). 교육계획: 통학버스 하차장 있음. 정확한 대수는 시간대별 상이"}],"garden":[],"garden_note":"텃밭·스마트팜은 교육계획에 있으나 위성·로드뷰에서 위치 확인 못함 -> 미확인. 중정 북동쪽 원형 화단(나무 1그루)과 중정 맞은편 '소운동장(중정뜰)~화단' 구역이 교육계획 청소구역에 나옴.","paths":[{"name":"정문~건물 진입 사선 보행로(횡단 도색)","points":[[128.9,19.3],[111.9,19.3],[98.9,19.7],[87.7,19.5]],"width":2.5,"confidence":"확인"},{"name":"정문 안쪽 차로","points":[[109,35.3],[100,24.3],[89.7,14.5]],"width":5,"confidence":"추정"},{"name":"동쪽 진입로(후문 방향)","points":[[-6.3,45.5],[-2.7,25.6],[0.9,5.7]],"width":12,"confidence":"추정"}],"fences":[{"points":[[117.5,37],[102.4,37.5],[85.2,39.9]],"height":1.6,"kind":"담","confidence":"확인","note":"난향3길 쪽 벽돌 담+흰 하단벽+녹색 철망(로드뷰). 길이는 추정"},{"points":[[131.3,23.3],[119,8.9],[93.7,4.4]],"height":1.2,"kind":"울타리","confidence":"추정","note":"숲 쪽 경계(미확인, 낮은 철망으로 추정)"}],"trees":[{"pos":[90.7,40.2],"kind":"활엽수","height":9,"crown":12,"confidence":"확인","note":"정문 모서리 큰 느티나무형 거목(로드뷰)"},{"pos":[109.4,35.5],"kind":"활엽수","height":6,"crown":8,"confidence":"추정","note":""},{"pos":[144.7,18.1],"kind":"활엽수","height":5,"crown":6,"confidence":"추정","note":""},{"pos":[28.7,28.5],"kind":"활엽수","height":6,"crown":7,"confidence":"확인","note":"중정 북동쪽 원형 화단 속 나무 1그루"},{"pos":[131,19.6],"kind":"활엽수","height":5,"crown":5,"confidence":"추정","note":""}],"forest":[{"polygon":[[157.2,15.1],[87.2,3.6],[23.5,3.6],[-2.8,2.8],[-85.9,6.4],[2.7,-124],[221.3,-16.7],[194,23.5]],"density":"조밀","confidence":"확인","note":"관악산(삼성산) 활엽수림. 건물 남·동남쪽 바로 뒤"},{"polygon":[[35.6,73.3],[12.5,74],[36.6,59.4]],"density":"보통","confidence":"추정","note":"건물 북쪽 모서리 나무"}],"facilities":[{"name":"중정(붉은 우레탄 바닥+회색 포장)","kind":"중정","rect":[16.4,18.2,41.6,9.6],"confidence":"확인","note":"평면도 courtyard와 겹침. 중정뜰 행사·체육활동 장소"},{"name":"중정 화단","kind":"화단","pos":[28.7,28.5],"confidence":"확인","note":"원형 화단+나무"},{"name":"남쪽 날개 낮은 단 지붕(1~2층)","kind":"건물부속","rect":[51.8,5.1,34.4,2.8],"confidence":"확인"},{"name":"동남쪽 부속 소건물","kind":"건물부속","rect":[8.6,-4.4,10.2,12.9],"confidence":"확인","note":"녹색 지붕. 시설관리실 쪽으로 추정"},{"name":"교문 반사경·안전표지","kind":"안전시설","pos":[112.6,34.1],"confidence":"확인","note":"로드뷰: 볼록거울, 어린이보호구역 표지, 고깔 안전봉"}],"roadsAround":[{"name":"난향3길","points":[[27.1,69.2],[65.5,54.3],[93.5,46.4],[113.8,39.5],[140.7,31.1],[168.4,27.8]],"width":6,"confidence":"확인","note":"녹색 어린이보호구역 포장, 학교 서북쪽"}],"unconfirmed":["텃밭·스마트팜 위치","분리수거장 위치","자전거·오토바이 보관","벤치·놀이시설","건물 층수(위성/로드뷰: 정문 쪽 건물 약 4~5층으로 보임)","정확한 부지 경계","후문 실제 존재","건물 뒷면 로드뷰(숲)","건물 내부 입구 위치"]}</script>
@@ -1468,7 +1601,7 @@ function setMode(m) {
   mode.m = m; document.body.dataset.mode = m; document.body.classList.remove('finding'); unsay(); walk.on = false; $('arrow').classList.remove('show'); $('hintTxt').classList.remove('show'); if ($('planPop')) $('planPop').classList.remove('show');
   if (m !== 'plan') delete document.body.dataset.navview;
   guides.forEach(s => s.visible = false); hl.visible = false;
-  if (m === 'start' || m === 'outside' || m === 'select' || m === 'find') {
+  if (m === 'start' || m === 'outside' || m === 'select' || m === 'find' || m === 'qr') {
     applyVis(VIS_ALL); orbit.enabled = (m === 'outside'); orbit.autoRotate = !REDUCED; orbit.autoRotateSpeed = 0.8;
     orbit.minDistance = 40; orbit.maxDistance = 260; orbit.minPolarAngle = 0.35; orbit.maxPolarAngle = 1.5; orbit.minAzimuthAngle = -Infinity; orbit.maxAzimuthAngle = Infinity;
     camera.near = 0.3; camera.updateProjectionMatrix(); setCam(CX + 30, 4, CZ + 8, 150, 1.05, 1.15);
@@ -1720,7 +1853,7 @@ function annexHint() { const a = ENTRANCES.find(e => e.annex); if (!a || walk.fi
 function update(dt) {
   annexHint(); pulseHL(); drawMini();
   scaleLabels();
-  if (mode.m === 'start' || mode.m === 'outside' || mode.m === 'select' || mode.m === 'doll' || (mode.m === 'plan' && PL.view === '3d')) { orbit.update(); return; }
+  if (mode.m === 'start' || mode.m === 'outside' || mode.m === 'select' || mode.m === 'doll' || mode.m === 'qr' || (mode.m === 'plan' && PL.view === '3d')) { orbit.update(); return; }
   if (!walk.on) return;
   const F = floors[walk.fi];
   if (walk.trans) {
@@ -2391,7 +2524,7 @@ $('fbWalk').onclick = () => {
   walk.pendingStart = st; startWalk(1);
   $('fbBack').blur();
 };
-const oldHome = goHome; $('btnHome').onclick = () => { FIND.sel = null; clearRoute(); hl.visible = false; document.body.classList.remove('finding'); $('planPop').classList.remove('show'); syncHomeCard(); oldHome(); };
+const oldHome = goHome; $('btnHome').onclick = () => { FIND.sel = null; if (typeof syncEventBanner === 'function') { activeQrNote = ''; syncEventBanner(); } clearRoute(); hl.visible = false; document.body.classList.remove('finding'); $('planPop').classList.remove('show'); syncHomeCard(); oldHome(); };
 renderRecent(); syncHomeCard();
 Object.assign(window.__school, { search: q => search(q).map(e => `${fLabel(floors[e.fi])} ${e.name}`), focus: (q, k = 0) => { const r = search(q); if (r[k]) focusEntry(r[k]); return !!r[k]; }, openFind, INDEX });
 
@@ -2973,6 +3106,383 @@ $('floorBtns').classList.add('o-plan'); $('doll').classList.add('o-plan');
   b.onclick = () => { if (mode.m === 'plan') { audio(); showPlanPop(null); PL.stack = false; PL.fi = +b.dataset.k; planFloor(PL.fi); } else old(); };
 });
 $('fbBack').onclick = () => { audio(); FIND.sel = null; PL.guide = null; PL.stack = false; clearRoute(); hl.visible = false; openFind('dest', false); };
+
+/* ================= QR 코드 만들기 · 방문자 QR 진입 안내 ================= */
+const QR_BASE_URL = 'https://viceom81.github.io/jeongmun-apps/school-3d/';
+const QR_STATE = { kind: 'to', fromId: 'ent', toId: 'r4_09', note: '' };
+let activeQrNote = '';
+
+function syncEventBanner() {
+  const b = $('plEventBanner');
+  if (!b) return;
+  if (activeQrNote) { b.textContent = '안내 · ' + activeQrNote; b.classList.add('show'); }
+  else { b.textContent = ''; b.classList.remove('show'); }
+}
+
+function qrBaseHref() {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(location.origin) ? QR_BASE_URL : (location.origin + location.pathname);
+}
+
+function buildQrUrl() {
+  const sp = new URLSearchParams();
+  if (QR_STATE.kind === 'to' || QR_STATE.kind === 'both') sp.set('to', QR_STATE.toId);
+  if (QR_STATE.kind === 'from' || QR_STATE.kind === 'both') sp.set('from', QR_STATE.fromId);
+  const note = (QR_STATE.note || '').trim();
+  if (note) sp.set('note', note);
+  return qrBaseHref() + '?' + sp.toString();
+}
+
+function fillQrSelect(sel, selectedId) {
+  sel.innerHTML = '';
+  const majorIds = ['ent', 'ent_front', 'court'];
+  const mg = document.createElement('optgroup'); mg.label = '주요 출입구 · 마당';
+  majorIds.forEach(id => {
+    const e = INDEX.find(x => x.id === id); if (!e) return;
+    const o = document.createElement('option'); o.value = e.id; o.textContent = `${fLabel(floors[e.fi])} · ${e.name}`; mg.appendChild(o);
+  });
+  sel.appendChild(mg);
+  for (const F of floors) {
+    const g = document.createElement('optgroup'); g.label = fLabel(F);
+    INDEX.filter(e => e.fi === F.i && e.R && e.R.name).sort((a, b) => a.name.localeCompare(b.name, 'ko')).forEach(e => {
+      const o = document.createElement('option'); o.value = e.id; o.textContent = `${fLabel(F)} · ${e.name}`; g.appendChild(o);
+    });
+    if (g.children.length) sel.appendChild(g);
+  }
+  if ([...sel.options].some(o => o.value === selectedId)) sel.value = selectedId;
+  else if (sel.options.length) sel.selectedIndex = 0;
+}
+
+function drawQrCard() {
+  const cv = $('qrCardCv'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const url = buildQrUrl();
+  $('qrUrlTxt').textContent = url;
+  const fromEn = INDEX.find(x => x.id === QR_STATE.fromId);
+  const toEn = INDEX.find(x => x.id === QR_STATE.toId);
+  const note = (QR_STATE.note || '').trim();
+
+  // 카드 배경
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#cbd5e1'; g.lineWidth = 4; rr(g, 14, 14, W - 28, H - 28, 34); g.stroke();
+
+  // 상단 포인트 바
+  const accent = QR_STATE.kind === 'from' ? '#059669' : QR_STATE.kind === 'both' ? '#2563eb' : '#e11d48';
+  g.fillStyle = accent; rr(g, 14, 14, W - 28, 18, 12); g.fill();
+
+  // 학교 · 앱 제목
+  g.fillStyle = '#475569'; g.font = `700 26px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('서울정문학교 · 정문 길안내', W / 2, 76);
+
+  let yCur = 114;
+  // 선택 행사명/메모 배지
+  if (note) {
+    g.font = `800 28px ${FONT}`;
+    const nw = Math.min(W - 90, g.measureText(note).width + 52);
+    g.fillStyle = '#fef3c7'; rr(g, (W - nw) / 2, yCur - 16, nw, 52, 26); g.fill();
+    g.strokeStyle = '#fcd34d'; g.lineWidth = 2; rr(g, (W - nw) / 2, yCur - 16, nw, 52, 26); g.stroke();
+    g.fillStyle = '#92400e'; g.fillText(note, W / 2, yCur + 11);
+    yCur += 62;
+  }
+
+  // 모드 배지 + 목적지/위치 제목
+  const modeBadge = QR_STATE.kind === 'from' ? '현재 위치 (출발)' : QR_STATE.kind === 'both' ? '직통 길안내' : '도착지 안내';
+  g.font = `800 24px ${FONT}`;
+  const bw = g.measureText(modeBadge).width + 40;
+  g.fillStyle = accent; rr(g, (W - bw) / 2, yCur - 8, bw, 44, 22); g.fill();
+  g.fillStyle = '#ffffff'; g.fillText(modeBadge, W / 2, yCur + 15);
+  yCur += 66;
+
+  let mainTitle = '';
+  let subTitle = '';
+  if (QR_STATE.kind === 'to') {
+    mainTitle = toEn ? `${fLabel(floors[toEn.fi])} ${toEn.name}` : '도착지';
+    subTitle = '스마트폰 카메라로 찍고 현재 위치를 누르세요';
+  } else if (QR_STATE.kind === 'from') {
+    mainTitle = fromEn ? `${fLabel(floors[fromEn.fi])} ${fromEn.name}` : '현재 위치';
+    subTitle = '스마트폰 카메라로 찍고 가려는 곳을 찾으세요';
+  } else {
+    mainTitle = `${fromEn ? fromEn.name : '출발'} → ${toEn ? toEn.name : '도착'}`;
+    subTitle = `${fromEn ? fLabel(floors[fromEn.fi]) : ''} → ${toEn ? fLabel(floors[toEn.fi]) : ''} · 찍으면 바로 길안내가 열려요`;
+  }
+  const ft = fitText(g, mainTitle, W - 96, 62, '900', 50);
+  g.font = `900 ${ft.px}px ${FONT}`; g.fillStyle = '#0f172a';
+  g.fillText(ft.lines.join(' '), W / 2, yCur + 14);
+  yCur += 58;
+
+  g.font = `600 22px ${FONT}`; g.fillStyle = '#475569';
+  g.fillText(subTitle, W / 2, yCur + 4);
+  yCur += 36;
+
+  // QR 매트릭스 그리기 (4모듈 이상 충분한 여백 확보)
+  const qrBoxSize = Math.min(430, H - yCur - 108);
+  const qx = (W - qrBoxSize) / 2, qy = yCur + 12;
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#e2e8f0'; g.lineWidth = 3;
+  rr(g, qx - 16, qy - 16, qrBoxSize + 32, qrBoxSize + 32, 24); g.fill(); g.stroke();
+
+  if (typeof window.qrcode === 'function') {
+    try {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(url, 'Byte');
+      qr.make();
+      const cnt = qr.getModuleCount();
+      const quiet = 3;
+      const cell = qrBoxSize / (cnt + quiet * 2);
+      g.fillStyle = '#0f172a';
+      for (let r = 0; r < cnt; r++) {
+        for (let c = 0; c < cnt; c++) {
+          if (qr.isDark(r, c)) {
+            g.fillRect(Math.floor(qx + (c + quiet) * cell), Math.floor(qy + (r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+    } catch (err) {
+      g.fillStyle = '#e11d48'; g.font = `700 22px ${FONT}`;
+      g.fillText('QR 생성 오류: 문구를 조금 줄여 주세요', W / 2, qy + qrBoxSize / 2);
+    }
+  } else {
+    g.fillStyle = '#64748b'; g.font = `700 22px ${FONT}`;
+    g.fillText('QR 라이브러리를 불러오는 중입니다', W / 2, qy + qrBoxSize / 2);
+  }
+
+  // 하단 제작자 표기
+  g.fillStyle = '#64748b'; g.font = `700 20px ${FONT}`;
+  g.fillText('정문 길안내 · 만든 이: 지구별', W / 2, H - 48);
+}
+
+function syncQrModalUI() {
+  document.querySelectorAll('#qrKindTabs .btn').forEach(b => {
+    const on = b.dataset.k === QR_STATE.kind;
+    b.classList.toggle('on', on); b.classList.toggle('light', !on);
+  });
+  const desc = {
+    to: '방문자가 QR을 찍으면 도착지가 고정되고, 현재 위치만 누르면 평면지도로 바로 안내됩니다.',
+    from: '현관·복도·엘리베이터 벽에 붙여 두세요. 찍는 순간 현재 위치가 자동 입력되고 도착지만 고르면 됩니다.',
+    both: '고정 안내판용입니다. 방문자가 QR을 찍으면 출발→도착 경로가 즉시 열립니다.'
+  };
+  $('qrKindDesc').textContent = desc[QR_STATE.kind];
+  $('qrFromField').style.display = (QR_STATE.kind === 'from' || QR_STATE.kind === 'both') ? '' : 'none';
+  $('qrToField').style.display = (QR_STATE.kind === 'to' || QR_STATE.kind === 'both') ? '' : 'none';
+  $('qrFromLabel').textContent = QR_STATE.kind === 'from' ? '현재 위치 (QR 부착 장소)' : '출발 장소';
+  drawQrCard();
+}
+
+function openQrModal(targetEntry, forceKind) {
+  audio();
+  showPlanPop(null);
+  const defDest = targetEntry || FIND.sel || INDEX.find(x => x.name === '강당') || INDEX.find(x => x.R);
+  const defFrom = startEntry() || INDEX.find(x => x.id === 'ent') || INDEX[0];
+  QR_STATE.kind = forceKind || 'to';
+  QR_STATE.toId = defDest ? defDest.id : 'r4_09';
+  QR_STATE.fromId = (forceKind === 'from' && targetEntry) ? targetEntry.id : (defFrom ? defFrom.id : 'ent');
+  fillQrSelect($('qrFromSel'), QR_STATE.fromId);
+  fillQrSelect($('qrToSel'), QR_STATE.toId);
+  QR_STATE.fromId = $('qrFromSel').value;
+  QR_STATE.toId = $('qrToSel').value;
+  $('qrNoteInput').value = QR_STATE.note || '';
+  $('qrToast').textContent = '';
+  syncQrModalUI();
+  showM('qrModal', true);
+}
+
+document.querySelectorAll('#qrKindTabs .btn').forEach(b => b.onclick = () => { audio(); QR_STATE.kind = b.dataset.k; syncQrModalUI(); });
+$('qrFromSel').onchange = () => { QR_STATE.fromId = $('qrFromSel').value; drawQrCard(); };
+$('qrToSel').onchange = () => { QR_STATE.toId = $('qrToSel').value; drawQrCard(); };
+$('qrNoteInput').oninput = () => { QR_STATE.note = $('qrNoteInput').value; drawQrCard(); };
+$('qrClose').onclick = () => showM('qrModal', false);
+$('goQrHome').onclick = () => openQrModal(FIND.sel, 'to');
+$('plQr').onclick = () => openQrModal(FIND.sel, 'to');
+$('popMakeQr').onclick = () => { if (!planPopEntry) return; openQrModal(planPopEntry, 'to'); };
+
+$('qrSavePng').onclick = () => {
+  drawQrCard();
+  const en = INDEX.find(x => x.id === (QR_STATE.kind === 'from' ? QR_STATE.fromId : QR_STATE.toId));
+  const nm = en ? `${fLabel(floors[en.fi])}_${en.name}`.replace(/[\\/:*?"<>|\s]+/g, '_') : '안내';
+  const a = document.createElement('a');
+  a.download = `정문길안내_QR_${nm}.png`;
+  a.href = $('qrCardCv').toDataURL('image/png');
+  a.click();
+  $('qrToast').textContent = 'QR 안내 카드 이미지(PNG)를 저장했어요!';
+};
+
+$('qrCopyUrl').onclick = async () => {
+  const url = buildQrUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+    $('qrToast').textContent = '링크를 클립보드에 복사했어요! 문자·알림장에 바로 붙여넣으세요.';
+  } catch (_) {
+    const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); $('qrToast').textContent = '링크를 복사했어요!'; } catch (e) { $('qrToast').textContent = '아래 주소 박스를 직접 복사해 주세요.'; }
+    ta.remove();
+  }
+};
+
+$('qrPrint').onclick = () => {
+  drawQrCard();
+  const imgUrl = $('qrCardCv').toDataURL('image/png');
+  const w = window.open('', '_blank', 'width=800,height=960');
+  if (!w) { $('qrToast').textContent = '팝업 차단을 해제한 뒤 다시 눌러 주세요.'; return; }
+  w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>정문 길안내 QR 인쇄</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff}img{max-width:92vw;max-height:94vh;object-fit:contain}@media print{img{max-width:100%;max-height:100%}}</style></head><body><img src="${imgUrl}" onload="setTimeout(function(){window.print();},150)"></body></html>`);
+  w.document.close();
+};
+
+$('qrPreviewVisitor').onclick = () => {
+  showM('qrModal', false);
+  const toId = (QR_STATE.kind === 'to' || QR_STATE.kind === 'both') ? QR_STATE.toId : null;
+  const fromId = (QR_STATE.kind === 'from' || QR_STATE.kind === 'both') ? QR_STATE.fromId : null;
+  enterFromQrParams(toId, fromId, (QR_STATE.note || '').trim());
+};
+
+/* ---- 방문자 QR 접속 화면 로직 ---- */
+let qrLandMode = 'to';
+let qrLandDest = null;
+let qrLandFrom = null;
+
+function openQrLanding(kind, entry, note) {
+  qrLandMode = kind;
+  activeQrNote = note || '';
+  syncEventBanner();
+  setMode('qr');
+
+  const noteEl = $('qrlNote');
+  if (activeQrNote) { noteEl.textContent = activeQrNote; noteEl.classList.add('show'); }
+  else { noteEl.textContent = ''; noteEl.classList.remove('show'); }
+
+  const box = $('qrlTargetBox');
+  box.classList.toggle('isFrom', kind === 'from');
+
+  if (kind === 'to') {
+    qrLandDest = entry;
+    FIND.sel = entry;
+    $('qrlTargetBadge').textContent = '도착지';
+    $('qrlTargetName').textContent = `${fLabel(floors[entry.fi])} ${entry.name}`;
+    $('qrlTargetDesc').textContent = entry.desc + (entry.memo ? ` · 담당: ${entry.memo}` : '');
+    $('qrlChangeTarget').textContent = '도착지 바꾸기';
+    $('qrlAsk').textContent = '지금 어디에 계신가요?';
+    $('qrlSub').textContent = '출발 위치를 누르면 평면지도로 바로 길을 안내합니다.';
+    $('qrlStartArea').style.display = '';
+    $('qrlDestArea').style.display = 'none';
+
+    const grid = $('qrlStartGrid'); grid.innerHTML = '';
+    const picks = [
+      { id: 'ent', title: '중앙현관', sub: '1층 · 중정 쪽 주 출입구', primary: true },
+      { id: 'ent_front', title: '등교 현관 (앞마당)', sub: '1층 · 주차장·통학버스 쪽', primary: true },
+      { id: 'r1_14', title: '안내실', sub: '1층 · 앞마당 출입구 옆', primary: false },
+      { id: 'court', title: '중정 (가운데 마당)', sub: '1층 · 건물 안쪽 마당', primary: false }
+    ];
+    picks.forEach(p => {
+      const en = INDEX.find(x => x.id === p.id); if (!en) return;
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'qrlStartBtn' + (p.primary ? ' primary' : '');
+      b.innerHTML = `<b>${p.title}</b><span>${p.sub}</span>`;
+      b.onclick = () => {
+        audio();
+        FIND.startId = en.id;
+        PL.view = '2d';
+        openPlan(qrLandDest);
+      };
+      grid.appendChild(b);
+    });
+    const custom = document.createElement('button'); custom.type = 'button';
+    custom.className = 'qrlStartBtn'; custom.style.gridColumn = '1 / -1';
+    custom.innerHTML = '<b>다른 방·층에서 출발하기 (직접 검색)</b><span>이미 교내 다른 층이나 교실에 계신 경우</span>';
+    custom.onclick = () => { PL.view = '2d'; openFind('start', true); };
+    grid.appendChild(custom);
+  } else {
+    // 현재 위치 고정 QR (?from=...)
+    qrLandFrom = entry;
+    FIND.startId = entry.id;
+    FIND.sel = null;
+    $('qrlTargetBadge').textContent = '현재 위치';
+    $('qrlTargetName').textContent = `${fLabel(floors[entry.fi])} ${entry.name}`;
+    $('qrlTargetDesc').textContent = '이 위치에서 출발하는 길안내입니다.';
+    $('qrlChangeTarget').textContent = '위치 바꾸기';
+    $('qrlAsk').textContent = '어디로 가시나요?';
+    $('qrlSub').textContent = '도착할 방이나 담당자를 검색하거나 아래에서 골라 주세요.';
+    $('qrlStartArea').style.display = 'none';
+    $('qrlDestArea').style.display = 'flex';
+    $('qrlSearchInput').value = '';
+    renderQrlDestQuick();
+    renderQrlSearchResults('');
+  }
+}
+
+function renderQrlDestQuick() {
+  const qbox = $('qrlDestQuick'); qbox.innerHTML = '';
+  ['교무실', '행정실', '보건실', '교장실', '도서관', '강당', '안내실'].forEach(nm => {
+    const en = INDEX.find(x => x.raw === nm || x.name === nm); if (!en) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'rc'; b.textContent = nm;
+    b.onclick = () => { audio(); pushRecent(nm); PL.view = '2d'; openPlan(en); };
+    qbox.appendChild(b);
+  });
+  const wc = document.createElement('button'); wc.type = 'button'; wc.className = 'rc stChip'; wc.textContent = '가까운 화장실';
+  wc.onclick = () => { audio(); const en = nearestKind(/^화장실$/); if (en) { PL.view = '2d'; openPlan(en); } };
+  qbox.appendChild(wc);
+}
+
+function renderQrlSearchResults(q) {
+  const box = $('qrlResults'); box.innerHTML = '';
+  const t = (q || '').trim();
+  if (!t) return;
+  const hits = search(t).slice(0, 12);
+  if (!hits.length) {
+    const d = document.createElement('div'); d.className = 'note'; d.style.textAlign = 'center';
+    d.textContent = '찾는 장소가 없어요. 다른 이름으로 입력해 보세요.'; box.appendChild(d); return;
+  }
+  hits.forEach(e => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'res';
+    if (e.noRoom) b.disabled = true;
+    b.innerHTML = `<span class="fl">${fLabel(floors[e.fi])}</span><span><span class="nm">${e.name}</span><br><span class="ds">${e.desc}</span></span>`;
+    b.onclick = () => { audio(); pushRecent(e.raw || e.name); PL.view = '2d'; openPlan(e); };
+    box.appendChild(b);
+  });
+}
+
+$('qrlSearchInput').oninput = () => renderQrlSearchResults($('qrlSearchInput').value);
+$('qrlSearchInput').onkeydown = e => {
+  if (e.key === 'Enter') { const r = search($('qrlSearchInput').value); if (r.length && !r[0].noRoom) { audio(); PL.view = '2d'; openPlan(r[0]); } }
+};
+$('qrlChangeTarget').onclick = () => {
+  PL.view = '2d';
+  if (qrLandMode === 'to') openFind('dest', false);
+  else openFind('start', false);
+};
+$('qrlExit').onclick = () => {
+  audio();
+  activeQrNote = ''; syncEventBanner();
+  FIND.sel = null; syncHomeCard();
+  setMode('start');
+};
+
+function findEntryByParam(val) {
+  if (!val) return null;
+  const v = val.trim();
+  return INDEX.find(x => x.id === v) || INDEX.find(x => norm(x.raw || x.name) === norm(v)) || search(v)[0] || null;
+}
+
+function enterFromQrParams(toParam, fromParam, noteParam) {
+  const toEn = findEntryByParam(toParam);
+  const fromEn = findEntryByParam(fromParam);
+  activeQrNote = noteParam || '';
+  syncEventBanner();
+  PL.view = '2d';
+  if (fromEn && toEn) {
+    FIND.startId = fromEn.id;
+    FIND.sel = toEn;
+    openPlan(toEn);
+  } else if (toEn) {
+    openQrLanding('to', toEn, activeQrNote);
+  } else if (fromEn) {
+    openQrLanding('from', fromEn, activeQrNote);
+  }
+}
+
+// URL 파라미터 (?to=..., ?from=..., ?note=...) 자동 감지
+(() => {
+  const sp = new URLSearchParams(location.search);
+  const toP = sp.get('to'), fromP = sp.get('from'), noteP = sp.get('note') || '';
+  if (toP || fromP) enterFromQrParams(toP, fromP, noteP);
+})();
+
+Object.assign(window.__school, { openQrModal, enterFromQrParams, buildQrUrl });
 
 </script>
 </body>
