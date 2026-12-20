@@ -892,7 +892,7 @@ function corrScore(F, x, z) {
   if (s === 2 && F.ground) return 0.9;
   return 0;
 }
-function findDoor(F, R) {
+function findDoorBase(F, R) {
   const r = R.r, M = 0.4, best = { score: -1 };
   const sides = [
     { s: 'N', axis: 'x', lo: r.x0, hi: r.x1, pt: t => [t, r.z0 - M], nx: 0, nz: -1, line: r.z0, inw: 1 },
@@ -967,6 +967,188 @@ function wallRun(gbMain, gbEnds, axis, line, inw, a, b, thick, y0, y1, gaps, col
 
 
 const rectDist = (r, x, z) => Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
+/* ======================================================================
+   [관리자 모드 ①] 수정 내용 저장 · 덮어쓰기 적용 (화면 없음)
+   - 원본 데이터(floors / entrances JSON)는 그대로 두고, 이 기기 localStorage 'jm_admin_v1' 의 수정만 위에 덮어써요.
+   - 일반 사용자 화면에는 아무것도 보이지 않아요. 화면(②)은 맨 아래 별도 구역에 있어요.
+   - 좌표는 앱 내부 좌표(미터): x=오른쪽, z=아래쪽, 원점=1층 바깥 테두리 왼쪽 위, x는 이미 0.85배 보정된 값.
+   ====================================================================== */
+const ADM_KEY = 'jm_admin_v1';
+const ADM_PROTECTED_ENT = /중앙현관|등교 현관|정문 쪽 현관/;   // 앱이 기본 출발점으로 쓰는 출입구는 삭제 불가(닫힘으로만 표시)
+const ADM_DOORW_X = 1.6;                                      // 관리자가 추가한 문 폭(m)
+const ADM = { state: null, hist: [], fut: [], changed: false, baseLinks: null, baseEnts: null, doorsPre: false };
+const admFl = F => F.level < 1 ? '지하' : F.level + '층';
+const admEmpty = () => ({ v: 1, rooms: {}, doors: {}, links: {}, ents: {}, paints: [], pins: [], memos: [], seq: 1 });
+const admStr = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+const admN = v => (v !== null && v !== undefined && v !== '' && Number.isFinite(+v)) ? Math.round(+v * 100) / 100 : null;
+const admId = v => /^[\w:.\-]{1,40}$/.test(String(v)) ? String(v) : null;
+function admSanitize(s) {
+  const o = admEmpty(); if (!s || typeof s !== 'object') return o;
+  const nf = floors.length, fiOk = v => Number.isInteger(+v) && v !== null && v !== '' && +v >= 0 && +v < nf ? +v : null;
+  o.seq = Math.max(1, Math.min(1e6, parseInt(s.seq) || 1));
+  for (const [id, v] of Object.entries(s.rooms || {})) { if (!admId(id) || !v) continue; const r = {}; if (v.name != null) r.name = admStr(v.name, 40); if (v.kind) r.kind = admStr(v.kind, 20); if (v.note) r.note = admStr(v.note, 300); if (Object.keys(r).length) o.rooms[id] = r; }
+  for (const [id, v] of Object.entries(s.doors || {})) { if (!admId(id) || !v) continue; const r = {};
+    if (v.side && 'NSWE'.includes(v.side) && String(v.side).length === 1) r.side = v.side; const c = admN(v.c); if (c != null) r.c = c;
+    if (v.closed) r.closed = true; if (v.removed) r.removed = true; if (v.note) r.note = admStr(v.note, 300);
+    if (v.added) { r.added = true; r.room = admStr(v.room, 40); const f = fiOk(v.fi); if (f == null || !r.side || r.c == null) continue; r.fi = f; }
+    if (Object.keys(r).length) o.doors[id] = r; }
+  for (const [id, v] of Object.entries(s.links || {})) { if (!admId(id) || !v) continue; const r = {};
+    for (const k of ['x0', 'z0', 'x1', 'z1']) { const n = admN(v[k]); if (n != null) r[k] = n; }
+    if (v.kind === '계단' || v.kind === '엘리베이터') r.kind = v.kind; if (v.name) r.name = admStr(v.name, 30); if (v.link && admId(v.link)) r.link = String(v.link);
+    if (v.removed) r.removed = true; if (v.note) r.note = admStr(v.note, 300);
+    if (v.added) { r.added = true; const f = fiOk(v.fi); if (f == null || !r.kind || ['x0', 'z0', 'x1', 'z1'].some(k => r[k] == null)) continue; r.fi = f; }
+    if (Object.keys(r).length) o.links[id] = r; }
+  for (const [id, v] of Object.entries(s.ents || {})) { if (!admId(id) || !v) continue; const r = {}; if (v.name) r.name = admStr(v.name, 30); if (v.kind) r.kind = admStr(v.kind, 12);
+    const x = admN(v.x), z = admN(v.z); if (x != null && z != null) { r.x = x; r.z = z; }
+    if (v.closed) r.closed = true; if (v.removed) r.removed = true; if (v.note) r.note = admStr(v.note, 300); if (v.added) { r.added = true; if (r.x == null) continue; }
+    if (Object.keys(r).length) o.ents[id] = r; }
+  for (const p of (Array.isArray(s.paints) ? s.paints : []).slice(0, 400)) { const f = fiOk(p && p.fi), rr = Array.isArray(p && p.r) ? p.r.map(admN) : []; if (!p || f == null || !admId(p.id) || rr.length !== 4 || rr.some(v => v == null)) continue;
+    o.paints.push({ id: String(p.id), fi: f, m: p.m === 'b' ? 'b' : 'o', r: [Math.min(rr[0], rr[2]), Math.min(rr[1], rr[3]), Math.max(rr[0], rr[2]), Math.max(rr[1], rr[3])], note: admStr(p.note, 300) }); }
+  for (const p of (Array.isArray(s.pins) ? s.pins : []).slice(0, 300)) { const f = fiOk(p && p.fi), x = admN(p && p.x), z = admN(p && p.z); if (!p || f == null || x == null || z == null || !admId(p.id)) continue; o.pins.push({ id: String(p.id), fi: f, x, z, name: admStr(p.name, 30), note: admStr(p.note, 300) }); }
+  for (const p of (Array.isArray(s.memos) ? s.memos : []).slice(0, 300)) { const f = fiOk(p && p.fi), x = admN(p && p.x), z = admN(p && p.z); if (!p || f == null || x == null || z == null || !admId(p.id)) continue; o.memos.push({ id: String(p.id), fi: f, x, z, text: admStr(p.text, 300) }); }
+  return o;
+}
+function admLoad() { try { return admSanitize(JSON.parse(localStorage.getItem(ADM_KEY) || 'null')); } catch (e) { return admEmpty(); } }
+ADM.state = admLoad();
+const admRoomById = id => { for (const F of floors) { const R = F.rooms.find(q => q.id === id); if (R) return R; } return null; };
+
+/* ---- 방 이름·종류 ---- */
+function admApplyRooms() {
+  for (const F of floors) for (const R of F.rooms) {
+    if (!R.base) R.base = { name: R.name, kind: R.kind };
+    const o = ADM.state.rooms[R.id];
+    R.admName = !!(o && o.name); R.name = R.admName ? o.name : R.base.name; R.kind = (o && o.kind) || R.base.kind;
+  }
+}
+/* ---- 계단 · 엘리베이터 ---- */
+function admApplyLinks() {
+  if (!ADM.baseLinks) ADM.baseLinks = floors.map(F => ({ st: F.stairs.map(r => ({ x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1 })), el: F.elevs.map(r => ({ x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1 })) }));
+  const L = ADM.state.links, byId = {};
+  floors.forEach((F, fi) => {
+    const out = [];
+    const add = (id, b, kind0) => { const o = L[id] || {}; if (o.removed) return;
+      const e = { x0: o.x0 != null ? o.x0 : b.x0, z0: o.z0 != null ? o.z0 : b.z0, x1: o.x1 != null ? o.x1 : b.x1, z1: o.z1 != null ? o.z1 : b.z1, kind: o.kind || kind0, id, fi, added: !!o.added, name: o.name || '', linkId: o.link || '', admLink: null };
+      if (e.x1 < e.x0) [e.x0, e.x1] = [e.x1, e.x0]; if (e.z1 < e.z0) [e.z0, e.z1] = [e.z1, e.z0]; out.push(e); byId[id] = e; };
+    ADM.baseLinks[fi].st.forEach((b, k) => add(`st:${fi}:${k}`, b, '계단'));
+    ADM.baseLinks[fi].el.forEach((b, k) => add(`el:${fi}:${k}`, b, '엘리베이터'));
+    for (const [id, o] of Object.entries(L)) if (o.added && o.fi === fi) add(id, o, o.kind);
+    const cnt = {}; out.forEach(e => { const n = cnt[e.kind] = (cnt[e.kind] || 0); cnt[e.kind]++; e.letter = String.fromCharCode(65 + n % 26); e.label = e.name ? `${admFl(F)} ${e.name}` : `${admFl(F)} ${e.kind}${e.letter}`; });
+    F.stairs = out.filter(e => e.kind === '계단'); F.elevs = out.filter(e => e.kind === '엘리베이터'); F.admLinks = out;
+  });
+  for (const F of floors) for (const e of F.admLinks) { const t = e.linkId && byId[e.linkId]; if (t && t.fi !== e.fi) { e.admLink = t; if (!t.linkId) t.admLink = e; } }
+}
+/* ---- 방 문 ---- */
+function admDoorGeom(R, side, c, w = DOORW) {
+  const r = R.r, M = { N: { axis: 'x', line: r.z0, inw: 1, nx: 0, nz: -1, lo: r.x0, hi: r.x1 }, S: { axis: 'x', line: r.z1, inw: -1, nx: 0, nz: 1, lo: r.x0, hi: r.x1 },
+    W: { axis: 'z', line: r.x0, inw: 1, nx: -1, nz: 0, lo: r.z0, hi: r.z1 }, E: { axis: 'z', line: r.x1, inw: -1, nx: 1, nz: 0, lo: r.z0, hi: r.z1 } }[side];
+  let cc = Math.min(Math.max(c, M.lo + w / 2 + 0.25), M.hi - w / 2 - 0.25); if (M.hi - M.lo < w + 0.5) cc = (M.lo + M.hi) / 2;
+  const px = M.axis === 'x' ? cc : M.line, pz = M.axis === 'x' ? M.line : cc;
+  return { side, axis: M.axis, line: M.line, inw: M.inw, c: cc, nx: M.nx, nz: M.nz, px, pz, sealed: false, ox: px + M.nx, oz: pz + M.nz, ix: px - M.nx * 1.6, iz: pz - M.nz * 1.6 };
+}
+function admDoor(R, base) {
+  const o = ADM.state.doors['door:' + R.id]; if (!o) return base;
+  if (o.removed) return { ...base, sealed: true, removed: true };
+  const side = o.side || base.side, c = o.c != null ? o.c : base.c;
+  const d = (side === base.side && o.c == null) ? { ...base } : admDoorGeom(R, side, c);
+  if (o.closed) d.closed = true; return d;
+}
+function admApplyDoorsPre() {      // 처음 한 번(벽을 만들기 전): 추가한 문을 방의 '여분 문'으로 등록
+  if (ADM.doorsPre) return; ADM.doorsPre = true;
+  for (const [id, o] of Object.entries(ADM.state.doors)) { if (!o.added) continue; const R = admRoomById(o.room); if (!R) continue; (R.extraDoors = R.extraDoors || []).push({ side: o.side, c: admDoorGeom(R, o.side, o.c, ADM_DOORW_X).c, fcol: '#a8672a', adm: id }); }
+}
+/* ---- 출입구 ---- */
+function admApplyEnts(list) {
+  if (!ADM.baseEnts) ADM.baseEnts = list.map((e, i) => { e.admId = 'ent:' + i; e.admBase = { name: e.name, kind: e.kind, door: e.door.slice(), spawn: e.spawn.slice(), t: e.t, line: e.line, axis: e.axis, inw: e.inw, out: e.out.slice(), yaw: e.yaw, run: e.run, type: e.type }; return e; });
+  const out = [], G = ADM.state.ents;
+  for (const e of ADM.baseEnts) {
+    const b = e.admBase, o = G[e.admId] || {};
+    Object.assign(e, b, { door: b.door.slice(), spawn: b.spawn.slice(), out: b.out.slice() });
+    e.removed = !!(o.removed && !ADM_PROTECTED_ENT.test(b.name)); if (e.removed) continue;
+    if (o.name) e.name = o.name; if (o.kind) e.kind = o.kind;
+    if (o.x != null && o.z != null) { const sn = snapEntrance(floors[0], o.x, o.z, e.type); Object.assign(e, sn); e.moved = true; } else e.moved = false;
+    e.closed = !!o.closed; out.push(e);
+  }
+  for (const [id, o] of Object.entries(G)) if (o.added && o.x != null) {
+    const sn = snapEntrance(floors[0], o.x, o.z); Object.assign(sn, { name: o.name || '새 출입구', kind: o.kind || '출입구', confidence: '추정', admId: id, added: true, closed: !!o.closed, green: false, open: false }); out.push(sn);
+  }
+  list.length = 0; list.push(...out); return list;
+}
+/* ---- 벽 조각(충돌·길찾기용) 덮어쓰기: 열린 문은 벽을 뚫고, 닫힌 문·원래 문 자리는 막아요 ---- */
+function admOpenRect(axis, line, inw, thick, c, w) {
+  const mid = line + inw * thick / 2;
+  return axis === 'x' ? { axis, x0: c - w / 2, x1: c + w / 2, z0: mid - 0.3, z1: mid + 0.3, seg: { x1: c - w / 2, z1: mid, x2: c + w / 2, z2: mid } }
+    : { axis, x0: mid - 0.3, x1: mid + 0.3, z0: c - w / 2, z1: c + w / 2, seg: { x1: mid, z1: c - w / 2, x2: mid, z2: c + w / 2 } };
+}
+function admOpenings(F) {
+  const opens = [], closes = [], baseBlocks = [], G = ADM.state;
+  for (const R of F.rooms) {
+    const ov = G.doors['door:' + R.id], b = R.baseDoor;
+    if (ov && b) {
+      baseBlocks.push(admOpenRect(b.axis, b.line, b.inw, WT, b.c, DOORW).seg);
+      if (!ov.removed) { const d = R.door || b, o = admOpenRect(d.axis, d.line, d.inw, WT, d.c, DOORW); opens.push(o); if (ov.closed) closes.push(o.seg); }
+    }
+  }
+  for (const [id, o] of Object.entries(G.doors)) if (o.added && o.fi === F.i) {
+    const R = admRoomById(o.room); if (!R) continue; const d = admDoorGeom(R, o.side, o.c, ADM_DOORW_X), r = admOpenRect(d.axis, d.line, d.inw, WT, d.c, ADM_DOORW_X); opens.push(r); if (o.closed) closes.push(r.seg);
+  }
+  if (F.ground) {
+    for (const e of ENTRANCES) {
+      const w = /중앙현관/.test(e.name) ? 4.0 : 2.8, th = e.run ? EXT_T : 0.1, rr = admOpenRect(e.axis, e.line, e.inw, th, e.t, w), b = e.admBase;
+      if (b && e.moved && b.run && !e.open) baseBlocks.push(admOpenRect(b.axis, b.line, b.inw, EXT_T, b.t, w).seg);
+      if (e.moved || e.added) opens.push(rr);
+      if (e.closed) closes.push(rr.seg);
+    }
+    if (ADM.baseEnts) for (const e of ADM.baseEnts) if (e.removed && e.admBase.run && !e.open) baseBlocks.push(admOpenRect(e.admBase.axis, e.admBase.line, e.admBase.inw, EXT_T, e.admBase.t, /중앙현관/.test(e.admBase.name) ? 4.0 : 2.8).seg);
+  }
+  return { opens, closes, baseBlocks };
+}
+function admClip(segs, rects) {
+  let out = segs;
+  for (const o of rects) {
+    const nx = [];
+    for (const s of out) {
+      if (s.post) { nx.push(s); continue; }
+      const horiz = Math.abs(s.z1 - s.z2) < 1e-6, vert = Math.abs(s.x1 - s.x2) < 1e-6;
+      if (o.axis === 'x' && horiz && s.z1 > o.z0 && s.z1 < o.z1) {
+        const a = Math.min(s.x1, s.x2), b = Math.max(s.x1, s.x2); if (b <= o.x0 || a >= o.x1) { nx.push(s); continue; }
+        if (a < o.x0) nx.push({ ...s, x1: a, x2: o.x0 }); if (b > o.x1) nx.push({ ...s, x1: o.x1, x2: b });
+      } else if (o.axis === 'z' && vert && s.x1 > o.x0 && s.x1 < o.x1) {
+        const a = Math.min(s.z1, s.z2), b = Math.max(s.z1, s.z2); if (b <= o.z0 || a >= o.z1) { nx.push(s); continue; }
+        if (a < o.z0) nx.push({ ...s, z1: a, z2: o.z0 }); if (b > o.z1) nx.push({ ...s, z1: o.z1, z2: b });
+      } else nx.push(s);
+    }
+    out = nx;
+  }
+  return out;
+}
+function admAdjustSegs(F, act) {
+  const st = ADM.state;
+  if (!Object.keys(st.doors).length && !Object.keys(st.ents).length) return act;
+  const ops = admOpenings(F); let segs = act.concat(ops.baseBlocks.map(s => ({ ...s, adm: true })));
+  if (ops.opens.length) segs = admClip(segs, ops.opens);
+  for (const s of ops.closes) segs.push({ ...s, adm: true });
+  return segs;
+}
+/* ---- 길 격자 칠하기(통로 열기 / 막기): 길찾기용 격자에 덮어씀 ---- */
+function admPaintGrid(F, w) {
+  for (const p of ADM.state.paints) {
+    if (p.fi !== F.i) continue;
+    const i0 = Math.max(0, Math.floor((p.r[0] - BB.x0) / CELL)), i1 = Math.min(GW - 1, Math.floor((p.r[2] - BB.x0) / CELL)), j0 = Math.max(0, Math.floor((p.r[1] - BB.z0) / CELL)), j1 = Math.min(GH - 1, Math.floor((p.r[3] - BB.z0) / CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) w[j * GW + i] = p.m === 'o' ? 1 : 0;
+  }
+}
+/* ---- 수정 후 즉시 반영 (화면에서 부름) ---- */
+function admRefreshLive() {
+  admApplyRooms(); admApplyLinks(); admApplyEnts(ENTRANCES);
+  for (const F of floors) for (const R of F.rooms) if (R.baseDoor) R.door = admDoor(R, R.baseDoor);
+  floors.forEach(prepFloor); buildIndex();
+}
+admApplyRooms(); admApplyLinks(); admApplyDoorsPre();
+function findDoor(F, R) { const b = findDoorBase(F, R); R.baseDoor = b; return admDoor(R, b); }
+function admSyncBaseEnts() {         // 기본 출입구가 방 벽에 붙으며 조정된 값을 '원래 값'으로 다시 기록 (움직이지 않은 것만)
+  for (const e of ADM.baseEnts || []) if (!e.moved && !e.added) { const b = e.admBase; b.t = e.t; b.door = e.door.slice(); b.spawn = e.spawn.slice(); b.line = e.line; }
+}
+
 /* ================= 출입구(현관) — 데이터 배열 ENTRANCES (여러 개 지원) ================= */
 function snapEntrance(F, x, z, wantType) {
   let best = null;
@@ -1013,7 +1195,7 @@ const ENTRANCES = (() => {
     const e = snapEntrance(F, axis === 'z' ? line : bestT, axis === 'z' ? bestT : line, 0); e.name = '정문 쪽 현관'; e.kind = '현관'; e.confidence = '추정'; list.push(e);
     const c = F.court; if (c) { const e2 = snapEntrance(F, (c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2, 2); e2.name = '중정 쪽 문'; e2.kind = '중정문'; e2.confidence = '추정'; list.push(e2); }
   }
-  return list;
+  return admApplyEnts(list);
 })();
 const ENT = ENTRANCES.find(e => /등교 현관|정문 쪽 현관/.test(e.name)) || ENTRANCES.find(e => e.type === 0) || ENTRANCES[0];
 // 필로티(1층이 기둥만 있는 열린 바깥 공간) — 평면도에서 방이 배정되지 않은 넓은 구역
@@ -1029,6 +1211,7 @@ const PILOTIS = (() => {
 for (const e of ENTRANCES) { if (e.type !== 0) continue; const F = floors[0], ix = e.axis === 'z' ? e.line + e.inw * 0.8 : e.t, iz = e.axis === 'z' ? e.t : e.line + e.inw * 0.8;
   let best = null; for (const R of F.rooms) { const d = rectDist(R.r, ix, iz); if (d < 0.7 && (!best || d < best.d)) best = { d, R }; }
   if (best) { const R = best.R, r = R.r, lo = e.axis === 'z' ? r.z0 : r.x0, hi = e.axis === 'z' ? r.z1 : r.x1; e.t = Math.min(Math.max(e.t, lo + 1.2), hi - 1.2); (R.extraDoors = R.extraDoors || []).push({ side: e.axis === 'z' ? (e.inw < 0 ? 'E' : 'W') : (e.inw < 0 ? 'S' : 'N'), c: e.t, fcol: e.green ? '#2f8f4a' : '#a8672a' }); e.room = R; e.door = e.axis === 'z' ? [e.line, e.t] : [e.t, e.line]; e.spawn = e.axis === 'z' ? [e.line + e.inw * 2.2, e.t] : [e.t, e.line + e.inw * 2.2]; } }
+admSyncBaseEnts();
 ENT.side = ENT.axis === 'z' ? (ENT.out[0] > 0 ? 'E' : 'W') : (ENT.out[1] > 0 ? 'S' : 'N'); ENT.nrm = ENT.out;
 
 /* ================= 층 만들기 ================= */
@@ -1084,7 +1267,7 @@ function buildFloor(F) {
       { s: 'N', axis: 'x', line: r.z0, inw: 1, a: r.x0, b: r.x1 }, { s: 'S', axis: 'x', line: r.z1, inw: -1, a: r.x0, b: r.x1 },
       { s: 'W', axis: 'z', line: r.x0, inw: 1, a: r.z0 + WT, b: r.z1 - WT }, { s: 'E', axis: 'z', line: r.x1, inw: -1, a: r.z0 + WT, b: r.z1 - WT }];
     for (const sd of sides) {
-      const gaps = sd.s === dr.side ? [{ c: dr.c, w: DOORW, h: DOORH, frame: true }] : []; for (const xd of R.extraDoors || []) if (xd.side === sd.s) gaps.push({ c: xd.c, w: 1.6, h: DOORH + 0.1, frame: true, fcol: xd.fcol });
+      const gaps = sd.s === dr.side && !dr.removed ? [{ c: dr.c, w: DOORW, h: DOORH, frame: true }] : []; for (const xd of R.extraDoors || []) if (xd.side === sd.s) gaps.push({ c: xd.c, w: 1.6, h: DOORH + 0.1, frame: true, fcol: xd.fcol });
       wallRun(W, W, sd.axis, sd.line, sd.inw, sd.a, sd.b, WT, 0, WALLH, gaps, wc, {}, F.segs, { room: R.id });
       if (gaps.length && sd.s === dr.side) {
         const mid = sd.line + sd.inw * WT / 2, p0 = dr.c - DOORW / 2, p1 = dr.c + DOORW / 2, GBp = R.always ? PA : PC;
@@ -1546,7 +1729,7 @@ if (!floors[0]._deco) courtDecoAt(null, null);
 /* ================= 충돌 · 길찾기 ================= */
 const BK = 4;
 function prepFloor(F) {
-  F.act = F.segs.filter(s => !s.door || s.always || (s.closable && S.closeDoors));
+  F.act = admAdjustSegs(F, F.segs.filter(s => !s.door || s.always || (s.closable && S.closeDoors)));
   F.bk = new Map();
   for (const s of F.act) {
     const x0 = Math.floor((Math.min(s.x1, s.x2) - 1) / BK), x1 = Math.floor((Math.max(s.x1, s.x2) + 1) / BK), z0 = Math.floor((Math.min(s.z1, s.z2) - 1) / BK), z1 = Math.floor((Math.max(s.z1, s.z2) + 1) / BK);
@@ -1576,6 +1759,7 @@ function navOf(F) {
     let ok = true; for (const sg of nearSegs(F, x, z)) if (segDist(sg, x, z)[0] < RAD + 0.04) { ok = false; break; }
     w[j * GW + i] = ok ? 1 : 0;
   }
+  admPaintGrid(F, w);
   return F.nav = w;
 }
 function mainCompOf(F) {
@@ -1838,7 +2022,7 @@ function stopTarget(s) {
   const R = s.room, d = R.door, F = floors[R.fi];
   let x = d.ix, z = d.iz; const r = R.r;
   x = Math.min(Math.max(x, r.x0 + 0.5), r.x1 - 0.5); z = Math.min(Math.max(z, r.z0 + 0.5), r.z1 - 0.5);
-  const blockedDoor = d.sealed || R.always || (R.closable && S.closeDoors);
+  const blockedDoor = d.sealed || d.closed || R.always || (R.closable && S.closeDoors);
   const mc = mainCompOf(F), [ci, cj] = cellOf(x, z);
   if (blockedDoor || !wk(mc, ci, cj)) {
     const p = (!d.sealed && nearestWalk(F, d.ox, d.oz, 4, true)) || nearestWalk(F, R.cx, R.cz, 18, true) || [d.ox, d.oz];
@@ -1869,7 +2053,8 @@ function planRoute(fi, x, z, tfi, tx, tz) {
     const c1 = rc(L1);
     const same2 = links(F2).filter(L2 => L2.kind === L1.kind);
     let L2 = null, bd = 1e9;
-    for (const cand of same2) { const c2 = rc(cand), d = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]); if (d < bd) { bd = d; L2 = cand; } }
+    if (L1.admLink && L1.admLink.fi === tfi && links(F2).includes(L1.admLink)) { L2 = L1.admLink; bd = 0; }
+    else for (const cand of same2) { const c2 = rc(cand), d = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]); if (d < bd) { bd = d; L2 = cand; } }
     if (!L2 || bd > 10) continue;
     const p1 = findPath(F1, x, z, c1[0], c1[1]); if (!p1) continue;
     const c2 = rc(L2), land = nearestWalk(F2, c2[0], c2[1], 14, true); if (!land) continue;
@@ -1891,6 +2076,7 @@ function planRoute(fi, x, z, tfi, tx, tz) {
     for (const L of pick(F)) { const c = rc(L), p = findPath(F, cx, cz, c[0], c[1]); if (!p) continue; const len = plen(p); if (!b2 || len < b2.len) b2 = { len, p, L }; }
     if (!b2) return null; steps.push({ fi: cf, pts: b2.p });
     const c0 = rc(b2.L); let lb = null; const same = links(T).filter(L2 => L2.kind === b2.L.kind); for (const L2 of (same.length ? same : links(T))) { const c = rc(L2), d = Math.hypot(c[0] - c0[0], c[1] - c0[1]); if (!lb || d < lb.d) lb = { d, c, L2 }; }
+    if (b2.L.admLink && links(T).includes(b2.L.admLink)) lb = { d: 0, c: rc(b2.L.admLink), L2: b2.L.admLink };
     const land = nearestWalk(T, lb.c[0], lb.c[1], 14, true); if (!land) return null;
     steps.push({ change: cf + dir, x: land[0], z: land[1], tx: lb.c[0], tz: lb.c[1], kind: b2.L.kind, from: cf, lx: c0[0], lz: c0[1], Lfrom: b2.L, Lto: lb.L2 }); cf += dir; cx = land[0]; cz = land[1];
   }
@@ -2187,7 +2373,7 @@ function buildIndex() {
   INDEX.length = 0;
   for (const F of floors) {
     for (const R of F.rooms) {
-      const nm = NAMES[R.id] || R.name; const unnamed = !nm;
+      const nm = R.admName ? R.name : (NAMES[R.id] || R.name); const unnamed = !nm;
       const two = /실\d?\s+\S*실/.test(R.name || '') && !NAMES[R.id];
       INDEX.push({ id: R.id, R, fi: F.i, name: unnamed ? '이름 없는 칸' : nm, raw: nm || '', kind: R.kind, group: KIND_GROUP(R.kind) === '지원·시설' || !SUPPORT_RE.test(nm || '') ? KIND_GROUP(R.kind) : '지원·시설', check: unnamed || two, desc: nearDesc(F, R), memo: MEMOS[R.id] || '', r: R.r });
     }
@@ -4201,6 +4387,643 @@ if ($('expPpt')) $('expPpt').onclick = async () => {
 };
 
 Object.assign(window.__school, { openQrModal, openExpModal, enterFromQrParams, buildQrUrl });
+
+/* ======================================================================
+   [관리자 모드 ②] 화면 · 편집 도구 · 길 시험 · 지침서 내보내기/가져오기
+   - ?admin=1 로 열거나 '선생님 설정'(톱니 2초 길게 누르기)의 '관리자 모드' 버튼으로만 만들어져요.
+   - 일반 화면에는 이 구역이 만드는 요소가 하나도 없어요. 수정 데이터·덮어쓰기는 위쪽 [관리자 모드 ①]에 있어요.
+   ====================================================================== */
+const AU = { on: false, fi: 0, tool: 'select', sel: null, tab: 'prop', view: { cx: 42, cz: 24, s: 8 }, W: 0, H: 0, route: null, drag: null, down: null, ptrs: new Map(), pinch: null, root: null, cv: null, g: null, toastT: 0, test: { from: 'ent', to: '', pref: 'short' }, found: null,
+  layers: { room: 1, door: 1, stair: 1, elev: 1, ent: 1, grid: 1, block: 1, pil: 1, pin: 1, memo: 1 } };
+const AUE = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SIDEW = { N: '위쪽', S: '아래쪽', W: '왼쪽', E: '오른쪽' };
+const ENT_KINDS = ['현관', '출입구', '중정문', '신관 가는 문', '후문', '비상구'];
+const AU_CSS = `
+#adm{position:fixed;inset:0;z-index:100;background:#e9eef4;display:flex;flex-direction:column;font-size:16px;color:#0f172a;touch-action:manipulation}
+#adm *{box-sizing:border-box}
+#adm button{font:inherit;cursor:pointer;border:0;color:inherit}
+#adm input,#adm select,#adm textarea{font:inherit;-webkit-user-select:text;user-select:text;color:#0f172a}
+#adm .aBand{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#b45309;color:#fff;font-weight:800;flex-wrap:wrap}
+#adm .aBand b{font-size:18px}#adm .aBand .aSub{font-weight:700;opacity:.95}
+#adm .aBand .aCnt{margin-left:auto;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:999px;font-size:14px}
+#adm .aBand .aSave{font-size:13px;font-weight:700;opacity:.9}
+#adm #aExit{min-height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#92400e;font-weight:800}
+#adm .aRow{flex:none;display:flex;gap:6px;padding:6px 8px;overflow-x:auto;background:#f8fafc;border-bottom:1px solid #d5dde8;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+#adm .aRow::-webkit-scrollbar{height:0}
+#adm .aT{flex:none;min-height:46px;padding:0 13px;border-radius:12px;background:#fff;border:1.5px solid #cbd5e1;font-size:15px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+#adm .aT:active{transform:scale(.97)}
+#adm .aT.on{background:#1e293b;color:#fff;border-color:#1e293b}
+#adm .aT[disabled]{opacity:.35;pointer-events:none}
+#adm .aT.pri{background:#2563eb;color:#fff;border-color:#2563eb}
+#adm .aT.warn{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+#adm .aSw{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid;flex:none}
+#adm .aMain{flex:1;min-height:0;display:flex}
+#adm .aMap{position:relative;flex:1;min-width:0;min-height:0;background:#dfe6ee}
+#adm canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#adm .aHint{position:absolute;left:10px;right:10px;top:10px;pointer-events:none;display:none;justify-content:center}
+#adm .aHint span{background:rgba(15,23,42,.88);color:#fff;border-radius:12px;padding:9px 14px;font-size:15px;font-weight:700;text-align:center;max-width:560px}
+#adm .aToast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;display:none;max-width:90%;text-align:center;z-index:5}
+#adm .aZoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+#adm .aZoom button{width:46px;height:46px;border-radius:12px;background:#fff;border:1.5px solid #cbd5e1;font-size:22px;font-weight:800;box-shadow:0 2px 8px rgba(15,23,42,.12)}
+#adm .aPanel{flex:none;width:360px;background:#fff;border-left:1px solid #cbd5e1;display:flex;flex-direction:column;min-height:0}
+#adm .aTabs{flex:none;display:flex;border-bottom:1px solid #e2e8f0;overflow-x:auto}
+#adm .aTabs button{flex:1;min-height:46px;padding:0 8px;background:#f1f5f9;font-weight:800;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent}
+#adm .aTabs button.on{background:#fff;border-bottom-color:#2563eb;color:#1d4ed8}
+#adm .aBody{flex:1;min-height:0;overflow:auto;padding:12px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#adm .aBody h3{margin:0 0 8px;font-size:17px}
+#adm .aF{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;font-size:13px;font-weight:700;color:#475569}
+#adm .aF input,#adm .aF select,#adm .aF textarea{min-height:44px;border:1.5px solid #cbd5e1;border-radius:10px;padding:6px 10px;font-size:16px;font-weight:600;background:#fff;width:100%}
+#adm .aF textarea{min-height:64px}
+#adm .aGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#adm .aBtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+#adm .aBtns button{flex:1;min-width:110px;min-height:46px;border-radius:12px;background:#f1f5f9;border:1.5px solid #cbd5e1;font-weight:800;font-size:15px}
+#adm .aBtns button.danger{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+#adm .aBtns button.pri{background:#2563eb;color:#fff;border-color:#2563eb}
+#adm .aBtns button.ok{background:#059669;color:#fff;border-color:#059669}
+#adm .aNote{font-size:13px;line-height:1.5;color:#475569;margin:0 0 10px}
+#adm .aTag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;background:#e2e8f0;color:#334155;margin-right:4px}
+#adm .aChk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px}
+#adm .aChk input{width:22px;height:22px;flex:none}
+#adm .aRes{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;font-weight:700;line-height:1.5}
+#adm .aRes.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+#adm .aRes.warn{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+#adm .aRes.bad{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+#adm .aRes ul{margin:6px 0 0;padding-left:20px;font-weight:600}
+#adm .aList button.item{display:block;width:100%;text-align:left;padding:10px 12px;margin:0 0 6px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:14px;font-weight:600;line-height:1.45}
+#adm .aModal{position:absolute;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:10px}
+#adm .aModal.show{display:flex}
+#adm .aCard{background:#fff;border-radius:18px;width:min(900px,100%);max-height:100%;display:flex;flex-direction:column;padding:14px;gap:8px}
+#adm .aCard h2{margin:0;font-size:20px}
+#adm .aCard textarea{flex:1;min-height:200px;width:100%;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px;font-size:13px;line-height:1.5;font-family:ui-monospace,Menlo,Consolas,'Malgun Gothic',monospace;resize:none}
+@media (max-width:779px){
+  #adm .aBand{padding:6px 10px;gap:6px}#adm .aBand b{font-size:16px}#adm .aBand .aSave{display:none}
+  #adm .aMain{flex-direction:column}
+  #adm .aPanel{width:100%;max-height:44%;border-left:0;border-top:2px solid #94a3b8}
+  #adm .aPanel.min{max-height:46px}#adm .aPanel.min .aBody{display:none}
+  #adm .aT{min-height:44px;padding:0 11px;font-size:14px}
+  #adm .aZoom{top:auto;bottom:10px}
+  #adm .aZoom button{width:44px;height:44px}
+}`;
+const AU_TOOLS = [['select', '선택·이동', '지도의 요소를 눌러 고르고, 고른 것은 끌어서 옮겨요. 빈 곳을 끌면 지도가 움직여요.'], ['door', '문 추가', '문을 달 방의 벽 가까이를 눌러요.'], ['doorpos', '문 위치', '방을 고른 뒤(또는 바로) 그 방 문을 둘 벽 쪽을 눌러요.'], ['stair', '계단 추가', '계단을 놓을 곳을 눌러요.'], ['elev', '엘리베이터 추가', '엘리베이터를 놓을 곳을 눌러요.'],
+  ['ent', '출입구 추가', '출입구는 1층 바깥벽 가까이를 눌러요.'], ['open', '통로 열기', '길로 만들 곳을 끌어 칠해요(두 손가락으로 이동·확대). 누르기만 하면 작은 칸이 칠해져요.'], ['block', '막힘 칠하기', '못 지나가게 막을 곳을 끌어 칠해요.'], ['pin', '장소 핀', '새 장소 핀을 놓을 곳을 눌러요.'], ['memo', '메모 핀', '메모 핀을 놓을 곳을 눌러요.']];
+const AU_LAYERS = [['room', '방 이름', '#fde68a'], ['door', '문', '#f97316'], ['stair', '계단', '#16a34a'], ['elev', '엘리베이터', '#2563eb'], ['ent', '출입구(현관·정문·신관 가는 문)', '#7c3aed'], ['grid', '복도·통로(길 격자)', '#22c55e'], ['block', '막힌 칸 · 닫힌 문', '#dc2626'], ['pil', '필로티', '#a8a29e'], ['pin', '장소 핀', '#db2777'], ['memo', '메모 핀', '#facc15']];
+
+/* ---------- 도우미 ---------- */
+const auF = () => floors[AU.fi];
+const auX = x => AU.W / 2 + (x - AU.view.cx) * AU.view.s, auZ = z => AU.H / 2 + (z - AU.view.cz) * AU.view.s;
+const auWx = px => (px - AU.W / 2) / AU.view.s + AU.view.cx, auWz = pz => (pz - AU.H / 2) / AU.view.s + AU.view.cz;
+const auR1 = v => Math.round(v * 10) / 10;
+function auToast(t, ms = 2600) { const el = AU.root && AU.root.querySelector('.aToast'); if (!el) return; el.textContent = t; el.style.display = 'block'; clearTimeout(AU.toastT); AU.toastT = setTimeout(() => el.style.display = 'none', ms); }
+const auRegion = (x, z) => { const cx = (x - BB.x0) / (BB.x1 - BB.x0), cz = (z - BB.z0) / (BB.z1 - BB.z0); return `지도 ${cz < .33 ? '위쪽' : cz < .67 ? '가운데' : '아래쪽'} ${cx < .33 ? '왼쪽' : cx < .67 ? '가운데' : '오른쪽'}`; };
+function auDesc(fi, x, z) { return `${auDesc0(fi, x, z)} (${auRegion(x, z)})`; }
+function auDesc0(fi, x, z) {
+  const F = floors[fi], R = F.rooms.find(q => inR(q.r, x, z));
+  if (R) return `"${R.name || '이름 없는 칸'}" 안`;
+  let best = null; for (const q of F.rooms) { const d = rectDist(q.r, x, z); if (d < 2.4 && (!best || d < best.d)) best = { d, q }; }
+  if (best) { const r = best.q.r, mx = (r.x0 + r.x1) / 2, mz = (r.z0 + r.z1) / 2, hx = Math.abs(x - mx) / ((r.x1 - r.x0) || 1), hz = Math.abs(z - mz) / ((r.z1 - r.z0) || 1);
+    return `"${best.q.name || '이름 없는 칸'}" ${hx > hz ? (x < mx ? '왼쪽' : '오른쪽') : (z < mz ? '위쪽' : '아래쪽')} 바로 바깥(복도)`; }
+  const c = F.ground ? F.court : F.void; if (c && inR(c, x, z)) return F.ground ? '중정 안' : '중정 위 빈 공간';
+  if (F.ground) for (const P of PILOTIS) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1) return `${P.name} 안`;
+  return `${admFl(F)} 복도 · 건물 왼쪽 끝에서 ${Math.round(x)}m, 위쪽 끝에서 ${Math.round(z)}m 지점`;
+}
+const auLinkPartnerAuto = (L, tf) => { const F2 = floors[tf]; if (!F2) return null; let best = null, bd = 1e9; const c1 = rc(L); for (const q of links(F2)) { if (q.kind !== L.kind) continue; const c2 = rc(q), d = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]); if (d < bd) { bd = d; best = q; } } return best && bd <= 10 ? best : null; };
+
+/* ---------- 요소 목록 ---------- */
+function auElems(fi) {
+  const F = floors[fi], out = [], G = ADM.state;
+  for (const m of G.memos) if (m.fi === fi) out.push({ id: m.id, type: 'memo', p: m });
+  for (const p of G.pins) if (p.fi === fi) out.push({ id: p.id, type: 'pin', p });
+  for (const R of F.rooms) { const d = R.door; if (d) out.push({ id: 'door:' + R.id, type: 'door', R, d, main: true, st: G.doors['door:' + R.id] || {} }); }
+  for (const [id, o] of Object.entries(G.doors)) if (o.added && o.fi === fi) { const R = admRoomById(o.room); if (R) out.push({ id, type: 'door', R, d: admDoorGeom(R, o.side, o.c, ADM_DOORW_X), main: false, st: o }); }
+  if (fi === 0) for (const e of ENTRANCES) out.push({ id: e.admId, type: 'ent', e });
+  for (const L of F.admLinks) out.push({ id: L.id, type: 'link', L });
+  for (const p of G.paints) if (p.fi === fi) out.push({ id: p.id, type: 'paint', p });
+  for (const R of F.rooms) out.push({ id: 'room:' + R.id, type: 'room', R });
+  if (fi === 0) PILOTIS.forEach((P, k) => out.push({ id: 'pil:' + k, type: 'pil', P }));
+  return out;
+}
+const auFind = id => { if (!id) return null; for (let fi = 0; fi < floors.length; fi++) { const e = auElems(fi).find(q => q.id === id); if (e) { e.fi = fi; return e; } } return null; };
+const AU_PRI = { memo: 0, pin: 1, door: 2, ent: 3, link: 4, paint: 5, room: 6, pil: 7 };
+function auHit(x, z) {
+  const tol = 14 / AU.view.s, hits = [];
+  for (const e of auElems(AU.fi)) {
+    let d = null;
+    if (e.type === 'memo' || e.type === 'pin') d = Math.hypot(e.p.x - x, e.p.z - z) <= Math.max(tol, 1.0) ? 0 : null;
+    else if (e.type === 'door') { if (!AU.layers.door) continue; d = Math.hypot(e.d.px - x, e.d.pz - z) <= Math.max(tol, 1.0) ? 0 : null; }
+    else if (e.type === 'ent') { if (!AU.layers.ent) continue; d = Math.hypot(e.e.door[0] - x, e.e.door[1] - z) <= Math.max(tol, 1.5) ? 0 : null; }
+    else if (e.type === 'link') { const L = e.L; if (!AU.layers[L.kind === '계단' ? 'stair' : 'elev']) continue; d = (x >= L.x0 - tol / 2 && x <= L.x1 + tol / 2 && z >= L.z0 - tol / 2 && z <= L.z1 + tol / 2) ? 0 : null; }
+    else if (e.type === 'paint') { const r = e.p.r; d = (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) ? 0 : null; }
+    else if (e.type === 'room') { const r = e.R.r; d = inR(r, x, z) ? (r.x1 - r.x0) * (r.z1 - r.z0) : null; }
+    else if (e.type === 'pil') { if (!AU.layers.pil) continue; const P = e.P; d = (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1) ? 0 : null; }
+    if (d != null) hits.push({ e, d });
+  }
+  hits.sort((a, b) => AU_PRI[a.e.type] - AU_PRI[b.e.type] || a.d - b.d);
+  return hits.length ? hits[0].e : null;
+}
+function auPerimeter(R, x, z) {
+  const r = R.r, cl = (v, a, b) => Math.min(Math.max(v, a), b);
+  const c = [{ side: 'N', c: cl(x, r.x0, r.x1), d: Math.hypot(x - cl(x, r.x0, r.x1), z - r.z0) }, { side: 'S', c: cl(x, r.x0, r.x1), d: Math.hypot(x - cl(x, r.x0, r.x1), z - r.z1) },
+    { side: 'W', c: cl(z, r.z0, r.z1), d: Math.hypot(x - r.x0, z - cl(z, r.z0, r.z1)) }, { side: 'E', c: cl(z, r.z0, r.z1), d: Math.hypot(x - r.x1, z - cl(z, r.z0, r.z1)) }];
+  c.sort((a, b) => a.d - b.d); return c[0];
+}
+function auNearestWall(fi, x, z, only) {
+  let best = null; for (const R of (only ? [only] : floors[fi].rooms)) { const p = auPerimeter(R, x, z); if (!best || p.d < best.p.d) best = { R, p }; } return best;
+}
+
+/* ---------- 수정하기 (되돌리기 · 다시하기 · 저장) ---------- */
+function auCommit() { try { localStorage.setItem(ADM_KEY, JSON.stringify(ADM.state)); } catch (e) { auToast('저장 공간이 부족해요'); } ADM.changed = true; admRefreshLive(); auRefresh(); }
+function admDo(fn) {
+  const prev = JSON.stringify(ADM.state); const s = JSON.parse(prev); fn(s); const next = admSanitize(s), nj = JSON.stringify(next);
+  if (nj === prev) return false; ADM.hist.push(prev); if (ADM.hist.length > 150) ADM.hist.shift(); ADM.fut.length = 0; ADM.state = next; auCommit(); return true;
+}
+function admUndo() { if (!ADM.hist.length) return; ADM.fut.push(JSON.stringify(ADM.state)); ADM.state = admSanitize(JSON.parse(ADM.hist.pop())); auCommit(); }
+function admRedo() { if (!ADM.fut.length) return; ADM.hist.push(JSON.stringify(ADM.state)); ADM.state = admSanitize(JSON.parse(ADM.fut.pop())); auCommit(); }
+function auPreview(fn) { fn(ADM.state); admApplyLinks(); admApplyEnts(ENTRANCES); for (const F of floors) for (const R of F.rooms) if (R.baseDoor) R.door = admDoor(R, R.baseDoor); auDraw(); }
+function auNewId(prefix) { const s = ADM.state; const id = `${prefix}:n${s.seq}`; s.seq++; return id; }
+function auCount() { return admItems().length; }
+
+/* ---------- 지도 그리기 ---------- */
+const AU_KC = { '초등 학급': '#fff6bf', '중학 학급': '#e5f2d6', '고등 학급': '#dfeaf7', '특별실': '#ffe9cc', '화장실': '#dde3ea', '행정·교무': '#f8dfd0', '교사연구실': '#ffe58a', '돌봄/늘봄': '#ffe08a' };
+let AU_HATCH = null;
+function auHatch(g, col) { const c = document.createElement('canvas'); c.width = c.height = 10; const x = c.getContext('2d'); x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.moveTo(-2, 12); x.lineTo(12, -2); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(8, 12); x.lineTo(12, 8); x.stroke(); return g.createPattern(c, 'repeat'); }
+function auText(g, t, x, y, w, h, col, maxPx = 15) {
+  let fs = Math.min(maxPx, Math.max(9, AU.view.s * 1.25)); g.font = `800 ${fs}px ${FONT}`; let tw = g.measureText(t).width;
+  while (tw > w - 4 && fs > 7.5) { fs -= 0.5; g.font = `800 ${fs}px ${FONT}`; tw = g.measureText(t).width; }
+  if (tw > w - 2 && h > fs * 2.4 && t.length > 3) { const half = Math.ceil(t.length / 2); const a = t.slice(0, half), b = t.slice(half); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a, x + w / 2, y + h / 2 - fs * 0.55); g.fillText(b, x + w / 2, y + h / 2 + fs * 0.55); return; }
+  if (tw > w + 6) return; g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2);
+}
+function auPill(g, t, x, y, bg, fg = '#fff', fs = 12) { g.font = `800 ${fs}px ${FONT}`; const w = g.measureText(t).width + 12; g.fillStyle = bg; g.beginPath(); g.roundRect(x - w / 2, y - fs * 0.85, w, fs * 1.7, fs * 0.85); g.fill(); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
+function auDraw() {
+  if (!AU.on || !AU.g) return; const g = AU.g, s = AU.view.s, F = auF(), W = AU.W, H = AU.H, L = AU.layers;
+  g.setTransform(AU.dpr, 0, 0, AU.dpr, 0, 0); g.clearRect(0, 0, W, H); g.fillStyle = '#dfe6ee'; g.fillRect(0, 0, W, H);
+  const rect = (r, fill, stroke, lw = 1) => { const x = auX(r.x0), y = auZ(r.z0), w = (r.x1 - r.x0) * s, h = (r.z1 - r.z0) * s; if (fill) { g.fillStyle = fill; g.fillRect(x, y, w, h); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.strokeRect(x, y, w, h); } };
+  // 바닥(복도 슬래브)
+  for (const r of F.slabsIn) rect(r, '#f3eddc', null);
+  const court = F.ground ? F.court : F.void;
+  if (court) { rect(court, F.ground ? '#d4e8d2' : '#cfe0f3', '#94a3b8', 1); g.fillStyle = '#64748b'; auText(g, F.ground ? '중정' : '중정 위 빈 공간', auX(court.x0), auZ(court.z0), (court.x1 - court.x0) * s, (court.z1 - court.z0) * s, '#64748b', 18); }
+  // 필로티
+  if (F.ground && L.pil) for (const P of PILOTIS) { const r = { x0: P.x0, x1: P.x1, z0: P.z0, z1: P.z1 }; rect(r, '#e7e5e0', null); g.fillStyle = auHatch(g, '#a8a29e'); g.globalAlpha = .55; g.fillRect(auX(r.x0), auZ(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s); g.globalAlpha = 1; rect(r, null, '#a8a29e', 1.5); auText(g, P.name, auX(r.x0), auZ(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s, '#57534e', 14); }
+  // 길 격자
+  if (L.grid && s >= 2.2) { const w = navOf(F); g.fillStyle = 'rgba(34,197,94,.26)'; for (let j = 0; j < GH; j++) { let i = 0; while (i < GW) { if (w[j * GW + i]) { let k = i; while (k + 1 < GW && w[j * GW + k + 1]) k++; g.fillRect(auX(BB.x0 + i * CELL), auZ(BB.z0 + j * CELL), (k - i + 1) * CELL * s + .5, CELL * s + .5); i = k + 1; } else i++; } } }
+  // 방
+  for (const R of F.rooms) { const r = R.r; rect(r, AU_KC[R.kind] || '#f5eee0', '#8a7a5c', 1.2); if (L.room && R.name) auText(g, R.name, auX(r.x0), auZ(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s, '#1e293b'); }
+  // 길 칠하기(열림 / 막힘)
+  for (const p of ADM.state.paints) { if (p.fi !== AU.fi) continue; const r = { x0: p.r[0], z0: p.r[1], x1: p.r[2], z1: p.r[3] };
+    if (p.m === 'o') { if (L.grid) { g.fillStyle = 'rgba(22,163,74,.28)'; g.fillRect(auX(r.x0), auZ(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s); g.setLineDash([6, 4]); rect(r, null, '#15803d', 2); g.setLineDash([]); auPill(g, '통로', auX((r.x0 + r.x1) / 2), auZ((r.z0 + r.z1) / 2), '#15803d', '#fff', 11); } }
+    else if (L.block) { g.fillStyle = auHatch(g, '#dc2626'); g.fillRect(auX(r.x0), auZ(r.z0), (r.x1 - r.x0) * s, (r.z1 - r.z0) * s); rect(r, null, '#dc2626', 2); auPill(g, '막힘', auX((r.x0 + r.x1) / 2), auZ((r.z0 + r.z1) / 2), '#dc2626', '#fff', 11); } }
+  // 계단 · 엘리베이터
+  for (const Lk of F.admLinks) { const el = Lk.kind === '엘리베이터'; if (!L[el ? 'elev' : 'stair']) continue; const r = Lk;
+    rect(r, el ? '#bfdbfe' : '#bbf7d0', el ? '#2563eb' : '#16a34a', 2.2);
+    if (!el) { g.strokeStyle = '#16a34a'; g.lineWidth = 1; for (let k = 1; k < 6; k++) { const zz = r.z0 + (r.z1 - r.z0) * k / 6; g.beginPath(); g.moveTo(auX(r.x0), auZ(zz)); g.lineTo(auX(r.x1), auZ(zz)); g.stroke(); } }
+    const cx = auX((r.x0 + r.x1) / 2), cz = auZ((r.z0 + r.z1) / 2); auPill(g, Lk.name || ((el ? 'EV ' : '계단 ') + Lk.letter), cx, cz, el ? '#2563eb' : '#15803d', '#fff', 12);
+    if (Lk.admLink) { g.fillStyle = '#7c3aed'; g.beginPath(); g.arc(auX(r.x1), auZ(r.z0), 6, 0, 6.283); g.fill(); g.fillStyle = '#fff'; g.font = `800 9px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('연', auX(r.x1), auZ(r.z0)); } }
+  // 문
+  const doors = auElems(AU.fi).filter(e => e.type === 'door');
+  if (L.door || L.block) for (const e of doors) {
+    const d = e.d, closed = e.st.closed || d.closed, removed = e.st.removed || d.removed, sealed = d.sealed && !removed, len = Math.max(16, 1.4 * s), th = Math.max(9, 0.6 * s), x = auX(d.px), y = auZ(d.pz);
+    if (!removed && !sealed && !L.door && !closed) continue; if ((closed || removed || sealed) && !L.block && !L.door) continue;
+    g.save(); g.translate(x, y); const hw = d.axis === 'x' ? len : th, hh = d.axis === 'x' ? th : len;
+    if (removed || sealed) { g.setLineDash([4, 3]); g.strokeStyle = '#64748b'; g.lineWidth = 2; g.fillStyle = 'rgba(148,163,184,.35)'; g.fillRect(-hw / 2, -hh / 2, hw, hh); g.strokeRect(-hw / 2, -hh / 2, hw, hh); g.setLineDash([]); }
+    else { g.fillStyle = closed ? '#dc2626' : '#f97316'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fillRect(-hw / 2, -hh / 2, hw, hh); g.strokeRect(-hw / 2, -hh / 2, hw, hh); }
+    if (closed && !removed) { g.strokeStyle = '#fff'; g.lineWidth = 3; const q = Math.max(5, th * 0.45); g.beginPath(); g.moveTo(-q, -q); g.lineTo(q, q); g.moveTo(q, -q); g.lineTo(-q, q); g.stroke(); }
+    g.restore();
+  }
+  // 출입구
+  if (L.ent && AU.fi === 0) for (const e of ENTRANCES) { const x = auX(e.door[0]), y = auZ(e.door[1]), rr = Math.max(10, 1.1 * s);
+    g.fillStyle = e.closed ? '#dc2626' : '#7c3aed'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, rr, 0, 6.283); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = `800 ${Math.max(10, rr)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.closed ? '×' : '출', x, y + 0.5);
+    if (s >= 3.5) auPill(g, e.name, x, y - rr - 11, e.closed ? '#dc2626' : '#6d28d9', '#fff', 11); }
+  // 장소 핀(기존 방 + 새로 놓은 것)
+  if (L.pin) { for (const R of F.rooms) if (R.name && s >= 6) { g.fillStyle = '#db2777'; g.beginPath(); g.arc(auX(R.cx), auZ(R.cz) + (L.room ? 11 : 0), 3.2, 0, 6.283); g.fill(); }
+    for (const p of ADM.state.pins) { if (p.fi !== AU.fi) continue; const x = auX(p.x), y = auZ(p.z); g.fillStyle = '#db2777'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 15, y - 14, x - 11, y - 30, x, y - 30); g.bezierCurveTo(x + 11, y - 30, x + 15, y - 14, x, y); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y - 21, 4, 0, 6.283); g.fill(); auPill(g, p.name || '새 장소', x, y - 40, '#be185d', '#fff', 11); } }
+  // 길 시험 경로
+  if (AU.route && AU.route.steps) {
+    const col = AU.route.status === 'ok' ? '#2563eb' : '#ea580c';
+    for (const st of AU.route.steps) if (st.pts && st.fi === AU.fi) { g.save(); g.lineCap = g.lineJoin = 'round'; for (const [c, lw] of [['#fff', Math.max(7, 1.1 * s)], [col, Math.max(4, 0.7 * s)]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); st.pts.forEach((p, i) => i ? g.lineTo(auX(p[0]), auZ(p[1])) : g.moveTo(auX(p[0]), auZ(p[1]))); g.stroke(); } g.restore(); }
+    for (const st of AU.route.steps) if (st.change !== undefined) { if (st.from === AU.fi) auPill(g, `${ro(st.kind)} ${admFl(floors[st.change])}로`, auX(st.lx), auZ(st.lz) - 16, '#7c3aed'); if (st.change === AU.fi) auPill(g, `${st.kind}에서 내림`, auX(st.x), auZ(st.z) - 16, '#7c3aed'); }
+    const A = AU.route.ta, B = AU.route.tb; if (A && A.fi === AU.fi) auPill(g, '출발', auX(A.x), auZ(A.z) - 14, '#059669'); if (B && B.fi === AU.fi) auPill(g, '도착', auX(B.x), auZ(B.z) - 14, '#e11d48');
+    for (const m of AU.route.marks || []) if (m.fi === AU.fi) { g.strokeStyle = '#dc2626'; g.lineWidth = 3; g.beginPath(); g.arc(auX(m.x), auZ(m.z), Math.max(14, 2 * s), 0, 6.283); g.stroke(); auPill(g, m.t || '끊김', auX(m.x), auZ(m.z) - Math.max(14, 2 * s) - 10, '#dc2626', '#fff', 12); }
+  }
+  if (AU.found && AU.found.fi === AU.fi) { g.strokeStyle = '#dc2626'; g.lineWidth = 3.5; g.beginPath(); g.arc(auX(AU.found.x), auZ(AU.found.z), 22, 0, 6.283); g.stroke(); }
+  // 메모 핀
+  if (L.memo) ADM.state.memos.forEach((m, k) => { if (m.fi !== AU.fi) return; const x = auX(m.x), y = auZ(m.z); g.fillStyle = '#facc15'; g.strokeStyle = '#713f12'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 15, 0, 6.283); g.fill(); g.stroke(); g.fillStyle = '#422006'; g.font = `800 15px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(k + 1), x, y + 0.5); });
+  // 선택 표시
+  const se = AU.sel && auFind(AU.sel);
+  if (se && se.fi === AU.fi) { g.save(); g.strokeStyle = '#e11d48'; g.lineWidth = 3; g.setLineDash([7, 4]); const box = auBox(se); if (box) { g.strokeRect(auX(box.x0) - 4, auZ(box.z0) - 4, (box.x1 - box.x0) * s + 8, (box.z1 - box.z0) * s + 8); } g.restore(); }
+  // 드래그 중 칠하기 미리보기
+  if (AU.drag && AU.drag.kind === 'paint' && AU.drag.r) { const r = AU.drag.r; g.fillStyle = AU.tool === 'open' ? 'rgba(22,163,74,.35)' : 'rgba(220,38,38,.35)'; g.fillRect(auX(r[0]), auZ(r[1]), (r[2] - r[0]) * s, (r[3] - r[1]) * s); }
+  // 가장자리 안내
+  g.fillStyle = 'rgba(15,23,42,.75)'; g.font = `800 14px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'top'; const lab = `${admFl(F)}  ·  확대 ${s.toFixed(1)}배`; const lw = g.measureText(lab).width + 16; g.fillRect(8, H - 34, lw, 26); g.fillStyle = '#fff'; g.fillText(lab, 16, H - 29);
+}
+function auBox(e) {
+  if (e.type === 'door') return { x0: e.d.px - 0.9, x1: e.d.px + 0.9, z0: e.d.pz - 0.9, z1: e.d.pz + 0.9 };
+  if (e.type === 'ent') return { x0: e.e.door[0] - 1.6, x1: e.e.door[0] + 1.6, z0: e.e.door[1] - 1.6, z1: e.e.door[1] + 1.6 };
+  if (e.type === 'link') return e.L; if (e.type === 'room') return e.R.r;
+  if (e.type === 'paint') return { x0: e.p.r[0], z0: e.p.r[1], x1: e.p.r[2], z1: e.p.r[3] };
+  if (e.type === 'pin' || e.type === 'memo') return { x0: e.p.x - 1, x1: e.p.x + 1, z0: e.p.z - 2.2, z1: e.p.z + 0.6 };
+  if (e.type === 'pil') return e.P; return null;
+}
+
+/* ---------- 수정 동작(속성 바꾸기 · 추가 · 삭제 · 초기화) ---------- */
+function auTypeLabel(e) { return { door: '문', ent: '출입구', link: e.L ? e.L.kind : '계단', paint: e.p && e.p.m === 'b' ? '막힌 칸' : '통로', pin: '장소 핀', memo: '메모 핀', room: '방', pil: '필로티' }[e.type]; }
+function auSetProp(e, key, val) {
+  admDo(s => {
+    if (e.type === 'room') { const o = s.rooms[e.R.id] = s.rooms[e.R.id] || {}; if (key === 'name') { if (val === e.R.base.name) delete o.name; else o.name = val; } else if (key === 'kind') { if (val === e.R.base.kind) delete o.kind; else o.kind = val; } else if (key === 'note') o.note = val; if (!Object.keys(o).length) delete s.rooms[e.R.id]; }
+    else if (e.type === 'door') { const o = s.doors[e.id] = s.doors[e.id] || {}; if (key === 'side' || key === 'c') { const R = e.R; let side = key === 'side' ? val : (o.side || e.d.side), c = key === 'c' ? +val : (o.c != null ? o.c : e.d.c); const g = admDoorGeom(R, side, c, e.main ? DOORW : ADM_DOORW_X); o.side = side; o.c = auR1(g.c); delete o.removed; } else if (key === 'closed') { if (val) o.closed = true; else delete o.closed; } else if (key === 'note') o.note = val; }
+    else if (e.type === 'link') { const o = s.links[e.id] = s.links[e.id] || {}; if (['x0', 'z0', 'x1', 'z1'].includes(key)) { const cur = { x0: e.L.x0, z0: e.L.z0, x1: e.L.x1, z1: e.L.z1 }; cur[key] = +val; if (cur.x1 - cur.x0 < 0.8) cur.x1 = cur.x0 + 0.8; if (cur.z1 - cur.z0 < 0.8) cur.z1 = cur.z0 + 0.8; Object.assign(o, cur); } else if (key === 'link') { if (val) o.link = val; else delete o.link; } else if (key === 'name') { if (val) o.name = val; else delete o.name; } else if (key === 'kind') o.kind = val; else if (key === 'note') o.note = val; }
+    else if (e.type === 'ent') { const o = s.ents[e.id] = s.ents[e.id] || {}; if (key === 'x' || key === 'z') { o.x = key === 'x' ? +val : (o.x != null ? o.x : e.e.door[0]); o.z = key === 'z' ? +val : (o.z != null ? o.z : e.e.door[1]); } else if (key === 'closed') { if (val) o.closed = true; else delete o.closed; } else if (key === 'name') o.name = val; else if (key === 'kind') o.kind = val; else if (key === 'note') o.note = val; }
+    else if (e.type === 'paint') { const o = s.paints.find(q => q.id === e.id); if (!o) return; if (key === 'm') o.m = val; else if (key === 'note') o.note = val; else { const i = { x0: 0, z0: 1, x1: 2, z1: 3 }[key]; o.r[i] = +val; } }
+    else if (e.type === 'pin' || e.type === 'memo') { const o = (e.type === 'pin' ? s.pins : s.memos).find(q => q.id === e.id); if (!o) return; o[key] = (key === 'x' || key === 'z') ? +val : val; }
+  });
+  if (e.type === 'ent') auFixEntPos(e.id);
+}
+function auFixEntPos(id) { const en = ENTRANCES.find(q => q.admId === id); if (!en) return; const st = ADM.state.ents[id]; if (st && st.x != null && (Math.abs(st.x - en.door[0]) > 0.05 || Math.abs(st.z - en.door[1]) > 0.05)) { ADM.state.ents[id].x = auR1(en.door[0]); ADM.state.ents[id].z = auR1(en.door[1]); try { localStorage.setItem(ADM_KEY, JSON.stringify(ADM.state)); } catch (e) { } } }
+function auDelete(e) {
+  if (e.type === 'ent' && ADM_PROTECTED_ENT.test(e.e.admBase ? e.e.admBase.name : e.e.name)) { auToast('이 출입구는 앱이 기본으로 쓰는 곳이라 지울 수 없어요. 대신 "닫힘"으로 표시해 주세요.', 4200); return; }
+  if (e.type === 'room' || e.type === 'pil') { auToast('방·필로티는 지울 수 없어요. 이름·종류만 바꿀 수 있어요.'); return; }
+  admDo(s => {
+    if (e.type === 'door') { if (e.main) { const o = s.doors[e.id] = s.doors[e.id] || {}; o.removed = true; } else delete s.doors[e.id]; }
+    else if (e.type === 'link') { if (e.L.added) delete s.links[e.id]; else (s.links[e.id] = s.links[e.id] || {}).removed = true; for (const o of Object.values(s.links)) if (o.link === e.id) delete o.link; }
+    else if (e.type === 'ent') { if (e.e.added) delete s.ents[e.id]; else (s.ents[e.id] = s.ents[e.id] || {}).removed = true; }
+    else if (e.type === 'paint') s.paints = s.paints.filter(q => q.id !== e.id);
+    else if (e.type === 'pin') s.pins = s.pins.filter(q => q.id !== e.id);
+    else if (e.type === 'memo') s.memos = s.memos.filter(q => q.id !== e.id);
+  });
+  AU.sel = null; auRefresh();
+}
+function auResetOne(e) {
+  admDo(s => {
+    if (e.type === 'door' && e.main) delete s.doors[e.id]; else if (e.type === 'door') return;
+    if (e.type === 'link' && !e.L.added) delete s.links[e.id]; if (e.type === 'ent' && !e.e.added) delete s.ents[e.id]; if (e.type === 'room') delete s.rooms[e.R.id];
+  });
+  auRefresh();
+}
+function auPaintAdd(fi, m, r) { let id; admDo(s => { id = auNewId('pt'); s.paints.push({ id, fi, m, r: r.map(auR1), note: '' }); }); return id; }
+function auCreate(tool, x, z) {
+  let id = null; const fi = AU.fi, F = auF();
+  if (tool === 'door') { const w = auNearestWall(fi, x, z, null); if (!w || w.p.d > 4) { auToast('문을 달 방의 벽 가까이를 눌러 주세요'); return; } admDo(s => { id = auNewId('door'); s.doors[id] = { added: true, room: w.R.id, fi, side: w.p.side, c: auR1(w.p.c) }; }); }
+  else if (tool === 'doorpos') { const cur = AU.sel && auFind(AU.sel); let R = cur && (cur.type === 'room' ? cur.R : cur.type === 'door' ? cur.R : null); if (R && R.fi !== fi) R = null; const w = auNearestWall(fi, x, z, R && (rectDist(R.r, x, z) < 6) ? R : null); if (!w) return; admDo(s => { const o = s.doors['door:' + w.R.id] = s.doors['door:' + w.R.id] || {}; o.side = w.p.side; o.c = auR1(w.p.c); delete o.removed; }); id = 'door:' + w.R.id; }
+  else if (tool === 'stair' || tool === 'elev') { const el = tool === 'elev', w = el ? 3.9 : 2.9, h = el ? 3.4 : 2.7; admDo(s => { id = auNewId('ln'); s.links[id] = { added: true, fi, kind: el ? '엘리베이터' : '계단', x0: auR1(x - w / 2), z0: auR1(z - h / 2), x1: auR1(x + w / 2), z1: auR1(z + h / 2) }; }); }
+  else if (tool === 'ent') { if (fi !== 0) { auToast('출입구는 1층에서만 놓을 수 있어요'); return; } admDo(s => { id = auNewId('ent'); s.ents[id] = { added: true, x: auR1(x), z: auR1(z), name: '새 출입구', kind: '출입구' }; }); auFixEntPos(id); auRefresh(); }
+  else if (tool === 'pin') admDo(s => { id = auNewId('pin'); s.pins.push({ id, fi, x: auR1(x), z: auR1(z), name: '새 장소', note: '' }); });
+  else if (tool === 'memo') admDo(s => { id = auNewId('memo'); s.memos.push({ id, fi, x: auR1(x), z: auR1(z), text: '' }); });
+  if (id) { AU.sel = id; AU.tool = 'select'; AU.tab = 'prop'; auRefresh(); if (matchMedia('(max-width:779px)').matches) AU.root.querySelector('.aPanel').classList.remove('min'); }
+}
+function auMoveTo(e, x, z, start) {   // 끌어서 옮기기(미리보기). start = 눌렀을 때의 위치
+  const dx = x - start.x, dz = z - start.z, b = start.base;
+  auPreview(s => {
+    if (e.type === 'door') { const o = s.doors[e.id] = s.doors[e.id] || {}; const p = auPerimeter(e.R, x, z); o.side = p.side; o.c = auR1(p.c); delete o.removed; }
+    else if (e.type === 'link') { const o = s.links[e.id] = s.links[e.id] || {}; o.x0 = auR1(b.x0 + dx); o.x1 = auR1(b.x1 + dx); o.z0 = auR1(b.z0 + dz); o.z1 = auR1(b.z1 + dz); }
+    else if (e.type === 'ent') { const o = s.ents[e.id] = s.ents[e.id] || {}; o.x = auR1(x); o.z = auR1(z); }
+    else if (e.type === 'paint') { const o = s.paints.find(q => q.id === e.id); if (o) o.r = [auR1(b[0] + dx), auR1(b[1] + dz), auR1(b[2] + dx), auR1(b[3] + dz)]; }
+    else if (e.type === 'pin' || e.type === 'memo') { const o = (e.type === 'pin' ? s.pins : s.memos).find(q => q.id === e.id); if (o) { o.x = auR1(b.x + dx); o.z = auR1(b.z + dz); } }
+  });
+}
+const auBase = e => e.type === 'link' ? { x0: e.L.x0, x1: e.L.x1, z0: e.L.z0, z1: e.L.z1 } : e.type === 'paint' ? e.p.r.slice() : (e.type === 'pin' || e.type === 'memo') ? { x: e.p.x, z: e.p.z } : null;
+
+/* ---------- 지도 조작 (선택 · 끌기 · 확대) ---------- */
+function auFit() { const W = AU.W || 800, H = AU.H || 500, bw = BB.x1 - BB.x0 + 4, bh = BB.z1 - BB.z0 + 4; AU.view.s = Math.max(2, Math.min(W / bw, H / bh)); AU.view.cx = (BB.x0 + BB.x1) / 2; AU.view.cz = (BB.z0 + BB.z1) / 2; }
+function auZoom(f, px, pz) { AU.userMoved = true; const v = AU.view, ns = Math.max(2, Math.min(60, v.s * f)); if (px != null) { const wx = auWx(px), wz = auWz(pz); v.s = ns; v.cx = wx - (px - AU.W / 2) / ns; v.cz = wz - (pz - AU.H / 2) / ns; } else v.s = ns; auDraw(); }
+function auResize() { if (!AU.on) return; const m = AU.root.querySelector('.aMap'), r = m.getBoundingClientRect(); AU.dpr = Math.min(2, window.devicePixelRatio || 1); AU.W = Math.max(100, r.width); AU.H = Math.max(100, r.height); AU.cv.width = Math.round(AU.W * AU.dpr); AU.cv.height = Math.round(AU.H * AU.dpr); if (!AU.userMoved) auFit(); auDraw(); }
+function auPos(ev) { const r = AU.cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+function auPointers() {
+  const cv = AU.cv;
+  cv.addEventListener('pointerdown', ev => {
+    cv.setPointerCapture(ev.pointerId); const [px, pz] = auPos(ev); AU.ptrs.set(ev.pointerId, [px, pz]);
+    if (AU.ptrs.size === 2) { const [a, b] = [...AU.ptrs.values()]; AU.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: AU.view.s, cx: (a[0] + b[0]) / 2, cz: (a[1] + b[1]) / 2 }; AU.drag = null; AU.down = null; return; }
+    const x = auWx(px), z = auWz(pz); AU.down = { px, pz, x, z, moved: false, hit: auHit(x, z), cx: AU.view.cx, cz: AU.view.cz, id: ev.pointerId };
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (!AU.ptrs.has(ev.pointerId)) return; const [px, pz] = auPos(ev); AU.ptrs.set(ev.pointerId, [px, pz]);
+    if (AU.pinch && AU.ptrs.size >= 2) { const [a, b] = [...AU.ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; const ns = Math.max(2, Math.min(60, AU.pinch.s * d / (AU.pinch.d || 1))); const wx = auWx(AU.pinch.cx), wz = auWz(AU.pinch.cz); AU.view.s = ns; AU.userMoved = true; AU.view.cx = wx - (mx - AU.W / 2) / ns; AU.view.cz = wz - (mz - AU.H / 2) / ns; AU.pinch.cx = mx; AU.pinch.cz = mz; auDraw(); return; }
+    const dn = AU.down; if (!dn || dn.id !== ev.pointerId) return;
+    if (!dn.moved && Math.hypot(px - dn.px, pz - dn.pz) > 7) { dn.moved = true;
+      const paintTool = AU.tool === 'open' || AU.tool === 'block';
+      if (paintTool) AU.drag = { kind: 'paint' };
+      else if (AU.tool === 'select' && dn.hit && dn.hit.id === AU.sel && dn.hit.type !== 'room' && dn.hit.type !== 'pil') { AU.drag = { kind: 'move', e: dn.hit, snap: JSON.stringify(ADM.state), base: auBase(dn.hit) }; }
+      else AU.drag = { kind: 'pan' }; }
+    if (!AU.drag) return;
+    if (AU.drag.kind === 'pan') { AU.userMoved = true; AU.view.cx = dn.cx - (px - dn.px) / AU.view.s; AU.view.cz = dn.cz - (pz - dn.pz) / AU.view.s; auDraw(); }
+    else if (AU.drag.kind === 'move') { auMoveTo(AU.drag.e, auWx(px), auWz(pz), { x: dn.x, z: dn.z, base: AU.drag.base }); auRefreshPanelValues(); }
+    else if (AU.drag.kind === 'paint') { const x = auWx(px), z = auWz(pz); AU.drag.r = [Math.min(dn.x, x), Math.min(dn.z, z), Math.max(dn.x, x), Math.max(dn.z, z)]; auDraw(); }
+  });
+  const end = ev => {
+    const had = AU.ptrs.delete(ev.pointerId); if (!had) return; if (AU.ptrs.size < 2) AU.pinch = null;
+    const dn = AU.down, dr = AU.drag; AU.down = null; AU.drag = null; if (!dn || dn.id !== ev.pointerId || ev.type === 'pointercancel') { auDraw(); return; }
+    if (dr && dr.kind === 'move') { const now = JSON.stringify(ADM.state); if (now !== dr.snap) { ADM.hist.push(dr.snap); if (ADM.hist.length > 150) ADM.hist.shift(); ADM.fut.length = 0; ADM.state = admSanitize(JSON.parse(now)); auCommit(); if (dr.e.type === 'ent') { auFixEntPos(dr.e.id); auRefresh(); } } return; }
+    if (dr && dr.kind === 'paint' && dr.r) { const r = dr.r; if (r[2] - r[0] < 0.4) r[2] = r[0] + 0.4; if (r[3] - r[1] < 0.4) r[3] = r[1] + 0.4; const id = auPaintAdd(AU.fi, AU.tool === 'open' ? 'o' : 'b', r); AU.sel = id; auRefresh(); return; }
+    if (dr) { auDraw(); return; }
+    // 눌러서 끝남(탭)
+    if (AU.tool === 'select') { AU.sel = dn.hit ? dn.hit.id : null; if (AU.sel) AU.tab = 'prop'; auRefresh(); if (AU.sel && matchMedia('(max-width:779px)').matches) AU.root.querySelector('.aPanel').classList.remove('min'); }
+    else if (AU.tool === 'open' || AU.tool === 'block') { const id = auPaintAdd(AU.fi, AU.tool === 'open' ? 'o' : 'b', [dn.x - 0.8, dn.z - 0.8, dn.x + 0.8, dn.z + 0.8]); AU.sel = id; auRefresh(); }
+    else auCreate(AU.tool, dn.x, dn.z);
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', ev => { ev.preventDefault(); const [px, pz] = auPos(ev); auZoom(ev.deltaY < 0 ? 1.18 : 1 / 1.18, px, pz); }, { passive: false });
+}
+
+/* ---------- 화면 틀 · 패널 ---------- */
+function auBuild() {
+  if (AU.root) return; const st = document.createElement('style'); st.id = 'admStyle'; st.textContent = AU_CSS; document.head.appendChild(st);
+  const root = document.createElement('div'); root.id = 'adm'; AU.root = root;
+  root.innerHTML = `
+  <div class="aBand"><b>관리자 모드</b><span class="aSub">· 이 기기에만 적용</span><span class="aCnt" id="aCnt">수정 0건</span><span class="aSave" id="aSave">자동 저장됨</span><button id="aExit" type="button">나가기</button></div>
+  <div class="aRow" id="aTools"></div>
+  <div class="aRow" id="aBar2"></div>
+  <div class="aMain"><div class="aMap"><canvas id="aCv"></canvas><div class="aHint" id="aHint"><span></span></div>
+    <div class="aZoom"><button type="button" data-z="in" aria-label="확대">+</button><button type="button" data-z="out" aria-label="축소">−</button><button type="button" data-z="fit" aria-label="전체 보기" style="font-size:14px">맞춤</button></div><div class="aToast"></div></div>
+    <div class="aPanel" id="aPanel"><div class="aTabs" id="aTabs"></div><div class="aBody" id="aBody"></div></div></div>
+  <div class="aModal" id="aModal"><div class="aCard" id="aCard"></div></div>`;
+  document.body.appendChild(root);
+  AU.cv = root.querySelector('#aCv'); AU.g = AU.cv.getContext('2d'); auPointers();
+  root.querySelector('#aExit').onclick = auExit;
+  root.querySelector('.aZoom').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.z === 'fit') { AU.userMoved = false; auFit(); auDraw(); } else auZoom(b.dataset.z === 'in' ? 1.3 : 1 / 1.3, AU.W / 2, AU.H / 2); });
+  root.querySelector('#aTools').addEventListener('click', ev => { const b = ev.target.closest('button[data-tool]'); if (!b) return; AU.tool = b.dataset.tool; AU.drag = null; auRefresh(); });
+  root.querySelector('#aBar2').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; auBar2Click(b); });
+  root.querySelector('#aTabs').addEventListener('click', ev => { const b = ev.target.closest('button[data-tab]'); if (!b) return; if (AU.tab === b.dataset.tab) root.querySelector('.aPanel').classList.toggle('min'); else { AU.tab = b.dataset.tab; root.querySelector('.aPanel').classList.remove('min'); } auRefresh(); });
+  const body = root.querySelector('#aBody'); body.addEventListener('change', auBodyChange); body.addEventListener('click', auBodyClick); body.addEventListener('input', ev => { if (ev.target.matches('[data-live]')) auBodyChange(ev); });
+  new ResizeObserver(() => auResize()).observe(root.querySelector('.aMap'));
+  addEventListener('keydown', ev => { if (!AU.on) return; if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); ev.shiftKey ? admRedo() : admUndo(); } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') { ev.preventDefault(); admRedo(); } });
+}
+function auEnter() {
+  auBuild(); AU.on = true; AU.root.style.display = 'flex'; AU.fi = Math.min(AU.fi, floors.length - 1); AU.userMoved = false; AU.tab = 'prop'; auRefresh(); setTimeout(auResize, 0); auResize();
+  if (!AU.root.dataset.said) { AU.root.dataset.said = 1; auToast('관리자 모드예요. 지도의 문·계단 등을 눌러 보세요', 3500); }
+}
+function auExit() {
+  if (!AU.on) return; AU.on = false;
+  if (ADM.changed) { const u = new URL(location.href); u.searchParams.delete('admin'); location.replace(u.toString()); return; }
+  AU.root.style.display = 'none'; if (/admin=1/.test(location.search)) { const u = new URL(location.href); u.searchParams.delete('admin'); history.replaceState(null, '', u.toString()); }
+}
+function auBar2Click(b) {
+  const a = b.dataset.act, f = b.dataset.fi;
+  if (f != null) { AU.fi = +f; AU.sel = (AU.sel && auFind(AU.sel) && auFind(AU.sel).fi === AU.fi) ? AU.sel : null; auRefresh(); return; }
+  if (a === 'undo') admUndo(); else if (a === 'redo') admRedo(); else if (a === 'export') auOpenExport(); else if (a === 'import') auOpenImport();
+  else if (a === 'test') { AU.tab = 'test'; AU.root.querySelector('.aPanel').classList.remove('min'); auRefresh(); } else if (a === 'check') { AU.tab = 'check'; AU.root.querySelector('.aPanel').classList.remove('min'); auRefresh(); }
+  else if (a === 'resetall') { if (!auCount() && !ADM.state.memos.length) { auToast('되돌릴 수정이 없어요'); return; } if (confirm('이 기기의 관리자 수정을 모두 처음 상태로 되돌릴까요?\n(되돌리기 버튼으로 다시 살릴 수 있어요)')) { admDo(s => { Object.assign(s, admEmpty(), { seq: s.seq }); }); AU.sel = null; AU.route = null; auRefresh(); } }
+}
+function auRefresh() {
+  if (!AU.on) return; const R = AU.root;
+  R.querySelector('#aTools').innerHTML = AU_TOOLS.map(([k, t]) => `<button type="button" class="aT${AU.tool === k ? ' on' : ''}" data-tool="${k}">${t}</button>`).join('');
+  R.querySelector('#aBar2').innerHTML = floors.map((F, i) => `<button type="button" class="aT${AU.fi === i ? ' on' : ''}" data-fi="${i}">${admFl(F)}</button>`).join('') +
+    `<button type="button" class="aT" data-act="undo" ${ADM.hist.length ? '' : 'disabled'}>↶ 되돌리기</button><button type="button" class="aT" data-act="redo" ${ADM.fut.length ? '' : 'disabled'}>↷ 다시 하기</button>` +
+    `<button type="button" class="aT" data-act="test">길 시험</button><button type="button" class="aT" data-act="check">전체 점검</button><button type="button" class="aT pri" data-act="export">지침서 만들기</button><button type="button" class="aT" data-act="import">지침서 가져오기</button><button type="button" class="aT warn" data-act="resetall">전체 초기화</button>`;
+  R.querySelector('#aCnt').textContent = `수정 ${auCount()}건`;
+  const tool = AU_TOOLS.find(t => t[0] === AU.tool), hint = R.querySelector('#aHint');
+  hint.style.display = AU.tool === 'select' ? 'none' : 'flex'; hint.firstElementChild.textContent = tool ? tool[2] : '';
+  R.querySelector('#aTabs').innerHTML = [['prop', '속성'], ['view', '보기·범례'], ['test', '길 시험'], ['check', '점검'], ['doc', '지침서']].map(([k, t]) => `<button type="button" data-tab="${k}" class="${AU.tab === k ? 'on' : ''}">${t}</button>`).join('');
+  auRenderBody(); auDraw();
+}
+function auRefreshPanelValues() { const se = AU.sel && auFind(AU.sel); if (!se) return; const body = AU.root.querySelector('#aBody'); body.querySelectorAll('[data-k]').forEach(inp => { if (document.activeElement === inp) return; const v = auPropVal(se, inp.dataset.k); if (v != null && inp.type === 'number') inp.value = v; }); }
+function auPropVal(e, k) { if (e.type === 'door') return k === 'c' ? auR1(e.d.c) : k === 'side' ? e.d.side : null; if (e.type === 'link') return e.L[k] != null ? auR1(e.L[k]) : null; if (e.type === 'ent') return k === 'x' ? auR1(e.e.door[0]) : k === 'z' ? auR1(e.e.door[1]) : null; if (e.type === 'paint') return k === 'x0' ? e.p.r[0] : k === 'z0' ? e.p.r[1] : k === 'x1' ? e.p.r[2] : k === 'z1' ? e.p.r[3] : null; if (e.type === 'pin' || e.type === 'memo') return e.p[k]; return null; }
+const aF = (label, inner) => `<label class="aF"><span>${label}</span>${inner}</label>`;
+const aNum = (k, v) => `<input type="number" step="0.1" inputmode="decimal" data-k="${k}" value="${v}">`;
+const aTxt = (k, v, ph = '', live = false) => `<input type="text" data-k="${k}" value="${AUE(v)}" placeholder="${AUE(ph)}" ${live ? 'data-live="1"' : ''}>`;
+function auRenderBody() {
+  const b = AU.root.querySelector('#aBody'), tab = AU.tab; let h = '';
+  if (tab === 'prop') h = auPropHtml(); else if (tab === 'view') h = auViewHtml(); else if (tab === 'test') h = auTestHtml(); else if (tab === 'check') h = auCheckHtml(); else h = auDocHtml();
+  const sc = b.scrollTop; b.innerHTML = h; b.scrollTop = sc;
+}
+function auPropHtml() {
+  const e = AU.sel && auFind(AU.sel);
+  if (!e) return `<h3>속성</h3><p class="aNote">지도에서 문·계단·엘리베이터·출입구·방을 눌러 고르면 여기서 이름·위치·열림/닫힘·연결을 고칠 수 있어요.<br>고른 뒤 <b>다시 끌면 옮겨져요</b>. 위의 도구(문 추가, 계단 추가 …)로 새로 놓을 수도 있어요.</p>
+    <div class="aBtns"><button type="button" data-act="addmemo-here">현재 층에 메모 핀 놓기</button></div>`;
+  const tl = auTypeLabel(e); let h = `<h3><span class="aTag">${admFl(floors[e.fi])}</span>${AUE(tl)} 속성</h3>`;
+  const note = (o) => aF('관리자 메모 (실명·연락처는 적지 마세요)', `<textarea data-k="note">${AUE(o || '')}</textarea>`);
+  if (e.type === 'room') { const o = ADM.state.rooms[e.R.id] || {}; const kinds = [...new Set(floors.flatMap(F => F.rooms.map(r => r.base.kind)).concat(['특별실']))];
+    h += aF('방 이름', aTxt('name', e.R.name, '예: 보건실')) + aF('종류', `<select data-k="kind">${kinds.map(k => `<option ${k === e.R.kind ? 'selected' : ''}>${AUE(k)}</option>`).join('')}</select>`) + `<p class="aNote">번호 ${AUE(e.R.id)} · 크기 약 ${Math.round((e.R.r.x1 - e.R.r.x0))}×${Math.round(e.R.r.z1 - e.R.r.z0)}m · 문: ${e.R.door ? (e.R.door.removed ? '없앰' : e.R.door.sealed ? '복도와 안 닿음(문 없음)' : (e.R.door.closed ? '닫힘' : '열림') + ' · ' + SIDEW[e.R.door.side] + ' 벽') : '-'}</p>` + note(o.note);
+    h += `<div class="aBtns"><button type="button" data-act="selectdoor">이 방의 문 고르기</button><button type="button" data-act="doorpos">문 위치 지정</button><button type="button" data-act="reset">이름·종류 초기화</button></div>`; }
+  else if (e.type === 'door') { const st = e.st, closed = !!(st.closed), removed = !!st.removed;
+    h += `<p class="aNote">방: <b>${AUE(e.R.name || e.R.id)}</b> · ${e.main ? '원래 문(방마다 1개)' : '추가한 문'} ${removed ? '· <b>없앤 상태</b>' : (e.d.sealed ? '· 복도와 닿지 않아 문이 없는 방' : '')}</p>`;
+    h += aF('문이 있는 벽', `<select data-k="side">${'NSWE'.split('').map(k => `<option value="${k}" ${k === e.d.side ? 'selected' : ''}>지도 ${SIDEW[k]} 벽</option>`).join('')}</select>`) + aF('벽을 따라 위치 (m)', aNum('c', auR1(e.d.c))) +
+      `<p class="aNote">문 좌표: x=${auR1(e.d.px)}, z=${auR1(e.d.pz)} (${AUE(auDesc(e.fi, e.d.px + e.d.nx * 1.2, e.d.pz + e.d.nz * 1.2))}에서 이어짐)</p>`;
+    h += `<div class="aBtns"><button type="button" data-act="toggleclosed" class="${closed ? 'danger' : 'ok'}">${closed ? '닫힘 → 열기' : '열림 → 닫기(차단)'}</button></div>` + note(st.note);
+    h += `<div class="aBtns"><button type="button" class="danger" data-act="delete">${e.main ? '이 방 문 없애기' : '이 문 지우기'}</button>${e.main ? '<button type="button" data-act="reset">원래대로</button>' : ''}</div>`; }
+  else if (e.type === 'ent') { const o = ADM.state.ents[e.id] || {}, en = e.e; h += aF('이름', aTxt('name', en.name)) + aF('종류', `<select data-k="kind">${[...new Set(ENT_KINDS.concat([en.kind]))].map(k => `<option ${k === en.kind ? 'selected' : ''}>${AUE(k)}</option>`).join('')}</select>`) +
+      `<div class="aGrid">${aF('x (m)', aNum('x', auR1(en.door[0])))}${aF('z (m)', aNum('z', auR1(en.door[1])))}</div><p class="aNote">${AUE(auDesc(0, en.door[0], en.door[1]))} · 바깥벽에 자동으로 붙어요${en.confidence === '추정' ? ' · 위치 추정값' : ''}</p>`;
+    h += `<div class="aBtns"><button type="button" data-act="toggleclosed" class="${en.closed ? 'danger' : 'ok'}">${en.closed ? '닫힘 → 열기' : '열림 → 닫기(차단)'}</button></div>` + note(o.note);
+    h += `<div class="aBtns"><button type="button" class="danger" data-act="delete">출입구 지우기</button>${en.added ? '' : '<button type="button" data-act="reset">원래대로</button>'}</div>`; }
+  else if (e.type === 'link') { const L = e.L, o = ADM.state.links[e.id] || {}; const cand = []; floors.forEach(F => { if (F.i !== L.fi) F.admLinks.forEach(q => cand.push(q)); });
+    const autoTxt = [L.fi - 1, L.fi + 1].filter(i => i >= 0 && i < floors.length).map(i => { const p = auLinkPartnerAuto(L, i); return `${admFl(floors[i])}: ${p ? p.label : '짝 없음'}`; }).join(' / ');
+    h += aF('종류', `<select data-k="kind"><option ${L.kind === '계단' ? 'selected' : ''}>계단</option><option ${L.kind === '엘리베이터' ? 'selected' : ''}>엘리베이터</option></select>`) + aF('이름 (선택)', aTxt('name', L.name, L.label)) +
+      `<div class="aGrid">${aF('왼쪽 x0', aNum('x0', auR1(L.x0)))}${aF('위쪽 z0', aNum('z0', auR1(L.z0)))}${aF('오른쪽 x1', aNum('x1', auR1(L.x1)))}${aF('아래쪽 z1', aNum('z1', auR1(L.z1)))}</div><p class="aNote">${AUE(auDesc(e.fi, (L.x0 + L.x1) / 2, (L.z0 + L.z1) / 2))}</p>` +
+      aF('층 연결 대상 (위·아래층의 같은 계단/엘리베이터)', `<select data-k="link"><option value="">자동 (가장 가까운 같은 종류, 10m 이내)</option>${cand.map(q => `<option value="${AUE(q.id)}" ${(L.linkId === q.id) ? 'selected' : ''}>${AUE(q.label)}</option>`).join('')}</select>`) +
+      `<p class="aNote">지금 자동 짝: ${AUE(autoTxt)}${L.admLink ? '<br><b>지정된 연결: ' + AUE(L.admLink.label) + '</b>' : ''}</p>` + note(o.note);
+    h += `<div class="aBtns"><button type="button" class="danger" data-act="delete">${L.kind} 지우기</button>${L.added ? '' : '<button type="button" data-act="reset">원래대로</button>'}</div>`; }
+  else if (e.type === 'paint') { const p = e.p; h += aF('종류', `<select data-k="m"><option value="o" ${p.m === 'o' ? 'selected' : ''}>통로 열림 (걸을 수 있게)</option><option value="b" ${p.m === 'b' ? 'selected' : ''}>막힘 (못 지나감)</option></select>`) +
+      `<div class="aGrid">${aF('x0', aNum('x0', p.r[0]))}${aF('z0', aNum('z0', p.r[1]))}${aF('x1', aNum('x1', p.r[2]))}${aF('z1', aNum('z1', p.r[3]))}</div><p class="aNote">${AUE(auDesc(e.fi, (p.r[0] + p.r[2]) / 2, (p.r[1] + p.r[3]) / 2))} 근처 · 길찾기 격자(0.4m 칸)에 덮어써요. 3D 걷기에서는 벽이 그대로예요.</p>` + note(p.note) + `<div class="aBtns"><button type="button" class="danger" data-act="delete">이 칠하기 지우기</button></div>`; }
+  else if (e.type === 'pin') { const p = e.p; h += aF('장소 이름', aTxt('name', p.name)) + `<div class="aGrid">${aF('x (m)', aNum('x', p.x))}${aF('z (m)', aNum('z', p.z))}</div><p class="aNote">${AUE(auDesc(e.fi, p.x, p.z))} · 새 장소 핀은 지침서로 보내면 Claude가 장소 목록에 넣어 줘요.</p>` + note(p.note) + `<div class="aBtns"><button type="button" class="danger" data-act="delete">핀 지우기</button></div>`; }
+  else if (e.type === 'memo') { const p = e.p, k = ADM.state.memos.indexOf(p) + 1; h += `<p class="aNote"><b>메모 ${k}번</b></p>` + aF('메모 (예: 여기는 필로티 / 이 문은 잠김)', `<textarea data-k="text">${AUE(p.text)}</textarea>`) + `<div class="aGrid">${aF('x (m)', aNum('x', p.x))}${aF('z (m)', aNum('z', p.z))}</div><p class="aNote">${AUE(auDesc(e.fi, p.x, p.z))}</p><div class="aBtns"><button type="button" class="danger" data-act="delete">메모 지우기</button></div>`; }
+  else if (e.type === 'pil') { h += `<p class="aNote"><b>${AUE(e.P.name)}</b> · 지붕(위층)만 덮인 열린 바깥 공간이에요. 범위: x ${auR1(e.P.x0)}~${auR1(e.P.x1)}, z ${auR1(e.P.z0)}~${auR1(e.P.z1)}<br>바꾸고 싶으면 메모 핀을 놓아 설명해 주세요.</p>`; }
+  return h;
+}
+function auViewHtml() {
+  return `<h3>보이기 · 범례</h3><p class="aNote">체크를 끄면 그 종류가 지도에서 사라져요.</p>` + AU_LAYERS.map(([k, t, c]) => `<label class="aChk"><input type="checkbox" data-layer="${k}" ${AU.layers[k] ? 'checked' : ''}><span class="aSw" style="background:${c}33;border-color:${c}"></span>${t}</label>`).join('') +
+    `<p class="aNote" style="margin-top:12px"><b>표시 읽는 법</b><br>주황 네모 = 열린 문 · 빨강 네모(×) = 닫힌 문 · 점선 회색 = 문 없는 방<br>초록 줄무늬 = 계단 · 파랑 = 엘리베이터 (보라 "연" = 층 연결 지정됨)<br>보라 동그라미(출) = 출입구 · 연두색 바탕 = 걸을 수 있는 길 · 빨간 빗금 = 막힌 칸<br>회색 빗금 = 필로티 · 분홍 핀 = 장소 · 노랑 번호 = 메모 핀</p>`;
+}
+function auDocHtml() {
+  return `<h3>지침서</h3><p class="aNote">수정한 내용을 Claude가 코드에 반영할 수 있는 글(한국어 목록 + 기계용 JSON)로 만들어요. 다른 기기에서 쓰려면 이 글을 복사해 두었다가 '가져오기'에 붙여 넣으세요.</p>
+  <div class="aBtns"><button type="button" class="pri" data-act="export">수정 내역 → Claude 지침서</button><button type="button" data-act="import">지침서 가져오기</button></div><h3 style="margin-top:14px">수정 내역 (${auCount()}건)</h3><div class="aList">${admItems().map(it => `<button type="button" class="item" data-focus="${AUE(it.type === '방' ? 'room:' + it.id : it.id)}" data-fi="${it.fi}"><b>${it.no}. [${AUE(it.floor)}] ${AUE(it.type)} ${AUE(it.name)}</b><br>${AUE(it.action)} — ${AUE(it.desc || '')}</button>`).join('') || '<p class="aNote">아직 수정이 없어요.</p>'}</div>`;
+}
+function auBodyChange(ev) {
+  const t = ev.target;
+  if (t.dataset.layer) { AU.layers[t.dataset.layer] = t.checked ? 1 : 0; auDraw(); return; }
+  if (t.dataset.k === undefined) return;
+  if (['aFrom', 'aTo', 'aPref'].includes(t.id)) return;
+  const e = AU.sel && auFind(AU.sel); if (!e) return; let v = t.value;
+  if (t.type === 'number' && (v === '' || !Number.isFinite(+v))) { auRefresh(); return; }
+  auSetProp(e, t.dataset.k, v); const ne = auFind(AU.sel); if (!ne) AU.sel = null; auRefresh();
+}
+function auBodyClick(ev) {
+  const f = ev.target.closest('[data-focus]'); if (f) { const id = f.dataset.focus; AU.fi = +f.dataset.fi; const e = auFind(id); if (e) { AU.sel = id; const bx = auBox(e); if (bx) { AU.view.cx = (bx.x0 + bx.x1) / 2; AU.userMoved = true; AU.view.cz = (bx.z0 + bx.z1) / 2; AU.view.s = Math.max(AU.view.s, 9); } AU.tab = 'prop'; auRefresh(); } return; }
+  const fp = ev.target.closest('[data-pt]'); if (fp) { const [fi, x, z] = fp.dataset.pt.split(',').map(Number); AU.fi = fi; AU.found = { fi, x, z }; AU.userMoved = true; AU.view.cx = x; AU.view.cz = z; AU.view.s = Math.max(AU.view.s, 9); auRefresh(); return; }
+  const a = ev.target.closest('[data-act]'); if (!a) return; const act = a.dataset.act, e = AU.sel && auFind(AU.sel);
+  if (act === 'export') auOpenExport(); else if (act === 'import') auOpenImport();
+  else if (act === 'run') auRunTest(); else if (act === 'clearroute') { AU.route = null; AU.found = null; auRefresh(); } else if (act === 'checkall') auRunCheck();
+  else if (act === 'addmemo-here') auCreate('memo', AU.view.cx, AU.view.cz);
+  else if (act === 'swaptest') { const t = AU.test; [t.from, t.to] = [t.to, t.from]; auRefresh(); }
+  else if (e && act === 'delete') auDelete(e);
+  else if (e && act === 'reset') auResetOne(e);
+  else if (e && act === 'toggleclosed') { auSetProp(e, 'closed', e.type === 'door' ? !e.st.closed : !e.e.closed); auRefresh(); }
+  else if (e && act === 'selectdoor' && e.type === 'room') { AU.sel = 'door:' + e.R.id; auRefresh(); }
+  else if (e && act === 'doorpos') { AU.tool = 'doorpos'; auRefresh(); }
+}
+
+/* ---------- 길 시험 · 전체 점검 ---------- */
+function auComps(F) {
+  if (F._auC && F._auC.nav === navOf(F)) return F._auC; const w = navOf(F), N = GW * GH, comp = new Int32Array(N).fill(-1), size = []; let cid = 0; const q = new Int32Array(N);
+  for (let idx = 0; idx < N; idx++) { if (!w[idx] || comp[idx] >= 0) continue; let head = 0, tail = 0; q[tail++] = idx; comp[idx] = cid;
+    while (head < tail) { const cur = q[head++], ci = cur % GW, cj = (cur - ci) / GW; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= GW || nj >= GH) continue; const nid = nj * GW + ni; if (w[nid] && comp[nid] < 0) { comp[nid] = cid; q[tail++] = nid; } } }
+    size.push(tail); cid++; }
+  let main = -1, mx = 0; size.forEach((n, i) => { if (n > mx) { mx = n; main = i; } }); return F._auC = { nav: w, comp, size, main };
+}
+function auCompAt(F, x, z, maxR = 6) { const p = nearestWalk(F, x, z, maxR, false); if (!p) return -1; const [i, j] = cellOf(p[0], p[1]); return auComps(F).comp[j * GW + i]; }
+function auBreach(F, ca, cb) {     // 두 걷는 구역 사이에서 가장 좁게 끊긴 곳(벽·막힘)을 찾아요
+  const C = auComps(F), N = GW * GH, par = new Int32Array(N).fill(-2), q = new Int32Array(N); let head = 0, tail = 0;
+  for (let i = 0; i < N; i++) if (C.comp[i] === ca) { par[i] = -1; q[tail++] = i; }
+  while (head < tail) { const cur = q[head++]; if (C.comp[cur] === cb) { const path = []; for (let c = cur; c >= 0; c = par[c]) path.push(c); const gap = path.filter(c => C.comp[c] < 0); const m = gap.length ? gap[Math.floor(gap.length / 2)] : path[Math.floor(path.length / 2)];
+      return { x: BB.x0 + ((m % GW) + 0.5) * CELL, z: BB.z0 + (((m / GW) | 0) + 0.5) * CELL, len: gap.length * CELL }; }
+    const ci = cur % GW, cj = (cur - ci) / GW; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= GW || nj >= GH) continue; const nid = nj * GW + ni; if (par[nid] === -2) { par[nid] = cur; q[tail++] = nid; } } }
+  return null;
+}
+function auDoorIssue(en) { if (!en || !en.R || !en.R.door) return null; const R = en.R, d = R.door; if (d.removed) return `"${R.name}" 방의 문이 없어요(없앤 상태)`; if (d.sealed) return `"${R.name}" 방은 복도와 닿는 벽이 없어 문이 없어요`; if (d.closed) return `"${R.name}" 방의 문이 닫혀(차단) 있어요`; if (R.always || (R.closable && S.closeDoors)) return `"${R.name}" 방의 문은 잠겨 있도록 설정돼 있어요`; return null; }
+function auRoomIssue(en) {
+  const R = en && en.R; if (!R || !R.door || auDoorIssue(en)) return null; const F = floors[R.fi], d = R.door, r = R.r, cl = (v, a, b) => Math.min(Math.max(v, a), b);
+  const c = auCompAt(F, cl(d.ix, r.x0 + .5, r.x1 - .5), cl(d.iz, r.z0 + .5, r.z1 - .5), 1.2); if (c < 0) return `"${R.name}" 방 안에 걸을 수 있는 자리가 없어요`; if (c !== auComps(F).main) return `"${R.name}" 방 안으로 들어가는 길이 큰 길과 끊겨 있어요 (문 앞이 막혔거나 길이 이어지지 않음)`; return null;
+}
+function auRunTest() {
+  const t = AU.test; const a = INDEX.find(x => x.id === t.from), b = INDEX.find(x => x.id === t.to), out = { status: 'ok', msgs: [], issues: [], steps: null, marks: [] };
+  if (!a || !b) { AU.route = { status: 'bad', msgs: ['출발과 도착을 모두 골라 주세요'], issues: [] }; auRefresh(); return; }
+  const ta = entryTarget(a), tb = entryTarget(b); out.ta = ta; out.tb = tb; const prev = ROUTE_PREF; ROUTE_PREF = t.pref; let steps = null; try { steps = planRoute(ta.fi, ta.x, ta.z, tb.fi, tb.x, tb.z); } catch (e) { out.issues.push('길 계산 중 오류: ' + e.message); } ROUTE_PREF = prev;
+  const di1 = auDoorIssue(a), di2 = auDoorIssue(b); if (di1) out.issues.push(di1 + ' → 출발은 문 앞 복도에서 시작해요'); if (di2) out.issues.push(di2 + ' → 방 안까지는 못 가고 문 앞까지만 안내돼요');
+  const ri1 = auRoomIssue(a), ri2 = auRoomIssue(b); if (ri1) { out.issues.push(ri1); out.marks.push({ fi: a.fi, x: a.R.cx, z: a.R.cz, t: '끊김' }); } if (ri2) { out.issues.push(ri2); out.marks.push({ fi: b.fi, x: b.R.cx, z: b.R.cz, t: '끊김' }); }
+  if (steps) {
+    out.steps = steps; let dist = 0; const chk = (fi, x1, z1, x2, z2, what) => { const F = floors[fi], c1 = auCompAt(F, x1, z1), c2 = auCompAt(F, x2, z2); if (c1 < 0 || c2 < 0) { out.issues.push(`${admFl(F)}: ${what}가 걸을 수 있는 길에서 너무 멀어요 (${auDesc(fi, c1 < 0 ? x1 : x2, c1 < 0 ? z1 : z2)})`); out.marks.push({ fi, x: c1 < 0 ? x1 : x2, z: c1 < 0 ? z1 : z2, t: '길 없음' }); } else if (c1 !== c2) { const br = auBreach(F, c1, c2); out.issues.push(`${admFl(F)}: ${what} 사이 길이 끊겨 있어요${br ? ` (끊긴 곳: ${auDesc(fi, br.x, br.z)}, 약 ${br.len.toFixed(1)}m 막힘)` : ''} — 앱은 가장 가까운 큰 길로 건너뛰어 안내하지만 실제로는 갈 수 없어요`); if (br) out.marks.push({ fi, x: br.x, z: br.z, t: '끊김' }); } };
+    let first = true; steps.forEach((s, i) => { if (s.pts) { dist += plen(s.pts); out.msgs.push(`${admFl(floors[s.fi])} 걷기 약 ${Math.round(plen(s.pts))}m`);
+        if (first) { const nx = steps[i + 1]; chk(s.fi, ta.x, ta.z, nx && nx.change !== undefined ? nx.lx : tb.x, nx && nx.change !== undefined ? nx.lz : tb.z, nx && nx.change !== undefined ? `출발 위치와 ${nx.kind}` : '출발 위치와 도착 위치'); first = false; }
+        else { const pv = steps[i - 1]; if (pv && pv.change !== undefined) chk(s.fi, pv.tx, pv.tz, tb.x, tb.z, `${pv.kind} 내린 곳과 도착 위치`); } }
+      else { dist += Math.abs(s.change - s.from) * 6; out.msgs.push(`${ro(s.kind)} ${admFl(floors[s.from])} → ${admFl(floors[s.change])}`); if (s.Lfrom && s.Lto) out.msgs[out.msgs.length - 1] += ` (${s.Lfrom.label} → ${s.Lto.label})`; } });
+    out.dist = dist; out.mins = Math.max(1, Math.ceil(dist / 60));
+    if (out.issues.length) out.status = 'warn';
+  } else { out.status = 'bad'; out.issues.push(...auDiagnose(a, b, ta, tb, out)); }
+  AU.route = out; if (out.steps) { AU.fi = out.steps.find(s => s.pts).fi; }
+  auRefresh();
+}
+function auDiagnose(a, b, ta, tb, out) {
+  const r = [], F1 = floors[ta.fi], F2 = floors[tb.fi], k = ROUTE_PREF; const A1 = nearestWalk(F1, ta.x, ta.z, 14), B2 = nearestWalk(F2, tb.x, tb.z, 14);
+  if (!A1) r.push(`출발 위치(${auDesc(ta.fi, ta.x, ta.z)})가 걸을 수 있는 길에서 14m 넘게 떨어져 있어요`); if (!B2) r.push(`도착 위치(${auDesc(tb.fi, tb.x, tb.z)})가 걸을 수 있는 길에서 14m 넘게 떨어져 있어요`);
+  if (ta.fi === tb.fi) { if (A1 && B2) { const c1 = auCompAt(F1, ta.x, ta.z), c2 = auCompAt(F1, tb.x, tb.z); if (c1 !== c2) { const br = auBreach(F1, c1, c2); r.push(`같은 ${admFl(F1)} 안인데 길이 이어져 있지 않아요${br ? ` (끊긴 곳: ${auDesc(ta.fi, br.x, br.z)} 근처, 약 ${br.len.toFixed(1)}m)` : ''}`); if (br) out.marks.push({ fi: ta.fi, x: br.x, z: br.z, t: '끊김' }); } else r.push('길이 이어져 있는 것 같은데 계산이 실패했어요. 시작·도착 위치를 바꿔 다시 해 보세요'); } return r; }
+  const kinds = k === 'elev' ? ['엘리베이터'] : k === 'stairs' ? ['계단'] : ['계단', '엘리베이터'];
+  const c1s = links(F1).filter(L => kinds.includes(L.kind)), c2s = links(F2).filter(L => kinds.includes(L.kind));
+  if (!c1s.length) r.push(`${admFl(F1)}에 층 이동 수단(${kinds.join('·')})이 없어서 ${admFl(F2)}에 갈 수 없어요 (층 이동 불가)`); if (!c2s.length) r.push(`${admFl(F2)}에 층 이동 수단(${kinds.join('·')})이 없어서 올라가거나 내려갈 수 없어요 (층 이동 불가)`);
+  for (const L1 of c1s) { const forced = L1.admLink && L1.admLink.fi === tb.fi ? L1.admLink : null, L2 = forced || auLinkPartnerAuto(L1, tb.fi);
+    if (!L2 || (!forced && L2.kind !== L1.kind)) { r.push(`${L1.label}: 짝이 되는 ${admFl(F2)} ${L1.kind === '계단' ? '계단이' : '엘리베이터가'} 10m 안에 없어요 → '연결 대상'을 지정하거나 ${admFl(F2)}에 ${L1.kind === '계단' ? '계단을' : '엘리베이터를'} 추가하세요`); continue; }
+    const c1 = rc(L1), c2 = rc(L2), ca = auCompAt(F1, ta.x, ta.z), cb = auCompAt(F1, c1[0], c1[1]);
+    if (ca < 0 || cb < 0) r.push(`${L1.label}: 걸을 수 있는 길에서 떨어져 있어요 (${auDesc(ta.fi, c1[0], c1[1])})`); else if (ca !== cb) { const br = auBreach(F1, ca, cb); r.push(`출발 위치에서 ${L1.label}까지 길이 끊겨 있어요${br ? ` (끊긴 곳: ${auDesc(ta.fi, br.x, br.z)})` : ''}`); if (br) out.marks.push({ fi: ta.fi, x: br.x, z: br.z, t: '끊김' }); }
+    const cc = auCompAt(F2, c2[0], c2[1]), cd = auCompAt(F2, tb.x, tb.z); if (cc < 0) r.push(`${L2.label}: 걸을 수 있는 길에서 떨어져 있어요`); else if (cd >= 0 && cc !== cd) { const br = auBreach(F2, cc, cd); r.push(`${L2.label}에서 도착 위치까지 길이 끊겨 있어요${br ? ` (끊긴 곳: ${auDesc(tb.fi, br.x, br.z)})` : ''}`); if (br) out.marks.push({ fi: tb.fi, x: br.x, z: br.z, t: '끊김' }); } }
+  if (!r.length) r.push('도달할 수 없어요 (원인을 찾지 못했어요). 출발·도착을 바꿔 보세요'); return r;
+}
+function auTestHtml() {
+  const opts = id => INDEX.map(e => `<option value="${AUE(e.id)}" ${e.id === AU.test[id] ? 'selected' : ''}>${AUE(admFl(floors[e.fi]))} · ${AUE(e.name)}</option>`).join('');
+  if (!AU.test.to) AU.test.to = (INDEX.find(e => e.raw === '보건실') || INDEX[5]).id;
+  let h = `<h3>길 시험</h3><p class="aNote">출발·도착을 고르고 시험하면, 지금 수정(저장 전 포함)으로 길이 이어지는지 확인하고 지도에 그려요.</p>` +
+    aF('출발', `<select id="aFrom" data-k="from">${opts('from')}</select>`) + aF('도착', `<select id="aTo" data-k="to">${opts('to')}</select>`) +
+    aF('층 이동 방식', `<select id="aPref" data-k="pref"><option value="short" ${AU.test.pref === 'short' ? 'selected' : ''}>최단 경로</option><option value="elev" ${AU.test.pref === 'elev' ? 'selected' : ''}>엘리베이터로</option><option value="stairs" ${AU.test.pref === 'stairs' ? 'selected' : ''}>계단 우선</option></select>`) +
+    `<div class="aBtns"><button type="button" class="pri" data-act="run">길 시험하기</button><button type="button" data-act="swaptest">바꾸기</button><button type="button" data-act="clearroute">지우기</button></div>`;
+  const r = AU.route; if (r) { const cls = r.status === 'ok' ? 'ok' : r.status === 'warn' ? 'warn' : 'bad';
+    h += `<div class="aRes ${cls}">${r.status === 'ok' ? '길이 이어져요 ✔' : r.status === 'warn' ? '길은 그려지지만 문제가 있어요' : '길을 찾지 못했어요'}${r.dist ? ` · 약 ${Math.round(r.dist)}m · ${r.mins}분` : ''}${r.msgs && r.msgs.length ? '<ul>' + r.msgs.map(m => `<li>${AUE(m)}</li>`).join('') + '</ul>' : ''}${r.issues && r.issues.length ? '<ul>' + r.issues.map(m => `<li>${AUE(m)}</li>`).join('') + '</ul>' : ''}</div>`; }
+  return h;
+}
+function auCheckHtml() {
+  let h = `<h3>전체 점검</h3><p class="aNote">모든 층에서 길이 끊긴 곳, 문 없는 방, 짝 없는 계단·엘리베이터를 찾아요.</p><div class="aBtns"><button type="button" class="pri" data-act="checkall">점검하기</button></div>`;
+  if (AU.checkRes) h += `<div class="aRes ${AU.checkRes.length ? 'warn' : 'ok'}">${AU.checkRes.length ? `확인할 곳 ${AU.checkRes.length}개` : '문제가 없어요 ✔'}</div><div class="aList">${AU.checkRes.map(c => `<button type="button" class="item" data-pt="${c.fi},${c.x},${c.z}"><b>${AUE(admFl(floors[c.fi]))}</b> ${AUE(c.t)}</button>`).join('')}</div>`;
+  return h;
+}
+function auRunCheck() {
+  const res = [];
+  for (const F of floors) { const C = auComps(F), roomComp = new Set();
+    for (const R of F.rooms) { if (!R.door) continue; const d = R.door; const reason = d.removed ? '문이 없어요(없앤 상태)' : d.sealed ? '복도와 닿는 벽이 없어 문이 없어요' : d.closed ? '문이 닫혀 있어요' : null;
+      const c = auCompAt(F, Math.min(Math.max(d.ix, R.r.x0 + .5), R.r.x1 - .5), Math.min(Math.max(d.iz, R.r.z0 + .5), R.r.z1 - .5), 1.2); if (c >= 0) roomComp.add(c);
+      if (reason) res.push({ fi: F.i, x: R.cx, z: R.cz, t: `"${R.name || '이름 없는 칸'}": ${reason}` }); else if (c >= 0 && c !== C.main) res.push({ fi: F.i, x: R.cx, z: R.cz, t: `"${R.name || '이름 없는 칸'}": 안으로 들어가는 길이 큰 길과 이어지지 않아요` }); }
+    C.size.forEach((n, i) => { if (i === C.main || n < 25 || roomComp.has(i)) return; let sx = 0, sz = 0, cnt = 0; for (let idx = 0; idx < C.comp.length; idx++) if (C.comp[idx] === i) { sx += idx % GW; sz += (idx / GW) | 0; cnt++; } res.push({ fi: F.i, x: BB.x0 + (sx / cnt + .5) * CELL, z: BB.z0 + (sz / cnt + .5) * CELL, t: `따로 떨어진 걷는 구역 (약 ${Math.round(n * CELL * CELL)}㎡) — 큰 길과 끊겨 있어요` }); });
+    for (const L of F.admLinks) { const c = rc(L), cc = auCompAt(F, c[0], c[1]); if (cc < 0) res.push({ fi: F.i, x: c[0], z: c[1], t: `${L.label}: 걸을 수 있는 길과 떨어져 있어요` }); else if (cc !== C.main) res.push({ fi: F.i, x: c[0], z: c[1], t: `${L.label}: 큰 길과 이어지지 않았어요` });
+      const near = [F.i - 1, F.i + 1].filter(i => i >= 0 && i < floors.length); if (near.length && !L.admLink && !near.some(i => auLinkPartnerAuto(L, i))) res.push({ fi: F.i, x: c[0], z: c[1], t: `${L.label}: 위·아래층에 짝이 되는 ${L.kind === '계단' ? '계단이' : '엘리베이터가'} 10m 안에 없어요` }); } }
+  AU.checkRes = res; auRefresh();
+}
+
+/* ---------- 지침서 만들기 · 가져오기 ---------- */
+function admItems() {
+  const items = [], st = ADM.state; const n2 = v => Math.round(v * 100) / 100;
+  const add = o => { o.no = items.length + 1; o.floor = admFl(floors[o.fi]); items.push(o); };
+  const rectOf = L => ({ x0: n2(L.x0), z0: n2(L.z0), x1: n2(L.x1), z1: n2(L.z1) }), ctr = L => [(L.x0 + L.x1) / 2, (L.z0 + L.z1) / 2];
+  const doorVal = (R, d) => ({ side: d.side, sideWord: SIDEW[d.side] + ' 벽', c: n2(d.c), x: n2(d.px), z: n2(d.pz) });
+  for (const F of floors) for (const R of F.rooms) { const o = st.rooms[R.id]; if (!o) continue; const nm = R.orig || R.base.name || '';
+    if (o.name != null) add({ fi: F.i, type: '방', id: R.id, name: nm || R.id, action: '이름변경', before: { name: nm }, after: { name: o.name }, desc: `원래 "${nm}" 방 · ${auRegion(R.cx, R.cz)}`, note: o.note || '' });
+    if (o.kind) add({ fi: F.i, type: '방', id: R.id, name: o.name || nm || R.id, action: '종류변경', before: { kind: R.base.kind }, after: { kind: o.kind }, desc: `${auDesc(F.i, R.cx, R.cz)} 방`, note: o.name != null ? '' : (o.note || '') });
+    if (o.note && o.name == null && !o.kind) add({ fi: F.i, type: '방', id: R.id, name: nm || R.id, action: '메모', before: {}, after: {}, desc: `${auDesc(F.i, R.cx, R.cz)} 방`, note: o.note }); }
+  for (const F of floors) for (const R of F.rooms) { const o = st.doors['door:' + R.id]; if (!o || !R.baseDoor) continue; const b = R.baseDoor, d = R.door, id = 'door:' + R.id, nm = `${R.name || R.id} 문`;
+    const bv = { ...doorVal(R, b), exists: !b.sealed, closed: false };
+    if (o.removed) add({ fi: F.i, type: '문', id, name: nm, action: '삭제', before: bv, after: { exists: false }, desc: `${R.name || R.id} ${SIDEW[b.side]} 벽의 문을 없앰`, note: o.note || '' });
+    else { if (d.side !== b.side || Math.abs(d.c - b.c) > 0.05) add({ fi: F.i, type: '문', id, name: nm, action: '이동', before: bv, after: { ...doorVal(R, d), exists: true }, desc: `${R.name || R.id} ${SIDEW[d.side]} 벽 ${n2(d.c)}m 지점 (${auDesc(F.i, d.px + d.nx * 1.2, d.pz + d.nz * 1.2)}에서 이어짐)`, note: o.note || '' });
+      if (o.closed) add({ fi: F.i, type: '문', id, name: nm, action: '열림/닫힘', before: { state: '열림' }, after: { state: '닫힘(차단)' }, desc: `${R.name || R.id} ${SIDEW[d.side]} 벽의 문`, note: (d.side !== b.side || Math.abs(d.c - b.c) > 0.05) ? '' : (o.note || '') });
+      else if (o.note && d.side === b.side && Math.abs(d.c - b.c) <= 0.05) add({ fi: F.i, type: '문', id, name: nm, action: '메모', before: {}, after: {}, desc: nm, note: o.note }); } }
+  for (const [id, o] of Object.entries(st.doors)) if (o.added) { const R = admRoomById(o.room); if (!R) continue; const d = admDoorGeom(R, o.side, o.c, ADM_DOORW_X);
+    add({ fi: o.fi, type: '문', id, name: `${R.name || R.id} 추가 문`, action: '추가', before: {}, after: { room: R.id, roomName: R.name, ...doorVal(R, d), width: ADM_DOORW_X, state: o.closed ? '닫힘(차단)' : '열림' }, desc: `${R.name || R.id} ${SIDEW[d.side]} 벽 ${n2(d.c)}m 지점에 문 추가`, note: o.note || '' }); }
+  floors.forEach((F, fi) => { const bl = ADM.baseLinks[fi]; const lst = []; bl.st.forEach((b, k) => lst.push([`st:${fi}:${k}`, b, '계단'])); bl.el.forEach((b, k) => lst.push([`el:${fi}:${k}`, b, '엘리베이터']));
+    const all = F.admLinks, lab = id => { const q = all.find(z => z.id === id); return q ? q.label : id; };
+    for (const [id, b, k0] of lst) { const o = st.links[id]; if (!o) continue; const cur = all.find(z => z.id === id), nm = `${admFl(F)} ${k0}${String.fromCharCode(65 + (lst.filter(q => q[2] === k0).findIndex(q => q[0] === id)) % 26)}`;
+      if (o.removed) { add({ fi, type: k0, id, name: nm, action: '삭제', before: rectOf(b), after: {}, desc: `${auDesc(fi, ...ctr(b))}의 ${k0}`, note: o.note || '' }); continue; }
+      const moved = cur && ['x0', 'z0', 'x1', 'z1'].some(q => Math.abs(cur[q] - b[q]) > 0.05);
+      if (moved) add({ fi, type: k0, id, name: nm, action: '이동', before: rectOf(b), after: rectOf(cur), desc: `${auDesc(fi, ...ctr(cur))} (이전: ${auDesc(fi, ...ctr(b))})`, note: o.note || '' });
+      if (cur && cur.kind !== k0) add({ fi, type: k0, id, name: nm, action: '종류변경', before: { kind: k0 }, after: { kind: cur.kind }, desc: `${auDesc(fi, ...ctr(cur))}`, note: moved ? '' : (o.note || '') });
+      if (o.name) add({ fi, type: k0, id, name: nm, action: '이름변경', before: { name: '' }, after: { name: o.name }, desc: auDesc(fi, ...ctr(cur || b)), note: '' });
+      if (o.link && cur) { const autoP = [fi - 1, fi + 1].filter(i => i >= 0 && i < floors.length).map(i => { const p = auLinkPartnerAuto(cur, i); return p ? { id: p.id, label: p.label } : null; }).filter(Boolean); add({ fi, type: k0, id, name: nm, action: '연결', before: { link: autoP.length ? autoP.map(p => p.id).join(',') : '자동(짝 없음)', linkText: autoP.map(p => p.label).join(', ') || '자동(짝 없음)' }, after: { link: o.link, linkText: ((floors.flatMap(f => f.admLinks).find(z => z.id === o.link)) || { label: o.link }).label }, desc: `${nm} ↔ ${((floors.flatMap(f => f.admLinks).find(z => z.id === o.link)) || { label: o.link }).label} 연결을 직접 지정 (자동 짝과 같으면 '고정'의 의미)`, note: o.note || '' }); }
+      if (o.note && !moved && !(cur && cur.kind !== k0) && !o.name && !o.link) add({ fi, type: k0, id, name: nm, action: '메모', before: {}, after: {}, desc: nm, note: o.note }); } });
+  for (const [id, o] of Object.entries(st.links)) if (o.added) { const cur = floors[o.fi].admLinks.find(z => z.id === id); if (!cur) continue; const lt = cur.admLink ? { link: cur.admLink.id, linkText: cur.admLink.label } : {};
+    add({ fi: o.fi, type: cur.kind, id, name: cur.label, action: '추가', before: {}, after: { kind: cur.kind, ...rectOf(cur), ...lt }, desc: `${auDesc(o.fi, ...ctr(cur))}에 ${cur.kind} 추가${lt.linkText ? ' · 연결: ' + lt.linkText : ''}`, note: o.note || '' }); }
+  for (const e of ADM.baseEnts || []) { const o = st.ents[e.admId]; if (!o) continue; const b = e.admBase, nm = b.name, bx = { x: n2(b.door[0]), z: n2(b.door[1]) };
+    if (o.removed && !e.removed) { /* 보호된 출입구: 삭제 무시 */ }
+    if (e.removed) { add({ fi: 0, type: '출입구', id: e.admId, name: nm, action: '삭제', before: { ...bx, kind: b.kind }, after: {}, desc: `${auDesc(0, ...b.door)}의 출입구`, note: o.note || '' }); continue; }
+    const mv = e.moved && (Math.abs(e.door[0] - b.door[0]) > 0.05 || Math.abs(e.door[1] - b.door[1]) > 0.05);
+    if (mv) add({ fi: 0, type: '출입구', id: e.admId, name: nm, action: '이동', before: bx, after: { x: n2(e.door[0]), z: n2(e.door[1]) }, desc: `${auDesc(0, ...e.door)} (이전: ${auDesc(0, ...b.door)})`, note: o.note || '' });
+    if (o.name && o.name !== nm) add({ fi: 0, type: '출입구', id: e.admId, name: nm, action: '이름변경', before: { name: nm }, after: { name: o.name }, desc: auDesc(0, ...e.door), note: '' });
+    if (o.kind && o.kind !== b.kind) add({ fi: 0, type: '출입구', id: e.admId, name: o.name || nm, action: '종류변경', before: { kind: b.kind }, after: { kind: o.kind }, desc: auDesc(0, ...e.door), note: '' });
+    if (o.closed) add({ fi: 0, type: '출입구', id: e.admId, name: o.name || nm, action: '열림/닫힘', before: { state: '열림' }, after: { state: '닫힘(차단)' }, desc: auDesc(0, ...e.door), note: '' });
+    if (o.note && !mv && !o.closed && !o.name && !o.kind) add({ fi: 0, type: '출입구', id: e.admId, name: nm, action: '메모', before: {}, after: {}, desc: auDesc(0, ...e.door), note: o.note }); }
+  for (const e of ENTRANCES) if (e.added) { const o = st.ents[e.admId] || {}; add({ fi: 0, type: '출입구', id: e.admId, name: e.name, action: '추가', before: {}, after: { kind: e.kind, x: n2(e.door[0]), z: n2(e.door[1]), state: e.closed ? '닫힘(차단)' : '열림' }, desc: `${auDesc(0, ...e.door)}에 출입구 추가`, note: o.note || '' }); }
+  for (const p of st.paints) { const r = p.r; add({ fi: p.fi, type: p.m === 'o' ? '통로' : '막힌 칸', id: p.id, name: p.m === 'o' ? '통로 열기' : '막힘', action: '추가', before: {}, after: { x0: r[0], z0: r[1], x1: r[2], z1: r[3], effect: p.m === 'o' ? '걸을 수 있는 길로 만듦' : '지나갈 수 없게 막음' }, desc: `${auDesc(p.fi, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2)} 근처 ${n2(r[2] - r[0])}×${n2(r[3] - r[1])}m`, note: p.note || '' }); }
+  for (const p of st.pins) add({ fi: p.fi, type: '장소 핀', id: p.id, name: p.name || '새 장소', action: '추가', before: {}, after: { name: p.name, x: p.x, z: p.z }, desc: auDesc(p.fi, p.x, p.z), note: p.note || '' });
+  st.memos.forEach((p, k) => add({ fi: p.fi, type: '메모 핀', id: p.id, name: `메모 ${k + 1}번`, action: '메모', before: {}, after: { x: p.x, z: p.z, text: p.text }, desc: auDesc(p.fi, p.x, p.z), note: p.text || '' }));
+  return items;
+}
+const AU_LBL = { name: '이름', kind: '종류', side: '벽', sideWord: '벽 방향', c: '벽을 따라 위치(m)', x: 'x', z: 'z', x0: 'x0', z0: 'z0', x1: 'x1', z1: 'z1', exists: '있음', closed: '닫힘', state: '상태', link: '연결 id', linkText: '연결', room: '방 id', roomName: '방 이름', width: '폭(m)', effect: '효과', text: '메모' };
+const auVal = o => { const k = Object.keys(o || {}); return k.length ? k.map(q => `${AU_LBL[q] || q}=${o[q]}`).join(', ') : '(없음)'; };
+function auBuildReport() {
+  const items = admItems(), now = new Date(), pad = n => String(n).padStart(2, '0'), ts = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const by = {}; items.forEach(i => by[i.action] = (by[i.action] || 0) + 1);
+  const lines = [];
+  lines.push('[정문 길안내 · 관리자 지침서]', `만든 때: ${ts}`, `요약: 변경 ${items.length}건 (${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(' / ') || '없음'})`, '',
+    '■ 사용법: 이 지침서 전체를 Claude에게 붙여 넣고 "school-3d/index.html 에 반영해 줘"라고 하면, 아래 한국어 목록과 맨 아래 JSON을 보고 코드에 정확히 반영해 줍니다.',
+    '■ 좌표: 앱 내부 좌표(미터). x=지도 오른쪽, z=지도 아래쪽, 원점=각 층 바깥 테두리 왼쪽 위(1층 기준으로 층별 정렬). x는 원본 평면도 값에 0.85를 곱한 값이에요(원본으로 되돌릴 때는 x÷0.85).',
+    '■ 개인정보(교직원 실명 등)는 이 지침서에 넣지 않습니다. 관리자 메모에도 실명·연락처를 적지 마세요.', '', '── 수정 내역 ──');
+  if (!items.length) lines.push('(수정 내용이 아직 없어요)');
+  for (const it of items) { lines.push(`${it.no}. [${it.floor}] ${it.type} · ${it.name} (${it.id}) — ${it.action}`, `   이전: ${auVal(it.before)}`, `   새 값: ${auVal(it.after)}`, `   화면 설명: ${it.desc || '-'}`, `   관리자 메모: ${it.note || '-'}`); }
+  const json = { format: 'jeongmun-admin-v1', app: '정문 길안내 (school-3d/index.html)', createdAt: now.toISOString(), coordinateSystem: '앱 내부 좌표(m). x=오른쪽, z=아래쪽, 원점=층 바깥 테두리 왼쪽 위. x는 평면도 원본×0.85', summary: { total: items.length, byAction: by },
+    items: items.map(i => ({ no: i.no, floor: i.floor, floorIndex: i.fi, type: i.type, targetId: i.id, targetName: i.name, action: i.action, before: i.before, after: i.after, screenDescription: i.desc || '', note: i.note || '' })), state: ADM.state };
+  lines.push('', '── 기계가 읽는 JSON (이 줄 아래는 수정하지 마세요) ──', '===JSON-START===', JSON.stringify(json, null, 1), '===JSON-END===');
+  return lines.join('\n');
+}
+function auOpenModal(html) { const m = AU.root.querySelector('#aModal'); AU.root.querySelector('#aCard').innerHTML = html; m.classList.add('show'); }
+function auCloseModal() { AU.root.querySelector('#aModal').classList.remove('show'); }
+function auCopy(text, done) { const ok = () => auToast('복사했어요'); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => { auFallbackCopy(text); ok(); }); else { auFallbackCopy(text); ok(); } if (done) done(); }
+function auFallbackCopy(t) { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); }
+function auOpenExport() {
+  const text = auBuildReport(); AU.lastReport = text;
+  auOpenModal(`<h2>Claude 지침서 (수정 ${admItems().length}건)</h2><p class="aNote" style="margin:0">이 글 전체를 복사해서 Claude에게 붙여 넣으면 코드에 반영해 줘요. 파일로 저장해 두었다가 다른 기기에서 '지침서 가져오기'로 불러올 수도 있어요.</p><textarea id="aRep" readonly></textarea>
+    <div class="aBtns" style="margin:0"><button type="button" class="pri" id="aCopy">복사</button><button type="button" class="ok" id="aSaveF">파일로 저장</button><button type="button" id="aSel">전체 선택</button><button type="button" id="aClose">닫기</button></div>`);
+  const ta = AU.root.querySelector('#aRep'); ta.value = text; AU.root.querySelector('#aCopy').onclick = () => auCopy(text); AU.root.querySelector('#aSel').onclick = () => { ta.focus(); ta.select(); }; AU.root.querySelector('#aClose').onclick = auCloseModal;
+  AU.root.querySelector('#aSaveF').onclick = () => { const d = new Date(), pad = n => String(n).padStart(2, '0'), name = `정문길안내_관리자지침서_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.txt`; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); auToast('파일로 저장했어요'); };
+}
+function auParseReport(text) {
+  const a = text.indexOf('===JSON-START==='), b = text.indexOf('===JSON-END==='); let raw = a >= 0 && b > a ? text.slice(a + 16, b) : text.slice(Math.max(0, text.indexOf('{')), text.lastIndexOf('}') + 1);
+  const j = JSON.parse(raw); if (!j || (j.format !== 'jeongmun-admin-v1' && !j.state)) throw new Error('지침서 형식이 아니에요'); return admSanitize(j.state || j);
+}
+function auOpenImport() {
+  auOpenModal(`<h2>지침서 가져오기</h2><p class="aNote" style="margin:0">'지침서 만들기'로 만든 글(또는 파일 내용)을 붙여 넣으세요. 이 기기의 지금 수정은 가져온 내용으로 바뀌어요(되돌리기 가능).</p><textarea id="aImp" placeholder="여기에 붙여 넣기"></textarea><div class="aRes" id="aImpMsg" style="display:none"></div>
+    <div class="aBtns" style="margin:0"><button type="button" class="pri" id="aImpGo">가져와서 적용</button><button type="button" id="aImpFile">파일 고르기</button><button type="button" id="aClose">닫기</button></div><input type="file" id="aImpIn" accept=".txt,.json,text/plain" style="display:none">`);
+  const msg = AU.root.querySelector('#aImpMsg'), say = (t, c) => { msg.style.display = 'block'; msg.className = 'aRes ' + c; msg.textContent = t; };
+  AU.root.querySelector('#aClose').onclick = auCloseModal; AU.root.querySelector('#aImpFile').onclick = () => AU.root.querySelector('#aImpIn').click();
+  AU.root.querySelector('#aImpIn').onchange = ev => { const f = ev.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { AU.root.querySelector('#aImp').value = rd.result; }; rd.readAsText(f); };
+  AU.root.querySelector('#aImpGo').onclick = () => { try { const ns = auParseReport(AU.root.querySelector('#aImp').value); const prev = JSON.stringify(ADM.state); ADM.hist.push(prev); ADM.fut.length = 0; ADM.state = ns; auCommit(); AU.sel = null; say(`가져왔어요 · 수정 ${auCount()}건 적용`, 'ok'); setTimeout(auCloseModal, 900); } catch (e) { say('가져오지 못했어요: ' + e.message, 'bad'); } };
+}
+
+/* ---------- 들어가는 길 (?admin=1 · 선생님 설정 안의 버튼) ---------- */
+(() => {
+  const card = document.querySelector('#modal .card'), close = $('setClose');
+  if (card && close) { const row = document.createElement('div'); row.className = 'row'; row.innerHTML = '<span>관리자 모드</span><button class="btn light" id="setAdmin" type="button">길·문 편집 (관리자)</button>'; close.parentElement.before(row); $('setAdmin').onclick = () => { $('modal').classList.remove('show'); auEnter(); }; }
+  if (new URLSearchParams(location.search).get('admin') === '1') auEnter();
+})();
+Object.assign(window.__school, { admin: { ADM, AU, enter: auEnter, exit: auExit, items: admItems, report: auBuildReport, parse: auParseReport, runTest: auRunTest, check: auRunCheck, doOp: admDo, undo: admUndo, redo: admRedo, comps: auComps, draw: auDraw, find: auFind, hit: auHit, create: auCreate, setProp: auSetProp, del: auDelete, elems: auElems, refresh: auRefresh } });
+
 
 </script>
 </body>
